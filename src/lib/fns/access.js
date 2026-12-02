@@ -1,0 +1,725 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireUser } from "@/lib/auth-middleware";
+import { RESOURCES, sanitizeGrants } from "@/lib/permissions";
+import {
+  audit,
+  fail,
+  loadAccess,
+  notifyMembers,
+  requireActiveMember,
+  requireMember,
+  requireOwner,
+  signFiles,
+} from "@/lib/server/access.server";
+import { randomToken, sha256Hex } from "@/lib/server/tokens.server";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const safeUser = (user) => ({
+  id: user.id,
+  email: user.email || "",
+  full_name: user.full_name || "",
+  role: user.role || "user",
+});
+
+/**
+ * Everything the shell needs to know about the signed-in person: who they are,
+ * which care space they belong to and exactly which actions are permitted.
+ */
+export const getBootstrap = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    const base44 = context.getBase44();
+    const user = context.user;
+    const access = await loadAccess(base44, user);
+    if (!access) return { user: safeUser(user), membership: null };
+
+    const db = base44.asServiceRole.entities;
+    const profile = (await db.PatientProfile.filter({ care_space_id: access.space.id }))[0] || null;
+
+    const permissions = {};
+    Object.keys(RESOURCES).forEach((resource) => {
+      permissions[resource] = Object.keys(RESOURCES[resource].actions).filter((action) =>
+        access.can(resource, action),
+      );
+    });
+
+    return {
+      user: safeUser(user),
+      membership: {
+        id: access.member.id,
+        role: access.role,
+        care_space_id: access.space.id,
+        space: {
+          id: access.space.id,
+          name: access.space.name || "Care space",
+          timezone: access.space.timezone || "UTC",
+          patient_email: access.space.patient_email || "",
+        },
+        patient: profile
+          ? {
+              preferred_name: profile.preferred_name || "",
+              full_name: profile.full_name || "",
+              home_town: profile.home_town || "",
+              birth_year: profile.birth_year || null,
+              about: profile.about || "",
+              daily_note: profile.daily_note || "",
+            }
+          : null,
+        grants: access.grants,
+        permissions,
+      },
+    };
+  });
+
+export const createCareSpace = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      space_name: z.string().min(1).max(80),
+      preferred_name: z.string().min(1).max(60),
+      full_name: z.string().max(120).optional(),
+      birth_year: z.number().int().min(1900).max(2030).optional(),
+      home_town: z.string().max(120).optional(),
+      about: z.string().max(2000).optional(),
+      timezone: z.string().max(60),
+      patient_email: z.string().max(160).optional(),
+      confirmed_authority: z.boolean(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    if (!data.confirmed_authority) {
+      throw fail(400, "Please confirm you are authorised to create this care space.");
+    }
+    const base44 = context.getBase44();
+    const user = context.user;
+    const db = base44.asServiceRole.entities;
+
+    const existing = await loadAccess(base44, user);
+    if (existing) return { care_space_id: existing.space.id, existing: true };
+
+    const space = await db.CareSpace.create({
+      name: data.space_name,
+      timezone: data.timezone || "UTC",
+      status: "active",
+      created_by_name: user.full_name || user.email || "",
+    });
+
+    await db.PatientProfile.create({
+      care_space_id: space.id,
+      preferred_name: data.preferred_name,
+      full_name: data.full_name || data.preferred_name,
+      birth_year: data.birth_year,
+      home_town: data.home_town || "",
+      about: data.about || "",
+      daily_note: "",
+    });
+
+    const member = await db.Member.create({
+      care_space_id: space.id,
+      user_id: user.id,
+      email: (user.email || "").toLowerCase(),
+      full_name: user.full_name || user.email || "",
+      role: "owner",
+      status: "active",
+      joined_at: new Date().toISOString(),
+    });
+
+    await db.ConsentRecord.create({
+      care_space_id: space.id,
+      subject_name: data.full_name || data.preferred_name,
+      consented_by_user_id: user.id,
+      consented_by_name: user.full_name || user.email || "",
+      capacity: "family_representative",
+      scope: "Creating and managing this care space",
+      granted: true,
+      recorded_at: new Date().toISOString(),
+      note: "Confirmed authority at care space creation.",
+    });
+
+    const patientEmail = (data.patient_email || "").trim().toLowerCase();
+    if (patientEmail && EMAIL_RE.test(patientEmail) && patientEmail !== (user.email || "").toLowerCase()) {
+      await db.Member.create({
+        care_space_id: space.id,
+        user_id: "",
+        email: patientEmail,
+        full_name: data.full_name || data.preferred_name,
+        role: "patient",
+        status: "pending",
+        joined_at: "",
+      });
+      await db.CareSpace.update(space.id, { patient_email: patientEmail });
+      await base44.asServiceRole.users.inviteUser(patientEmail, "user").catch(() => null);
+    }
+
+    await audit(
+      base44,
+      { space, member, role: "owner" },
+      {
+        action: "care_space.created",
+        resource_type: "care_space",
+        resource_id: space.id,
+        summary: `Care space created for ${data.preferred_name}`,
+      },
+    );
+
+    return { care_space_id: space.id, existing: false };
+  });
+
+export const updateCareSpace = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      name: z.string().min(1).max(80),
+      timezone: z.string().max(60),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireOwner(base44, context.user);
+    await base44.asServiceRole.entities.CareSpace.update(access.space.id, {
+      name: data.name,
+      timezone: data.timezone,
+    });
+    await audit(base44, access, {
+      action: "care_space.updated",
+      resource_type: "care_space",
+      resource_id: access.space.id,
+      summary: "Care space details updated",
+    });
+    return { ok: true };
+  });
+
+export const updatePatientProfile = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      preferred_name: z.string().min(1).max(60),
+      full_name: z.string().max(120).optional(),
+      birth_year: z.number().int().min(1900).max(2030).optional(),
+      home_town: z.string().max(120).optional(),
+      about: z.string().max(2000).optional(),
+      daily_note: z.string().max(400).optional(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireOwner(base44, context.user);
+    const db = base44.asServiceRole.entities;
+    const profile = (await db.PatientProfile.filter({ care_space_id: access.space.id }))[0];
+    const payload = {
+      preferred_name: data.preferred_name,
+      full_name: data.full_name || data.preferred_name,
+      birth_year: data.birth_year,
+      home_town: data.home_town || "",
+      about: data.about || "",
+      daily_note: data.daily_note || "",
+    };
+    if (profile) await db.PatientProfile.update(profile.id, payload);
+    else await db.PatientProfile.create({ care_space_id: access.space.id, ...payload });
+
+    await audit(base44, access, {
+      action: "patient_profile.updated",
+      resource_type: "patient_profile",
+      resource_id: profile?.id || "",
+      summary: "Patient details updated",
+    });
+    return { ok: true };
+  });
+
+export const setPatientLogin = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ email: z.string().min(3).max(160) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireOwner(base44, context.user);
+    const db = base44.asServiceRole.entities;
+    const email = data.email.trim().toLowerCase();
+    if (!EMAIL_RE.test(email)) throw fail(400, "Please enter a valid email address.");
+
+    const existingSeat = (await db.Member.filter({ care_space_id: access.space.id, role: "patient" }))[0];
+    if (existingSeat) {
+      await db.Member.update(existingSeat.id, { email, full_name: existingSeat.full_name });
+    } else {
+      const profile = (await db.PatientProfile.filter({ care_space_id: access.space.id }))[0];
+      await db.Member.create({
+        care_space_id: access.space.id,
+        user_id: "",
+        email,
+        full_name: profile?.full_name || profile?.preferred_name || "Patient",
+        role: "patient",
+        status: "pending",
+        joined_at: "",
+      });
+    }
+    await db.CareSpace.update(access.space.id, { patient_email: email });
+    await base44.asServiceRole.users.inviteUser(email, "user").catch(() => null);
+
+    await audit(base44, access, {
+      action: "patient_login.configured",
+      resource_type: "member",
+      resource_id: existingSeat?.id || "",
+      summary: `Patient sign-in configured for ${email}`,
+    });
+    return { ok: true };
+  });
+
+/** Names and roles only — what the patient's "My people" screen may show. */
+export const listCircle = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    const base44 = context.getBase44();
+    const access = await requireActiveMember(base44, context.user);
+    const members = await base44.asServiceRole.entities.Member.filter({
+      care_space_id: access.space.id,
+      status: "active",
+    });
+    return members
+      .filter((member) => member.role !== "patient")
+      .map((member) => ({
+        id: member.id,
+        full_name: member.full_name || "Family member",
+        relation: member.relation || "",
+        role: member.role,
+        email: access.role === "patient" ? "" : member.email || "",
+      }));
+  });
+
+export const listMembers = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "invitations", "view");
+    const db = base44.asServiceRole.entities;
+    const members = await db.Member.filter({ care_space_id: access.space.id }, { sort: "created_date", limit: 100 });
+    const grants = await db.PermissionGrant.filter({ care_space_id: access.space.id });
+    return {
+      isOwner: access.role === "owner",
+      members: (members.items || []).map((member) => ({
+        id: member.id,
+        full_name: member.full_name || member.email || "Member",
+        email: member.email || "",
+        relation: member.relation || "",
+        role: member.role,
+        status: member.status,
+        joined_at: member.joined_at || "",
+        grants: grants
+          .filter((grant) => grant.member_id === member.id)
+          .map((grant) => ({ resource_type: grant.resource_type, allowed_actions: grant.allowed_actions || [] })),
+      })),
+    };
+  });
+
+export const updateMemberGrants = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      member_id: z.string().min(1).max(80),
+      grants: z
+        .array(
+          z.object({
+            resource_type: z.string().max(40),
+            allowed_actions: z.array(z.string().max(40)).max(8),
+          }),
+        )
+        .max(12),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireOwner(base44, context.user);
+    const db = base44.asServiceRole.entities;
+    const member = await db.Member.get(data.member_id).catch(() => null);
+    if (!member || member.care_space_id !== access.space.id) throw fail(404, "That person is not in this care space.");
+    if (member.role === "owner") throw fail(400, "The owner's access cannot be changed.");
+
+    const grants = sanitizeGrants(data.grants);
+    await db.PermissionGrant.deleteMany({ member_id: member.id });
+    if (grants.length) {
+      await db.PermissionGrant.bulkCreate(
+        grants.map((grant) => ({
+          care_space_id: access.space.id,
+          member_id: member.id,
+          user_id: member.user_id || "",
+          resource_type: grant.resource_type,
+          allowed_actions: grant.allowed_actions,
+        })),
+      );
+    }
+
+    await audit(base44, access, {
+      action: "permissions.updated",
+      resource_type: "member",
+      resource_id: member.id,
+      summary: `Access changed for ${member.full_name || member.email}`,
+    });
+    return { ok: true };
+  });
+
+export const revokeMember = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ member_id: z.string().min(1).max(80) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireOwner(base44, context.user);
+    const db = base44.asServiceRole.entities;
+    const member = await db.Member.get(data.member_id).catch(() => null);
+    if (!member || member.care_space_id !== access.space.id) throw fail(404, "That person is not in this care space.");
+    if (member.role === "owner") throw fail(400, "The owner cannot remove their own access.");
+    if (member.user_id === access.member.user_id) throw fail(400, "You cannot remove your own access.");
+
+    await db.Member.update(member.id, { status: "revoked" });
+    await db.PermissionGrant.deleteMany({ member_id: member.id });
+    if (member.user_id) {
+      await db.Notification.create({
+        care_space_id: access.space.id,
+        user_id: member.user_id,
+        title: "Access removed",
+        body: `Your access to ${access.space.name} was removed.`,
+        kind: "access_revoked",
+        read: false,
+      });
+    }
+
+    await audit(base44, access, {
+      action: "member.revoked",
+      resource_type: "member",
+      resource_id: member.id,
+      summary: `Access revoked for ${member.full_name || member.email}`,
+    });
+    return { ok: true };
+  });
+
+/** A caregiver leaving on their own — never available to the owner. */
+export const leaveCareSpace = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    const base44 = context.getBase44();
+    const access = await requireActiveMember(base44, context.user);
+    if (access.role === "owner") throw fail(400, "The owner cannot leave their own care space.");
+    const db = base44.asServiceRole.entities;
+    await db.Member.update(access.member.id, { status: "revoked" });
+    await db.PermissionGrant.deleteMany({ member_id: access.member.id });
+    await audit(base44, access, {
+      action: "member.left",
+      resource_type: "member",
+      resource_id: access.member.id,
+      summary: `${access.member.full_name || access.member.email} left the care space`,
+    });
+    return { ok: true };
+  });
+
+export const listInvitations = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "invitations", "view");
+    const invitations = await base44.asServiceRole.entities.Invitation.filter(
+      { care_space_id: access.space.id },
+      { sort: "-created_date", limit: 50 },
+    );
+    return (invitations.items || []).map((invitation) => ({
+      id: invitation.id,
+      email: invitation.email,
+      status: invitation.status || "pending",
+      grants: invitation.grants || [],
+      invited_by_name: invitation.invited_by_name || "",
+      expires_at: invitation.expires_at || "",
+      created_date: invitation.created_date,
+      can_revoke: access.can("invitations", "revoke"),
+    }));
+  });
+
+export const createInvitation = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      email: z.string().min(3).max(160),
+      grants: z
+        .array(
+          z.object({
+            resource_type: z.string().max(40),
+            allowed_actions: z.array(z.string().max(40)).max(8),
+          }),
+        )
+        .max(12),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "invitations", "create");
+    const db = base44.asServiceRole.entities;
+    const email = data.email.trim().toLowerCase();
+    if (!EMAIL_RE.test(email)) throw fail(400, "Please enter a valid email address.");
+    if (email === (access.member.email || "").toLowerCase()) throw fail(400, "You already have access.");
+
+    const alreadyMember = await db.Member.filter({ care_space_id: access.space.id, email, status: "active" });
+    if (alreadyMember.length) throw fail(400, "That person already has access to this care space.");
+
+    const token = randomToken();
+    const token_hash = await sha256Hex(token);
+    const expires_at = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const grants = sanitizeGrants(data.grants);
+
+    await db.Invitation.create({
+      care_space_id: access.space.id,
+      email,
+      token_hash,
+      grants,
+      invited_by_name: access.member.full_name || access.member.email || "",
+      expires_at,
+      status: "pending",
+    });
+
+    await base44.asServiceRole.users.inviteUser(email, "user").catch(() => null);
+
+    await audit(base44, access, {
+      action: "invitation.created",
+      resource_type: "invitation",
+      resource_id: email,
+      summary: `Invitation sent to ${email}`,
+    });
+
+    return { token, expires_at, email };
+  });
+
+export const revokeInvitation = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ invitation_id: z.string().min(1).max(80) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "invitations", "revoke");
+    const db = base44.asServiceRole.entities;
+    const invitation = await db.Invitation.get(data.invitation_id).catch(() => null);
+    if (!invitation || invitation.care_space_id !== access.space.id) throw fail(404, "Invitation not found.");
+    await db.Invitation.update(invitation.id, { status: "revoked", revoked_at: new Date().toISOString() });
+    await audit(base44, access, {
+      action: "invitation.revoked",
+      resource_type: "invitation",
+      resource_id: invitation.id,
+      summary: `Invitation for ${invitation.email} revoked`,
+    });
+    return { ok: true };
+  });
+
+/**
+ * Accepting an invitation. The token is single-use, bound to the invitee's
+ * email and expires after seven days; only its hash is ever stored.
+ */
+export const acceptInvitation = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ token: z.string().min(16).max(200) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const user = context.user;
+    const db = base44.asServiceRole.entities;
+
+    const token_hash = await sha256Hex(data.token);
+    const invitation = (await db.Invitation.filter({ token_hash }))[0];
+    if (!invitation) throw fail(404, "This invitation link is not valid.");
+    if (invitation.status !== "pending") throw fail(400, "This invitation has already been used or cancelled.");
+    if (invitation.expires_at && new Date(invitation.expires_at).getTime() < Date.now()) {
+      await db.Invitation.update(invitation.id, { status: "expired" });
+      throw fail(400, "This invitation has expired. Please ask for a new one.");
+    }
+    if ((invitation.email || "").toLowerCase() !== (user.email || "").toLowerCase()) {
+      throw fail(403, "This invitation was sent to a different email address.");
+    }
+
+    const space = await db.CareSpace.get(invitation.care_space_id).catch(() => null);
+    if (!space) throw fail(404, "That care space no longer exists.");
+
+    const existing = await db.Member.filter({
+      care_space_id: space.id,
+      user_id: user.id,
+      status: "active",
+    });
+    if (existing.length) return { care_space_id: space.id, already: true };
+
+    // Single-use: the first acceptance stamps the record, and only that writer wins.
+    const stamp = new Date().toISOString();
+    await db.Invitation.update(invitation.id, { status: "accepted", accepted_at: stamp });
+    const confirmed = await db.Invitation.get(invitation.id);
+    if (confirmed?.accepted_at !== stamp) throw fail(409, "This invitation was just used.");
+
+    const member = await db.Member.create({
+      care_space_id: space.id,
+      user_id: user.id,
+      email: (user.email || "").toLowerCase(),
+      full_name: user.full_name || user.email || "",
+      role: "caregiver",
+      status: "active",
+      invited_by_id: "",
+      joined_at: stamp,
+    });
+
+    const grants = sanitizeGrants(invitation.grants || []);
+    if (grants.length) {
+      await db.PermissionGrant.bulkCreate(
+        grants.map((grant) => ({
+          care_space_id: space.id,
+          member_id: member.id,
+          user_id: user.id,
+          resource_type: grant.resource_type,
+          allowed_actions: grant.allowed_actions,
+        })),
+      );
+    }
+
+    const access = { space, member, role: "caregiver", can: () => false };
+    await audit(base44, access, {
+      action: "invitation.accepted",
+      resource_type: "member",
+      resource_id: member.id,
+      summary: `${member.full_name} joined the care space`,
+    });
+    await notifyMembers(base44, { space, member, role: "owner" }, {
+      resource: "invitations",
+      action: "view",
+      title: "Someone new joined",
+      body: `${member.full_name} accepted your invitation to ${space.name}.`,
+      kind: "invitation_accepted",
+      related_id: member.id,
+    });
+
+    return { care_space_id: space.id, already: false };
+  });
+
+export const listConsent = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "consent", "view");
+    const records = await base44.asServiceRole.entities.ConsentRecord.filter(
+      { care_space_id: access.space.id },
+      { sort: "-created_date", limit: 50 },
+    );
+    return {
+      can_manage: access.can("consent", "manage"),
+      records: records.items || [],
+    };
+  });
+
+export const recordConsent = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      subject_name: z.string().min(1).max(120),
+      capacity: z.enum(["self", "family_representative", "attorney", "other"]),
+      scope: z.string().min(1).max(300),
+      note: z.string().max(500).optional(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "consent", "manage");
+    const record = await base44.asServiceRole.entities.ConsentRecord.create({
+      care_space_id: access.space.id,
+      subject_name: data.subject_name,
+      consented_by_user_id: access.member.user_id,
+      consented_by_name: access.member.full_name || access.member.email || "",
+      capacity: data.capacity,
+      scope: data.scope,
+      note: data.note || "",
+      granted: true,
+      recorded_at: new Date().toISOString(),
+    });
+    await audit(base44, access, {
+      action: "consent.recorded",
+      resource_type: "consent",
+      resource_id: record.id,
+      summary: `Consent recorded (${data.capacity})`,
+    });
+    return { id: record.id };
+  });
+
+export const withdrawConsent = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ consent_id: z.string().min(1).max(80) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "consent", "manage");
+    const db = base44.asServiceRole.entities;
+    const record = await db.ConsentRecord.get(data.consent_id).catch(() => null);
+    if (!record || record.care_space_id !== access.space.id) throw fail(404, "Consent record not found.");
+    await db.ConsentRecord.update(record.id, { granted: false, withdrawn_at: new Date().toISOString() });
+    await audit(base44, access, {
+      action: "consent.withdrawn",
+      resource_type: "consent",
+      resource_id: record.id,
+      summary: "Consent withdrawn",
+    });
+    return { ok: true };
+  });
+
+export const listAudit = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ limit: z.number().int().min(1).max(200).optional() }).optional())
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireActiveMember(base44, context.user);
+    const canAudit = access.can("audit", "view");
+    const canActivity = access.can("activity", "view");
+    if (!canAudit && !canActivity) throw fail(403, "You do not have permission to view activity.");
+
+    const page = await base44.asServiceRole.entities.AuditLog.filter(
+      { care_space_id: access.space.id },
+      { sort: "-created_date", limit: Math.min(data?.limit || (canAudit ? 150 : 25), canAudit ? 200 : 25) },
+    );
+    return {
+      can_view_audit: canAudit,
+      entries: (page.items || []).map((entry) => ({
+        id: entry.id,
+        actor_email: entry.actor_email || "",
+        actor_role: entry.actor_role || "",
+        action: entry.action || "",
+        resource_type: entry.resource_type || "",
+        resource_id: entry.resource_id || "",
+        summary: entry.summary || "",
+        created_date: entry.created_date,
+      })),
+    };
+  });
+
+/** Signed URLs for private photographs, minted only for assets in the caller's space. */
+export const getMediaUrls = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ asset_ids: z.array(z.string().max(80)).max(30) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireActiveMember(base44, context.user);
+    if (!data.asset_ids.length) return {};
+    const assets = await base44.asServiceRole.entities.MemoryAsset.filter({
+      id: { $in: data.asset_ids },
+      care_space_id: access.space.id,
+    });
+    if (!assets.length) return {};
+
+    // Opening one photograph is recorded; loading a whole gallery is not, so the
+    // audit trail stays readable rather than flooding with every grid render.
+    if (data.asset_ids.length === 1) {
+      await audit(base44, access, {
+        action: "media.accessed",
+        resource_type: "memory_asset",
+        resource_id: assets[0].id,
+        summary: "A private photograph was opened",
+      });
+    }
+
+    return signFiles(
+      base44,
+      assets.filter((asset) => asset.file_uri).map((asset) => ({ key: asset.id, uri: asset.file_uri })),
+    );
+  });
+
+export const markNotificationRead = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ notification_id: z.string().min(1).max(80) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const notification = await base44.asServiceRole.entities.Notification.get(data.notification_id).catch(() => null);
+    if (!notification || notification.user_id !== context.user.id) throw fail(404, "Notification not found.");
+    await base44.asServiceRole.entities.Notification.update(notification.id, { read: true });
+    return { ok: true };
+  });

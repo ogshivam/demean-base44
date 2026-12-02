@@ -1,0 +1,90 @@
+import { useEffect, useRef, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { AlertCircle, Check, Loader2 } from "lucide-react";
+import Brand from "@/components/Brand";
+import { Button } from "@/components/ui/button";
+import { acceptInvitation } from "@/lib/fns/access";
+
+export const Route = createFileRoute("/_authed/accept-invitation")({
+  head: () => ({ meta: [{ title: "Join a care space — Demean" }] }),
+  validateSearch: (search) => ({
+    token: typeof search.token === "string" ? search.token : undefined,
+  }),
+  component: AcceptInvitationPage,
+});
+
+function AcceptInvitationPage() {
+  const { token } = Route.useSearch();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const started = useRef(false);
+  const [state, setState] = useState({ status: "idle", message: "" });
+
+  useEffect(() => {
+    if (!token || started.current) return;
+    started.current = true;
+    setState({ status: "working", message: "" });
+    acceptInvitation({ data: { token } })
+      .then(async () => {
+        await queryClient.invalidateQueries();
+        setState({ status: "done", message: "" });
+        navigate({ to: "/caregiver/dashboard", replace: true });
+      })
+      .catch((error) =>
+        setState({
+          status: "error",
+          message: error?.message || "This invitation could not be accepted.",
+        }),
+      );
+  }, [token, queryClient, navigate]);
+
+  return (
+    <div className="flex min-h-screen flex-col bg-background">
+      <header className="mx-auto w-full max-w-3xl px-6 py-7">
+        <Brand />
+      </header>
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 pb-24">
+        <div className="rounded-3xl border border-border/70 bg-card p-8 text-center shadow-[0_24px_60px_-45px_rgba(60,45,30,0.5)]">
+          {state.status === "error" ? (
+            <>
+              <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+                <AlertCircle className="h-5 w-5" strokeWidth={1.8} />
+              </span>
+              <h1 className="mt-5 font-display text-2xl text-foreground">This link cannot be used</h1>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{state.message}</p>
+              <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+                Invitations expire after seven days and only work once, for the email address they were sent to. Ask the
+                owner of the care space for a fresh one.
+              </p>
+              <Button asChild variant="ghost" className="mt-6 rounded-full">
+                <Link to="/">Back to the start</Link>
+              </Button>
+            </>
+          ) : state.status === "done" ? (
+            <>
+              <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <Check className="h-5 w-5" strokeWidth={2} />
+              </span>
+              <h1 className="mt-5 font-display text-2xl text-foreground">You’re in</h1>
+              <p className="mt-3 text-sm text-muted-foreground">Opening the care space…</p>
+            </>
+          ) : !token ? (
+            <>
+              <h1 className="font-display text-2xl text-foreground">Invitation needed</h1>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                This page needs an invitation link. Please open the link from your invitation email.
+              </p>
+            </>
+          ) : (
+            <>
+              <Loader2 className="mx-auto h-6 w-6 animate-spin text-primary" />
+              <h1 className="mt-5 font-display text-2xl text-foreground">Joining the care space</h1>
+              <p className="mt-3 text-sm text-muted-foreground">Checking your invitation…</p>
+            </>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,222 @@
+import { useEffect, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { WEEKDAYS } from "@/lib/datetime";
+import { saveReminder } from "@/lib/fns/reminders";
+
+const blank = {
+  title: "",
+  note: "",
+  time_of_day: "08:00",
+  recurrence: "daily",
+  weekday: 1,
+  date: "",
+  priority: "normal",
+  requires_ack: true,
+  active: true,
+};
+
+/** Creating or changing one reminder. Times follow the care space's timezone. */
+export default function ReminderDialog({ open, onOpenChange, reminder = null }) {
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState(blank);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!open) return;
+    setError("");
+    setForm(
+      reminder
+        ? {
+            title: reminder.title || "",
+            note: reminder.note || "",
+            time_of_day: reminder.time_of_day || "08:00",
+            recurrence: reminder.recurrence || "daily",
+            weekday: reminder.weekday ?? 1,
+            date: reminder.date || "",
+            priority: reminder.priority || "normal",
+            requires_ack: reminder.requires_ack !== false,
+            active: reminder.active !== false,
+          }
+        : blank,
+    );
+  }, [open, reminder]);
+
+  const set = (key) => (value) => setForm((current) => ({ ...current, [key]: value }));
+
+  const mutation = useMutation({
+    mutationFn: () =>
+      saveReminder({
+        data: {
+          ...(reminder ? { id: reminder.id } : {}),
+          title: form.title.trim(),
+          note: form.note.trim(),
+          time_of_day: form.time_of_day,
+          recurrence: form.recurrence,
+          weekday: Number(form.weekday),
+          date: form.date,
+          priority: form.priority,
+          requires_ack: form.requires_ack,
+          active: form.active,
+        },
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["reminders"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["today"] });
+      toast.success(reminder ? "Reminder updated" : "Reminder added");
+      onOpenChange(false);
+    },
+    onError: (mutationError) => setError(mutationError?.message || "That could not be saved."),
+  });
+
+  const submit = () => {
+    if (!form.title.trim()) return setError("Please give this reminder a name.");
+    if (form.recurrence === "once" && !form.date) return setError("Choose the date for this one-off reminder.");
+    setError("");
+    mutation.mutate();
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto rounded-2xl sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="font-display text-2xl">{reminder ? "Edit reminder" : "New reminder"}</DialogTitle>
+          <DialogDescription className="leading-relaxed">
+            A reminder shows on the Today screen at its time. It is never treated as proof that something was done.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-5">
+          <div className="space-y-2">
+            <Label htmlFor="reminder-title">What is it for?</Label>
+            <Input
+              id="reminder-title"
+              value={form.title}
+              onChange={(event) => set("title")(event.target.value)}
+              placeholder="Morning tablets"
+              maxLength={120}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="reminder-note">A gentle note (optional)</Label>
+            <Input
+              id="reminder-note"
+              value={form.note}
+              onChange={(event) => set("note")(event.target.value)}
+              placeholder="After breakfast, with water"
+              maxLength={500}
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="reminder-time">Time</Label>
+              <Input
+                id="reminder-time"
+                type="time"
+                value={form.time_of_day}
+                onChange={(event) => set("time_of_day")(event.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>How often</Label>
+              <Select value={form.recurrence} onValueChange={set("recurrence")}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="daily">Every day</SelectItem>
+                  <SelectItem value="weekly">Once a week</SelectItem>
+                  <SelectItem value="once">Just once</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {form.recurrence === "weekly" ? (
+            <div className="space-y-2">
+              <Label>Which day</Label>
+              <Select value={String(form.weekday)} onValueChange={(value) => set("weekday")(Number(value))}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {WEEKDAYS.map((day, index) => (
+                    <SelectItem key={day} value={String(index)}>
+                      {day}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
+
+          {form.recurrence === "once" ? (
+            <div className="space-y-2">
+              <Label htmlFor="reminder-date">Date</Label>
+              <Input id="reminder-date" type="date" value={form.date} onChange={(event) => set("date")(event.target.value)} />
+            </div>
+          ) : null}
+
+          <div className="space-y-2">
+            <Label>Priority</Label>
+            <Select value={form.priority} onValueChange={set("priority")}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="low">Gentle</SelectItem>
+                <SelectItem value="normal">Normal</SelectItem>
+                <SelectItem value="high">Important</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex items-center justify-between rounded-xl border border-border/70 px-4 py-3">
+            <div>
+              <p className="text-sm font-medium text-foreground">Ask to confirm when done</p>
+              <p className="text-xs text-muted-foreground">Shows a large “I’ve done this” button.</p>
+            </div>
+            <Switch checked={form.requires_ack} onCheckedChange={set("requires_ack")} />
+          </div>
+
+          <div className="flex items-center justify-between rounded-xl border border-border/70 px-4 py-3">
+            <div>
+              <p className="text-sm font-medium text-foreground">Active</p>
+              <p className="text-xs text-muted-foreground">Paused reminders stay saved but are not shown.</p>
+            </div>
+            <Switch checked={form.active} onCheckedChange={set("active")} />
+          </div>
+
+          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+        </div>
+
+        <DialogFooter className="mt-2 gap-2">
+          <Button variant="ghost" className="rounded-full" onClick={() => onOpenChange(false)} disabled={mutation.isPending}>
+            Cancel
+          </Button>
+          <Button className="rounded-full px-6" onClick={submit} disabled={mutation.isPending}>
+            {mutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            {reminder ? "Save changes" : "Add reminder"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

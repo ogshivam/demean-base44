@@ -1,0 +1,66 @@
+{
+  "name": "Notification",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "reminder_acknowledged",
+        "invitation_accepted",
+        "access_revoked",
+        "general"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "red",
+        "gray"
+      ]
+    },
+    "read": {
+      "type": "boolean"
+    },
+    "related_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "care_space_id",
+    "user_id",
+    "title"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

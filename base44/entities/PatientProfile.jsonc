@@ -1,0 +1,55 @@
+{
+  "name": "PatientProfile",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "preferred_name": {
+      "type": "string"
+    },
+    "full_name": {
+      "type": "string"
+    },
+    "birth_year": {
+      "type": "number"
+    },
+    "home_town": {
+      "type": "string"
+    },
+    "about": {
+      "type": "string"
+    },
+    "daily_note": {
+      "type": "string"
+    },
+    "photo_file_uri": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "care_space_id"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

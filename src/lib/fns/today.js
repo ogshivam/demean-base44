@@ -1,0 +1,230 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireUser } from "@/lib/auth-middleware";
+import { requireActiveMember, zonedNow } from "@/lib/server/access.server";
+
+const isDue = (reminder, now) => {
+  if (reminder.recurrence === "daily") return true;
+  if (reminder.recurrence === "weekly") return Number(reminder.weekday ?? 1) === now.weekday;
+  if (reminder.recurrence === "once") return reminder.date === now.date;
+  return false;
+};
+
+const greetingFor = (minutes) => {
+  const hour = Math.floor(minutes / 60);
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+};
+
+const dayHash = (value) => {
+  let hash = 0;
+  for (let index = 0; index < value.length; index += 1) {
+    hash = (hash * 31 + value.charCodeAt(index)) % 100000;
+  }
+  return hash;
+};
+
+const coverFor = (memoryId, grouped) => (grouped.get(memoryId) || []).filter((asset) => asset.kind !== "audio")[0]?.id || null;
+
+async function groupAssets(db, careSpaceId) {
+  const page = await db.MemoryAsset.filter({ care_space_id: careSpaceId }, { limit: 400 });
+  const grouped = new Map();
+  (page.items || []).forEach((asset) => {
+    const list = grouped.get(asset.memory_id) || [];
+    list.push(asset);
+    grouped.set(asset.memory_id, list);
+  });
+  grouped.forEach((list) => list.sort((a, b) => (a.position || 0) - (b.position || 0)));
+  return grouped;
+}
+
+/**
+ * One aggregated payload for the patient's Today screen, resolved in the
+ * patient's own timezone.
+ */
+export const getToday = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    const base44 = context.getBase44();
+    const access = await requireActiveMember(base44, context.user);
+    const db = base44.asServiceRole.entities;
+    const timezone = access.space.timezone || "UTC";
+    const now = zonedNow(timezone);
+
+    const canReminders = access.can("reminders", "view");
+    const canMemories = access.can("memories", "view");
+
+    const [reminderPage, memoryPage, profiles, members, grouped, memoryTotal] = await Promise.all([
+      canReminders
+        ? db.Reminder.filter({ care_space_id: access.space.id, active: true }, { sort: "time_of_day", limit: 200 })
+        : { items: [] },
+      canMemories
+        ? db.Memory.filter({ care_space_id: access.space.id }, { sort: "-created_date", limit: 60 })
+        : { items: [] },
+      db.PatientProfile.filter({ care_space_id: access.space.id }),
+      db.Member.filter({ care_space_id: access.space.id, status: "active" }),
+      groupAssets(db, access.space.id),
+      canMemories ? db.Memory.count({ care_space_id: access.space.id }) : 0,
+    ]);
+
+    const due = (reminderPage.items || []).filter((reminder) => isDue(reminder, now));
+    const undelivered = due.filter((reminder) => reminder.last_delivered_on !== now.date).map((reminder) => reminder.id);
+    if (undelivered.length) {
+      await db.Reminder.updateMany(
+        { care_space_id: access.space.id, id: { $in: undelivered } },
+        { $set: { last_delivered_on: now.date } },
+      ).catch(() => null);
+    }
+
+    const memories = memoryPage.items || [];
+    const ofDay = memories.length ? memories[dayHash(now.date) % memories.length] : null;
+    const profile = profiles[0] || null;
+
+    return {
+      date: now.date,
+      timezone,
+      greeting: greetingFor(now.minutes),
+      weekday: now.weekday,
+      patient: {
+        preferred_name: profile?.preferred_name || "there",
+        daily_note: profile?.daily_note || "",
+      },
+      reminders: due
+        .map((reminder) => ({
+          id: reminder.id,
+          title: reminder.title,
+          note: reminder.note || "",
+          time_of_day: reminder.time_of_day,
+          priority: reminder.priority || "normal",
+          requires_ack: reminder.requires_ack !== false,
+          acknowledged_today: reminder.last_acknowledged_on === now.date,
+        }))
+        .sort((a, b) => a.time_of_day.localeCompare(b.time_of_day)),
+      memory: ofDay
+        ? {
+            id: ofDay.id,
+            title: ofDay.title,
+            place: ofDay.place || "",
+            era: ofDay.era || "",
+            cover_asset_id: coverFor(ofDay.id, grouped),
+          }
+        : null,
+      counts: {
+        memories: memoryTotal,
+        people: members.filter((member) => member.role !== "patient").length,
+      },
+      can: {
+        acknowledge: access.can("reminders", "acknowledge"),
+        memories: canMemories,
+      },
+    };
+  });
+
+/** Everything the caregiver's overview needs, in one round trip. */
+export const getCaregiverDashboard = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    const base44 = context.getBase44();
+    const access = await requireActiveMember(base44, context.user);
+    const db = base44.asServiceRole.entities;
+    const timezone = access.space.timezone || "UTC";
+    const now = zonedNow(timezone);
+
+    const canMemories = access.can("memories", "view");
+    const canReminders = access.can("reminders", "view");
+    const canActivity = access.can("activity", "view") || access.can("audit", "view");
+
+    const [profiles, reminderPage, memoryPage, members, grouped, memoryTotal, notifications, auditPage] =
+      await Promise.all([
+        db.PatientProfile.filter({ care_space_id: access.space.id }),
+        canReminders
+          ? db.Reminder.filter({ care_space_id: access.space.id }, { sort: "time_of_day", limit: 200 })
+          : { items: [] },
+        canMemories
+          ? db.Memory.filter({ care_space_id: access.space.id }, { sort: "-created_date", limit: 24 })
+          : { items: [] },
+        db.Member.filter({ care_space_id: access.space.id, status: "active" }),
+        groupAssets(db, access.space.id),
+        canMemories ? db.Memory.count({ care_space_id: access.space.id }) : 0,
+        db.Notification.filter({ care_space_id: access.space.id, user_id: context.user.id, read: false }, { limit: 5 }),
+        canActivity
+          ? db.AuditLog.filter({ care_space_id: access.space.id }, { sort: "-created_date", limit: 14 })
+          : { items: [] },
+      ]);
+
+    const profile = profiles[0] || null;
+    const reminders = (reminderPage.items || []).filter((reminder) => reminder.active !== false);
+    const dueToday = reminders.filter((reminder) => isDue(reminder, now));
+    const memories = memoryPage.items || [];
+    const ofDay = memories.length ? memories[dayHash(now.date) % memories.length] : null;
+
+    return {
+      space: { name: access.space.name || "Care space", timezone },
+      today: { date: now.date, weekday: now.weekday },
+      role: access.role,
+      patient: {
+        preferred_name: profile?.preferred_name || "your person",
+        full_name: profile?.full_name || "",
+        home_town: profile?.home_town || "",
+        daily_note: profile?.daily_note || "",
+        about: profile?.about || "",
+      },
+      stats: {
+        memories: memoryTotal,
+        reminders_active: reminders.filter((reminder) => reminder.active !== false).length,
+        people: members.filter((member) => member.role !== "patient").length,
+        due_today: dueToday.length,
+        done_today: dueToday.filter((reminder) => reminder.last_acknowledged_on === now.date).length,
+      },
+      reminders_today: dueToday
+        .map((reminder) => ({
+          id: reminder.id,
+          title: reminder.title,
+          time_of_day: reminder.time_of_day,
+          priority: reminder.priority || "normal",
+          acknowledged_today: reminder.last_acknowledged_on === now.date,
+        }))
+        .sort((a, b) => a.time_of_day.localeCompare(b.time_of_day)),
+      memory_of_the_day: ofDay
+        ? {
+            id: ofDay.id,
+            title: ofDay.title,
+            place: ofDay.place || "",
+            era: ofDay.era || "",
+            cover_asset_id: coverFor(ofDay.id, grouped),
+          }
+        : null,
+      recent_memories: memories.slice(0, 4).map((memory) => ({
+        id: memory.id,
+        title: memory.title,
+        place: memory.place || "",
+        memory_date: memory.memory_date || "",
+        cover_asset_id: coverFor(memory.id, grouped),
+      })),
+      circle: members
+        .filter((member) => member.role !== "patient")
+        .map((member) => ({ id: member.id, full_name: member.full_name || member.email, role: member.role })),
+      notifications: (notifications.items || []).map((notification) => ({
+        id: notification.id,
+        title: notification.title,
+        body: notification.body || "",
+      })),
+      activity: (auditPage.items || [])
+        .filter((entry) => entry.action !== "media.accessed")
+        .slice(0, 6)
+        .map((entry) => ({
+          id: entry.id,
+          summary: entry.summary || entry.action,
+          actor_email: entry.actor_email || "",
+          created_date: entry.created_date,
+        })),
+      can: {
+        memories_view: canMemories,
+        memories_create: access.can("memories", "create"),
+        reminders_view: canReminders,
+        reminders_create: access.can("reminders", "create"),
+        activity_view: canActivity,
+        people_view: access.can("invitations", "view"),
+      },
+    };
+  });

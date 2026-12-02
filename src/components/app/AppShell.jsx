@@ -1,0 +1,145 @@
+import { useState } from "react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { BellRing, Eye, History, Images, LayoutDashboard, LogOut, Mail, Menu, Settings, Users } from "lucide-react";
+import Brand from "@/components/Brand";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useAuth } from "@/lib/AuthContext";
+import { can } from "@/lib/useCareSpace";
+import { cn } from "@/lib/utils";
+
+function navItemsFor(membership) {
+  return [
+    { to: "/caregiver/dashboard", label: "Overview", icon: LayoutDashboard, show: true },
+    { to: "/caregiver/memories", label: "Memories", icon: Images, show: can(membership, "memories", "view") },
+    { to: "/caregiver/reminders", label: "Reminders", icon: BellRing, show: can(membership, "reminders", "view") },
+    { to: "/caregiver/permissions", label: "People & access", icon: Users, show: can(membership, "invitations", "view") },
+    { to: "/caregiver/invitations", label: "Invitations", icon: Mail, show: can(membership, "invitations", "view") },
+    {
+      to: "/caregiver/activity",
+      label: "Activity",
+      icon: History,
+      show: can(membership, "activity", "view") || can(membership, "audit", "view"),
+    },
+    { to: "/caregiver/settings", label: "Care space", icon: Settings, show: true },
+  ].filter((item) => item.show);
+}
+
+function NavList({ membership, onNavigate }) {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const items = navItemsFor(membership);
+
+  return (
+    <nav className="space-y-1">
+      {items.map((item) => {
+        const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
+        return (
+          <Link
+            key={item.to}
+            to={item.to}
+            onClick={onNavigate}
+            className={cn(
+              "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
+              active
+                ? "bg-primary/10 font-medium text-primary"
+                : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
+            )}
+          >
+            <item.icon className="h-4 w-4 shrink-0" strokeWidth={1.7} />
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function SpaceCard({ membership }) {
+  const patientName = membership.patient?.preferred_name;
+  return (
+    <div className="mx-3 rounded-2xl bg-card px-4 py-3 ring-1 ring-inset ring-border/70">
+      <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Care space</p>
+      <p className="mt-1.5 truncate font-display text-lg leading-tight text-foreground">{membership.space.name}</p>
+      {patientName ? <p className="mt-0.5 truncate text-xs text-muted-foreground">for {patientName}</p> : null}
+    </div>
+  );
+}
+
+/**
+ * The caregiver's working environment: a steady sidebar, dense but calm
+ * typography, and no decoration competing with the work.
+ */
+export default function AppShell({ membership, user, children }) {
+  const { logout } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  return (
+    <div className="min-h-screen bg-background">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border/70 bg-sidebar lg:flex">
+        <div className="px-6 py-6">
+          <Brand size="sm" to="/caregiver/dashboard" />
+        </div>
+        <SpaceCard membership={membership} />
+        <div className="mt-6 flex-1 overflow-y-auto px-3">
+          <NavList membership={membership} />
+        </div>
+        <div className="border-t border-border/70 p-4">
+          <div className="mb-3 px-1">
+            <p className="truncate text-sm font-medium text-foreground">{user.full_name || "Signed in"}</p>
+            <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+          </div>
+          <Link
+            to="/patient/today"
+            className="mb-1 flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
+          >
+            <Eye className="h-4 w-4" strokeWidth={1.7} />
+            Preview their view
+          </Link>
+          <Button
+            variant="ghost"
+            className="w-full justify-start gap-2 rounded-xl px-3 text-sm text-muted-foreground hover:text-foreground"
+            onClick={logout}
+          >
+            <LogOut className="h-4 w-4" strokeWidth={1.7} />
+            Sign out
+          </Button>
+        </div>
+      </aside>
+
+      <div className="lg:pl-64">
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-border/70 bg-background/90 px-5 py-3 backdrop-blur lg:hidden">
+          <Brand size="sm" to="/caregiver/dashboard" />
+          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="rounded-full" aria-label="Open menu">
+                <Menu className="h-5 w-5" strokeWidth={1.7} />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-72 bg-sidebar p-0">
+              <SheetTitle className="sr-only">Navigation</SheetTitle>
+              <div className="px-6 py-6">
+                <Brand size="sm" to="/caregiver/dashboard" />
+              </div>
+              <SpaceCard membership={membership} />
+              <div className="mt-6 px-3">
+                <NavList membership={membership} onNavigate={() => setMenuOpen(false)} />
+              </div>
+              <div className="mt-8 border-t border-border/70 p-4">
+                <Button
+                  variant="ghost"
+                  className="w-full justify-start gap-2 rounded-xl px-3 text-sm text-muted-foreground"
+                  onClick={logout}
+                >
+                  <LogOut className="h-4 w-4" strokeWidth={1.7} />
+                  Sign out
+                </Button>
+              </div>
+            </SheetContent>
+          </Sheet>
+        </header>
+
+        <main className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 sm:py-10">{children}</main>
+      </div>
+    </div>
+  );
+}

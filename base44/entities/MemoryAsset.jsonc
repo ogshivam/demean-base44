@@ -1,0 +1,59 @@
+{
+  "name": "MemoryAsset",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "memory_id": {
+      "type": "string"
+    },
+    "file_uri": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "image",
+        "audio"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ]
+    },
+    "caption": {
+      "type": "string"
+    },
+    "position": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "care_space_id",
+    "memory_id",
+    "file_uri"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

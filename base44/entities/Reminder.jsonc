@@ -1,0 +1,95 @@
+{
+  "name": "Reminder",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
+    "time_of_day": {
+      "type": "string"
+    },
+    "recurrence": {
+      "type": "string",
+      "enum": [
+        "once",
+        "daily",
+        "weekly"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "blue"
+      ]
+    },
+    "weekday": {
+      "type": "number"
+    },
+    "date": {
+      "type": "string"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "normal",
+        "high"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "red"
+      ]
+    },
+    "requires_ack": {
+      "type": "boolean"
+    },
+    "active": {
+      "type": "boolean"
+    },
+    "last_delivered_on": {
+      "type": "string"
+    },
+    "last_acknowledged_on": {
+      "type": "string"
+    },
+    "last_acknowledged_at": {
+      "type": "string"
+    },
+    "created_by_name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "care_space_id",
+    "title",
+    "time_of_day"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

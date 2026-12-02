@@ -1,0 +1,188 @@
+import { canDo } from "@/lib/permissions";
+
+/** A typed error the client can show as a calm sentence. */
+export function fail(status, message) {
+  return Object.assign(new Error(message), { status, code: status === 403 ? "FORBIDDEN" : "BAD_REQUEST" });
+}
+
+/**
+ * The single source of truth for "who is this, and what may they do".
+ * The care space is resolved from the authenticated actor's membership — never
+ * from anything the client sends.
+ */
+export async function loadAccess(base44, user) {
+  if (!user?.id) return null;
+  const db = base44.asServiceRole.entities;
+
+  const page = await db.Member.filter({ user_id: user.id, status: "active" }, { sort: "-created_date", limit: 5 });
+  let member = page.items?.[0] || null;
+
+  // A patient seat is pre-bound to an email by the owner; it activates the
+  // first time that verified account signs in.
+  if (!member && user.email) {
+    const seats = await db.Member.filter({ email: String(user.email).toLowerCase(), status: "pending" });
+    const seat = seats[0];
+    if (seat) {
+      member = await db.Member.update(seat.id, {
+        user_id: user.id,
+        status: "active",
+        joined_at: new Date().toISOString(),
+        full_name: seat.full_name || user.full_name || "",
+      });
+      await db.AuditLog.create({
+        care_space_id: seat.care_space_id,
+        actor_user_id: user.id,
+        actor_email: user.email || "",
+        actor_role: "patient",
+        action: "member.joined",
+        resource_type: "member",
+        resource_id: member.id,
+        summary: "Patient signed in and activated their seat",
+      });
+    }
+  }
+
+  if (!member) return null;
+  const space = await db.CareSpace.get(member.care_space_id).catch(() => null);
+  if (!space) return null;
+
+  const grants =
+    member.role === "owner"
+      ? []
+      : (await db.PermissionGrant.filter({ member_id: member.id })).map((grant) => ({
+          resource_type: grant.resource_type,
+          allowed_actions: grant.allowed_actions || [],
+        }));
+
+  const membership = { role: member.role, grants };
+  return {
+    member,
+    space,
+    role: member.role,
+    grants,
+    can: (resource, action) => canDo(membership, resource, action),
+  };
+}
+
+export async function requireActiveMember(base44, user) {
+  const access = await loadAccess(base44, user);
+  if (!access) throw fail(403, "You do not have access to a care space yet.");
+  return access;
+}
+
+export async function requireMember(base44, user, resource, action) {
+  const access = await requireActiveMember(base44, user);
+  if (!access.can(resource, action)) throw fail(403, "You do not have permission to do that.");
+  return access;
+}
+
+export async function requireOwner(base44, user) {
+  const access = await requireActiveMember(base44, user);
+  if (access.role !== "owner") throw fail(403, "Only the owner of this care space can do that.");
+  return access;
+}
+
+export function requireAdmin(user) {
+  if (!user || user.role !== "admin") throw fail(403, "This area is for platform administrators only.");
+  return user;
+}
+
+/** Actor fields always come from the session, never from the request body. */
+export async function audit(base44, access, { action, resource_type, resource_id, summary }) {
+  await base44.asServiceRole.entities.AuditLog.create({
+    care_space_id: access.space.id,
+    actor_user_id: access.member.user_id || "",
+    actor_email: access.member.email || "",
+    actor_role: access.role,
+    action,
+    resource_type: resource_type || "",
+    resource_id: resource_id || "",
+    summary: summary || "",
+  });
+}
+
+export async function signFile(base44, fileUri, expiresIn = 1800) {
+  if (!fileUri) return null;
+  if (/^https?:\/\//.test(fileUri)) return fileUri;
+  const { signed_url } = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({
+    file_uri: fileUri,
+    expires_in: expiresIn,
+  });
+  return signed_url;
+}
+
+export async function signFiles(base44, entries) {
+  const pairs = await Promise.all(
+    entries.map(async ({ key, uri }) => [key, await signFile(base44, uri).catch(() => null)]),
+  );
+  return Object.fromEntries(pairs.filter(([, url]) => !!url));
+}
+
+/** Server-side "now" for a care space, so schedules follow the patient's day. */
+export function zonedNow(timeZone = "UTC") {
+  let zone = timeZone || "UTC";
+  let formatter;
+  try {
+    formatter = new Intl.DateTimeFormat("en-GB", {
+      timeZone: zone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      weekday: "short",
+    });
+  } catch {
+    zone = "UTC";
+    formatter = new Intl.DateTimeFormat("en-GB", {
+      timeZone: zone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      weekday: "short",
+    });
+  }
+  const parts = Object.fromEntries(formatter.formatToParts(new Date()).map((part) => [part.type, part.value]));
+  const weekdayIndex = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  const hour = Number(parts.hour) % 24;
+  return {
+    timeZone: zone,
+    date: `${parts.year}-${parts.month}-${parts.day}`,
+    weekday: weekdayIndex[parts.weekday] ?? 0,
+    minutes: hour * 60 + Number(parts.minute),
+    label: `${parts.year}-${parts.month}-${parts.day}`,
+  };
+}
+
+export function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Create one in-app notification per member holding a given permission. */
+export async function notifyMembers(base44, access, { resource, action, title, body, kind, related_id }) {
+  const db = base44.asServiceRole.entities;
+  const members = await db.Member.filter({ care_space_id: access.space.id, status: "active" });
+  const grants = await db.PermissionGrant.filter({ care_space_id: access.space.id });
+  const recipients = members.filter((member) => {
+    if (member.role === "owner") return true;
+    if (member.role === "patient") return false;
+    const grant = grants.find((item) => item.member_id === member.id && item.resource_type === resource);
+    return !!grant && (grant.allowed_actions || []).includes(action);
+  });
+  if (!recipients.length) return;
+  await db.Notification.bulkCreate(
+    recipients.map((member) => ({
+      care_space_id: access.space.id,
+      user_id: member.user_id || "",
+      title,
+      body: body || "",
+      kind: kind || "general",
+      read: false,
+      related_id: related_id || "",
+    })),
+  );
+}

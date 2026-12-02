@@ -1,0 +1,75 @@
+{
+  "name": "ConsentRecord",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "subject_name": {
+      "type": "string"
+    },
+    "consented_by_user_id": {
+      "type": "string"
+    },
+    "consented_by_name": {
+      "type": "string"
+    },
+    "capacity": {
+      "type": "string",
+      "enum": [
+        "self",
+        "family_representative",
+        "attorney",
+        "other"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "purple",
+        "gray"
+      ]
+    },
+    "scope": {
+      "type": "string"
+    },
+    "granted": {
+      "type": "boolean"
+    },
+    "recorded_at": {
+      "type": "string"
+    },
+    "withdrawn_at": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "care_space_id",
+    "subject_name",
+    "capacity"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

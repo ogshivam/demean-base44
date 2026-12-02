@@ -1,0 +1,89 @@
+/**
+ * The permission vocabulary shared by the browser (to hide what a person cannot
+ * do) and the server (to enforce it). The server is the only authority: the
+ * client copy exists purely so buttons are not shown where they would fail.
+ */
+export const RESOURCES = {
+  memories: {
+    label: "Memories",
+    description: "Photographs, stories and the details around them",
+    actions: { view: "View", create: "Add", edit: "Edit", delete: "Delete" },
+  },
+  reminders: {
+    label: "Reminders",
+    description: "Daily routines and one-off reminders",
+    actions: { view: "View", create: "Create", edit: "Edit", delete: "Delete", acknowledge: "Mark done" },
+  },
+  activity: {
+    label: "Recent activity",
+    description: "A short, readable feed of what has changed",
+    actions: { view: "View" },
+  },
+  audit: {
+    label: "Audit history",
+    description: "The complete recorded history of this care space",
+    actions: { view: "View" },
+  },
+  invitations: {
+    label: "Invitations",
+    description: "Invite trusted people and cancel pending links",
+    actions: { view: "View", create: "Invite", revoke: "Revoke" },
+  },
+  consent: {
+    label: "Consent",
+    description: "Who agreed to what, and when",
+    actions: { view: "View", manage: "Record" },
+  },
+};
+
+export const RESOURCE_KEYS = Object.keys(RESOURCES);
+
+/** What the patient may do, regardless of any grant. Deliberately tiny. */
+const PATIENT_ACTIONS = {
+  memories: ["view"],
+  reminders: ["view", "acknowledge"],
+};
+
+/** A sensible starting set for a new caregiver — view-only, nothing destructive. */
+export const DEFAULT_CAREGIVER_GRANTS = [
+  { resource_type: "memories", allowed_actions: ["view"] },
+  { resource_type: "reminders", allowed_actions: ["view"] },
+];
+
+export function sanitizeGrants(grants) {
+  if (!Array.isArray(grants)) return [];
+  return grants
+    .map((grant) => {
+      const resource = RESOURCES[grant?.resource_type];
+      if (!resource) return null;
+      const allowed = (grant.allowed_actions || []).filter((action) => resource.actions[action]);
+      return allowed.length ? { resource_type: grant.resource_type, allowed_actions: allowed } : null;
+    })
+    .filter(Boolean);
+}
+
+/**
+ * `membership` is `{ role, grants: [{ resource_type, allowed_actions }] }`.
+ * Deny by default: an unknown role, an unknown resource or an unknown action
+ * all resolve to false.
+ */
+export function canDo(membership, resource, action) {
+  if (!membership) return false;
+  const definition = RESOURCES[resource];
+  if (!definition || !definition.actions[action]) return false;
+
+  if (membership.role === "owner") return true;
+  if (membership.role === "patient") return (PATIENT_ACTIONS[resource] || []).includes(action);
+  if (membership.role !== "caregiver") return false;
+
+  const grant = (membership.grants || []).find((item) => item.resource_type === resource);
+  return !!grant && (grant.allowed_actions || []).includes(action);
+}
+
+export function grantsToMap(grants) {
+  const map = {};
+  (grants || []).forEach((grant) => {
+    map[grant.resource_type] = grant.allowed_actions || [];
+  });
+  return map;
+}

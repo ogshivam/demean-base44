@@ -1,0 +1,70 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireUser } from "@/lib/auth-middleware";
+import { requireAdmin } from "@/lib/server/access.server";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/**
+ * Platform health only. Deliberately counts records — never reads a memory,
+ * a photograph or a reminder, so an administrator has no patient content.
+ */
+export const getPlatformOverview = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    requireAdmin(context.user);
+    const db = context.getBase44().asServiceRole.entities;
+    const [spaces, members, memories, reminders, invitations] = await Promise.all([
+      db.CareSpace.count({}),
+      db.Member.count({ status: "active" }),
+      db.Memory.count({}),
+      db.Reminder.count({ active: true }),
+      db.Invitation.count({ status: "pending" }),
+    ]);
+    return {
+      spaces,
+      members,
+      memories,
+      reminders,
+      invitations,
+      generated_at: new Date().toISOString(),
+    };
+  });
+
+/** Accounts and roles. No care space, memory or reminder data is ever returned. */
+export const listPlatformUsers = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    requireAdmin(context.user);
+    const users = await context.getBase44().asServiceRole.entities.User.list();
+    return (users || []).slice(0, 300).map((user) => ({
+      id: user.id,
+      email: user.email || "",
+      full_name: user.full_name || "",
+      role: user.role || "user",
+      created_date: user.created_date,
+    }));
+  });
+
+export const provisionAdmin = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ email: z.string().min(3).max(160) }))
+  .handler(async ({ data, context }) => {
+    requireAdmin(context.user);
+    const email = data.email.trim().toLowerCase();
+    if (!EMAIL_RE.test(email)) {
+      throw Object.assign(new Error("Please enter a valid email address."), { status: 400 });
+    }
+    await context.getBase44().asServiceRole.users.inviteUser(email, "admin");
+    await context.getBase44().asServiceRole.entities.AuditLog.create({
+      care_space_id: "",
+      actor_user_id: context.user.id,
+      actor_email: context.user.email || "",
+      actor_role: "admin",
+      action: "admin.provisioned",
+      resource_type: "user",
+      resource_id: email,
+      summary: `Administrator invited: ${email}`,
+    });
+    return { ok: true, email };
+  });
