@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, MapPin, Pencil, Trash2, Users } from "lucide-react";
+import { ArrowLeft, MapPin, Mic, Pencil, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import MemoryFormDialog from "@/components/memories/MemoryFormDialog";
+import VoiceNotePlayer from "@/components/memories/VoiceNotePlayer";
+import VoiceNoteRecorder from "@/components/memories/VoiceNoteRecorder";
 import { Button } from "@/components/ui/button";
 import { Image } from "@/components/ui/image";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,6 +24,7 @@ function MemoryDetailPage() {
   const queryClient = useQueryClient();
   const [editOpen, setEditOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [recorderOpen, setRecorderOpen] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ["memory", memoryId],
@@ -51,6 +54,8 @@ function MemoryDetailPage() {
   }
 
   const { memory } = data;
+  const photos = data.assets.filter((asset) => asset.kind !== "audio");
+  const recordings = data.assets.filter((asset) => asset.kind === "audio");
 
   return (
     <div className="space-y-7">
@@ -76,8 +81,8 @@ function MemoryDetailPage() {
 
       <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="space-y-4">
-          {data.assets.length ? (
-            data.assets.map((asset, index) => (
+          {photos.length ? (
+            photos.map((asset, index) => (
               <figure key={asset.id} className="overflow-hidden rounded-3xl border border-border/70 bg-secondary">
                 {urls[asset.id] ? (
                   <Image
@@ -115,6 +120,29 @@ function MemoryDetailPage() {
           ) : (
             <p className="text-sm italic text-muted-foreground">No story written for this memory yet.</p>
           )}
+
+          <div className="space-y-3 border-t border-border/70 pt-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Voices</h2>
+              {data.can_edit ? (
+                <Button variant="ghost" size="sm" className="rounded-full" onClick={() => setRecorderOpen(true)}>
+                  <Mic className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.8} />
+                  Add a voice note
+                </Button>
+              ) : null}
+            </div>
+            {recordings.length ? (
+              <div className="space-y-3">
+                {recordings.map((asset) => (
+                  <VoiceNotePlayer key={asset.id} asset={asset} src={urls[asset.id]} canEdit={data.can_edit} />
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                No recordings yet. A familiar voice is often the most comforting part of a memory.
+              </p>
+            )}
+          </div>
 
           <dl className="space-y-4 border-t border-border/70 pt-5 text-sm">
             {memory.place ? (
@@ -158,9 +186,11 @@ function MemoryDetailPage() {
         open={editOpen}
         onOpenChange={setEditOpen}
         memory={memory}
-        assets={data.assets}
+        assets={photos}
         tagSuggestions={memory.tags}
       />
+
+      <VoiceNoteRecorder memoryId={memoryId} open={recorderOpen} onOpenChange={setRecorderOpen} />
 
       <ConfirmDialog
         open={confirmOpen}

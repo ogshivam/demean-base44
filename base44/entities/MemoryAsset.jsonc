@@ -27,6 +27,12 @@
     },
     "position": {
       "type": "number"
+    },
+    "duration_seconds": {
+      "type": "number"
+    },
+    "transcript": {
+      "type": "string"
     }
   },
   "required": [

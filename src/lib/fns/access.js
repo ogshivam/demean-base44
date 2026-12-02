@@ -703,7 +703,8 @@ export const getMediaUrls = createServerFn({ method: "POST" })
         action: "media.accessed",
         resource_type: "memory_asset",
         resource_id: assets[0].id,
-        summary: "A private photograph was opened",
+        summary:
+          assets[0].kind === "audio" ? "A private recording was opened" : "A private photograph was opened",
       });
     }
 

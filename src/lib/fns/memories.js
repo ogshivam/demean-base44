@@ -135,6 +135,8 @@ export const getMemory = createServerFn({ method: "POST" })
         id: asset.id,
         caption: asset.caption || "",
         kind: asset.kind || "image",
+        duration_seconds: asset.duration_seconds || 0,
+        transcript: asset.transcript || "",
       })),
     };
   });
@@ -267,6 +269,126 @@ export const deleteMemory = createServerFn({ method: "POST" })
       resource_type: "memory",
       resource_id: memory.id,
       summary: `Memory removed: ${memory.title}`,
+    });
+    return { ok: true };
+  });
+
+async function ownedAsset(base44, access, assetId) {
+  const asset = await base44.asServiceRole.entities.MemoryAsset.get(assetId).catch(() => null);
+  if (!asset || asset.care_space_id !== access.space.id) throw fail(404, "That recording could not be found.");
+  return asset;
+}
+
+export const addVoiceNote = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      memory_id: z.string().min(1).max(80),
+      file_uri: z.string().min(1).max(800),
+      caption: z.string().max(200).optional(),
+      duration_seconds: z.number().min(0).max(600).optional(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "memories", "edit");
+    const db = base44.asServiceRole.entities;
+    const memory = await db.Memory.get(data.memory_id).catch(() => null);
+    if (!memory || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
+
+    const existing = await db.MemoryAsset.filter({ memory_id: memory.id }, { limit: 60 });
+    const asset = await db.MemoryAsset.create({
+      care_space_id: access.space.id,
+      memory_id: memory.id,
+      file_uri: data.file_uri,
+      kind: "audio",
+      caption: data.caption || "",
+      duration_seconds: Math.round(data.duration_seconds || 0),
+      transcript: "",
+      position: (existing.items || []).length,
+    });
+
+    await audit(base44, access, {
+      action: "memory.voice_added",
+      resource_type: "memory",
+      resource_id: memory.id,
+      summary: `Voice note added to: ${memory.title}`,
+    });
+    return { id: asset.id };
+  });
+
+/**
+ * Returns the text only. Nothing is written: the caregiver reads, edits and
+ * then decides whether to keep it.
+ */
+export const transcribeVoiceNote = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ asset_id: z.string().min(1).max(80) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "memories", "edit");
+    const asset = await ownedAsset(base44, access, data.asset_id);
+    if (asset.kind !== "audio") throw fail(400, "Only a recording can be transcribed.");
+
+    const transcript = await base44.asServiceRole.integrations.Core.TranscribeAudio({
+      audio_url: asset.file_uri,
+    });
+    await audit(base44, access, {
+      action: "memory.transcribed",
+      resource_type: "memory_asset",
+      resource_id: asset.id,
+      summary: "A recording was transcribed for review",
+    });
+    return { transcript: String(transcript || "").trim().slice(0, 6000) };
+  });
+
+export const saveTranscript = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      asset_id: z.string().min(1).max(80),
+      transcript: z.string().min(1).max(6000),
+      append_to_body: z.boolean().optional(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "memories", "edit");
+    const db = base44.asServiceRole.entities;
+    const asset = await ownedAsset(base44, access, data.asset_id);
+
+    await db.MemoryAsset.update(asset.id, { transcript: data.transcript });
+
+    if (data.append_to_body) {
+      const memory = await db.Memory.get(asset.memory_id).catch(() => null);
+      if (memory && memory.care_space_id === access.space.id) {
+        const body = [memory.body, data.transcript].filter(Boolean).join("\n\n").slice(0, 6000);
+        await db.Memory.update(memory.id, { body });
+      }
+    }
+
+    await audit(base44, access, {
+      action: "memory.transcript_kept",
+      resource_type: "memory_asset",
+      resource_id: asset.id,
+      summary: data.append_to_body ? "A transcript was added to a memory" : "A transcript was kept",
+    });
+    return { ok: true };
+  });
+
+export const deleteVoiceNote = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ asset_id: z.string().min(1).max(80) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "memories", "edit");
+    const asset = await ownedAsset(base44, access, data.asset_id);
+    await base44.asServiceRole.entities.MemoryAsset.delete(asset.id);
+    await audit(base44, access, {
+      action: "memory.voice_removed",
+      resource_type: "memory",
+      resource_id: asset.memory_id,
+      summary: "A voice note was removed",
     });
     return { ok: true };
   });

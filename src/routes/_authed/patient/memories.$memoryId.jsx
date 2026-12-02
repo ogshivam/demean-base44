@@ -29,7 +29,9 @@ function PatientMemoryPage() {
     );
   }
 
-  const [first, ...rest] = data.assets;
+  const photos = data.assets.filter((asset) => asset.kind !== "audio");
+  const recordings = data.assets.filter((asset) => asset.kind === "audio");
+  const [first, ...rest] = photos;
 
   return (
     <div className="space-y-7 pt-2">
@@ -60,6 +62,33 @@ function PatientMemoryPage() {
           <p className="mt-6 text-lg text-muted-foreground">With {data.memory.people.join(", ")}</p>
         ) : null}
       </div>
+
+      {recordings.length ? (
+        <div className="space-y-4">
+          {recordings.map((asset) => (
+            <div key={asset.id} className="rounded-3xl border border-border bg-card px-5 py-5">
+              <p className="mb-3 text-lg font-medium text-foreground">Listen</p>
+              {urls[asset.id] ? (
+                <audio
+                  controls
+                  preload="none"
+                  src={urls[asset.id]}
+                  className="w-full"
+                  aria-label={asset.caption || "A voice note"}
+                />
+              ) : (
+                <div className="h-10 w-full animate-pulse rounded-lg bg-secondary" />
+              )}
+              {asset.transcript ? (
+                <details className="mt-3">
+                  <summary className="cursor-pointer text-base text-muted-foreground">Read along</summary>
+                  <p className="mt-2 whitespace-pre-line text-lg leading-relaxed text-foreground/90">{asset.transcript}</p>
+                </details>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      ) : null}
 
       {rest.length ? (
         <div className="grid gap-4 sm:grid-cols-2">
