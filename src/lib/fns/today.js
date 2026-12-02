@@ -93,6 +93,7 @@ export const getToday = createServerFn({ method: "POST" })
           priority: reminder.priority || "normal",
           requires_ack: reminder.requires_ack !== false,
           acknowledged_today: reminder.last_acknowledged_on === now.date,
+          delivered_today: reminder.last_delivered_on === now.date,
         }))
         .sort((a, b) => a.time_of_day.localeCompare(b.time_of_day)),
       memory: ofDay

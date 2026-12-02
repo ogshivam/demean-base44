@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Heart, Images, MessageCircle, Sun } from "lucide-react";
 import NotificationSetup from "@/components/patient/NotificationSetup";
+import ReminderNudge from "@/components/patient/ReminderNudge";
 import { Button } from "@/components/ui/button";
 import { Image } from "@/components/ui/image";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -189,6 +190,7 @@ function PatientTodayPage() {
       </section>
 
       <NotificationSetup />
+      <ReminderNudge reminders={data.reminders} timezone={data.timezone} />
     </div>
   );
 }
