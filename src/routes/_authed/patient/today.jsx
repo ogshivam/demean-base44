@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Heart, Images, Sun } from "lucide-react";
+import NotificationSetup from "@/components/patient/NotificationSetup";
 import { Button } from "@/components/ui/button";
 import { Image } from "@/components/ui/image";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -177,6 +178,8 @@ function PatientTodayPage() {
           <span className="ml-auto text-lg text-muted-foreground">{data.counts.people}</span>
         </Link>
       </section>
+
+      <NotificationSetup />
     </div>
   );
 }

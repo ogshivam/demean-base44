@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, fail, notifyMembers, requireMember, zonedNow } from "@/lib/server/access.server";
+import { notifyUserDevices } from "@/lib/server/push.server";
 
 const reminderSchema = z.object({
   id: z.string().max(80).optional(),
@@ -102,6 +103,12 @@ export const saveReminder = createServerFn({ method: "POST" })
       resource_type: "reminder",
       resource_id: reminder.id,
       summary: `Reminder created: ${data.title}`,
+    });
+    await notifyUserDevices(base44, access.space.id, access.space.patient_user_id, {
+      title: data.title,
+      body: `Added for ${data.time_of_day}${data.note ? ` — ${data.note}` : ""}`,
+      tag: `reminder-${reminder.id}`,
+      url: "/patient/today",
     });
     return { id: reminder.id };
   });
