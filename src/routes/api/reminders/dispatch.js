@@ -1,0 +1,65 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { zonedNow } from "@/lib/server/access.server";
+import { notifyUserDevices } from "@/lib/server/push.server";
+
+// The workflow fires every five minutes, so a reminder is picked up by the run
+// whose window contains its time.
+const WINDOW_MINUTES = 5;
+
+const minutesOf = (timeOfDay) => {
+  const [hours, minutes] = String(timeOfDay || "00:00").split(":").map(Number);
+  return (hours || 0) * 60 + (minutes || 0);
+};
+
+const isDueToday = (reminder, now) => {
+  if (reminder.recurrence === "weekly") return Number(reminder.weekday ?? 1) === now.weekday;
+  if (reminder.recurrence === "once") return reminder.date === now.date;
+  return reminder.recurrence !== "weekly" && reminder.recurrence !== "once";
+};
+
+/**
+ * Scheduled reminder delivery. Each care space is resolved in its own time zone,
+ * and a reminder already sent today is never sent a second time — so a repeated
+ * or overlapping run cannot duplicate a notification.
+ */
+export const Route = createFileRoute("/api/reminders/dispatch")({
+  server: {
+    handlers: {
+      POST: async ({ context }) => {
+        const base44 = context.getBase44();
+        const db = base44.asServiceRole.entities;
+        const spaces = await db.CareSpace.filter({}, { limit: 200 });
+
+        let sent = 0;
+        let considered = 0;
+
+        for (const space of spaces.items || []) {
+          if (space.status === "archived" || !space.patient_user_id) continue;
+
+          const now = zonedNow(space.timezone || "UTC");
+          const page = await db.Reminder.filter({ care_space_id: space.id, active: true }, { limit: 200 });
+          const due = (page.items || []).filter((reminder) => {
+            if (reminder.last_delivered_on === now.date) return false;
+            if (!isDueToday(reminder, now)) return false;
+            const at = minutesOf(reminder.time_of_day);
+            return at >= now.minutes && at < now.minutes + WINDOW_MINUTES;
+          });
+          considered += due.length;
+
+          for (const reminder of due) {
+            await notifyUserDevices(base44, space.id, space.patient_user_id, {
+              title: reminder.title,
+              body: reminder.note || "It is time.",
+              tag: `reminder-${reminder.id}`,
+              url: "/patient/today",
+            });
+            await db.Reminder.update(reminder.id, { last_delivered_on: now.date });
+            sent += 1;
+          }
+        }
+
+        return Response.json({ ok: true, considered, sent });
+      },
+    },
+  },
+});

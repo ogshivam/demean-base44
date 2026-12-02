@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Heart, Images, Sun } from "lucide-react";
+import { Check, Heart, Images, MessageCircle, Sun } from "lucide-react";
 import NotificationSetup from "@/components/patient/NotificationSetup";
 import { Button } from "@/components/ui/button";
 import { Image } from "@/components/ui/image";
@@ -178,6 +178,13 @@ function PatientTodayPage() {
           <Heart className="h-7 w-7 text-accent" strokeWidth={1.6} />
           My people
           <span className="ml-auto text-lg text-muted-foreground">{data.counts.people}</span>
+        </Link>
+        <Link
+          to="/patient/companion"
+          className="flex min-h-[5.5rem] items-center gap-4 rounded-3xl border border-border bg-card px-6 py-5 text-xl font-medium text-foreground transition-colors hover:border-primary/30 sm:col-span-2"
+        >
+          <MessageCircle className="h-7 w-7 text-primary" strokeWidth={1.6} />
+          Ask about your life
         </Link>
       </section>
 

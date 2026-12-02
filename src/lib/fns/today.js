@@ -67,14 +67,9 @@ export const getToday = createServerFn({ method: "POST" })
       canMemories ? db.Memory.count({ care_space_id: access.space.id }) : 0,
     ]);
 
+    // Delivery is recorded by the scheduled dispatcher when it sends the push —
+    // opening this screen must not mark a reminder as delivered.
     const due = (reminderPage.items || []).filter((reminder) => isDue(reminder, now));
-    const undelivered = due.filter((reminder) => reminder.last_delivered_on !== now.date).map((reminder) => reminder.id);
-    if (undelivered.length) {
-      await db.Reminder.updateMany(
-        { care_space_id: access.space.id, id: { $in: undelivered } },
-        { $set: { last_delivered_on: now.date } },
-      ).catch(() => null);
-    }
 
     const memories = memoryPage.items || [];
     const ofDay = memories.length ? memories[dayHash(now.date) % memories.length] : null;
