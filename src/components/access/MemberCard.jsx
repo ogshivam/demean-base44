@@ -1,11 +1,14 @@
-import { useMemo, useState } from "react";
-import { ChevronDown, ShieldOff } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { ChevronDown, Loader2, ShieldOff } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { base44 } from "@/api/base44Client";
 import GrantEditor from "@/components/access/GrantEditor";
 import { Button } from "@/components/ui/button";
+import { Image } from "@/components/ui/image";
 import { initials } from "@/lib/datetime";
-import { updateMemberGrants } from "@/lib/fns/access";
+import { compressImage } from "@/lib/imageCompression";
+import { setMemberPhoto, updateMemberGrants } from "@/lib/fns/access";
 import { cn } from "@/lib/utils";
 
 const toValue = (grants) => {
@@ -21,11 +24,14 @@ const ROLE_LABEL = { owner: "Owner", caregiver: "Caregiver", patient: "Patient" 
 /** One member of the care space, with their exact permissions. */
 export default function MemberCard({ member, isOwner, onRevoke }) {
   const queryClient = useQueryClient();
+  const fileInput = useRef(null);
   const initial = useMemo(() => toValue(member.grants), [member.grants]);
   const [value, setValue] = useState(initial);
   const [open, setOpen] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   const editable = isOwner && member.role === "caregiver" && member.status === "active";
+  const canSetPhoto = isOwner && member.role !== "patient";
   const dirty = JSON.stringify(value) !== JSON.stringify(initial);
 
   const save = useMutation({
@@ -47,12 +53,57 @@ export default function MemberCard({ member, isOwner, onRevoke }) {
     onError: (error) => toast.error(error?.message || "That could not be saved."),
   });
 
+  const photo = useMutation({
+    mutationFn: (file_uri) => setMemberPhoto({ data: { member_id: member.id, file_uri } }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["members"] });
+      queryClient.invalidateQueries({ queryKey: ["circle"] });
+      toast.success("Photograph saved");
+    },
+    onError: (error) => toast.error(error?.message || "That photograph could not be saved."),
+  });
+
+  const handlePhoto = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const compressed = await compressImage(file);
+      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file: compressed });
+      await photo.mutateAsync(file_uri);
+    } catch (error) {
+      toast.error(error?.message || "That photograph could not be uploaded.");
+    } finally {
+      setUploading(false);
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  };
+
   return (
     <div className="rounded-2xl border border-border/70 bg-card">
       <div className="flex flex-wrap items-center gap-3 px-5 py-4">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-foreground">
-          {initials(member.full_name)}
-        </span>
+        <button
+          type="button"
+          onClick={canSetPhoto ? () => fileInput.current?.click() : undefined}
+          disabled={!canSetPhoto || uploading || photo.isPending}
+          aria-label={canSetPhoto ? (member.photo_url ? "Replace photograph" : "Add a photograph") : undefined}
+          className={cn(
+            "flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-xs font-semibold text-foreground",
+            canSetPhoto && "ring-1 ring-inset ring-transparent transition hover:ring-primary/40",
+          )}
+        >
+          {uploading || photo.isPending ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : member.photo_url ? (
+            <Image src={member.photo_url} alt="" className="h-full w-full object-cover" />
+          ) : (
+            initials(member.full_name)
+          )}
+        </button>
+        {canSetPhoto ? (
+          <input ref={fileInput} type="file" accept="image/*" className="hidden" onChange={handlePhoto} />
+        ) : null}
+
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-foreground">{member.full_name}</p>
           <p className="truncate text-xs text-muted-foreground">{member.email || "No email on record"}</p>

@@ -4,7 +4,7 @@ import { BellRing, Eye, History, Images, LayoutDashboard, LogOut, Mail, Menu, Se
 import Brand from "@/components/Brand";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { useAuth } from "@/lib/AuthContext";
+import { useSignOut } from "@/lib/useSignOut";
 import { can } from "@/lib/useCareSpace";
 import { cn } from "@/lib/utils";
 
@@ -70,7 +70,7 @@ function SpaceCard({ membership }) {
  * typography, and no decoration competing with the work.
  */
 export default function AppShell({ membership, user, children }) {
-  const { logout } = useAuth();
+  const signOut = useSignOut();
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
@@ -98,7 +98,7 @@ export default function AppShell({ membership, user, children }) {
           <Button
             variant="ghost"
             className="w-full justify-start gap-2 rounded-xl px-3 text-sm text-muted-foreground hover:text-foreground"
-            onClick={logout}
+            onClick={signOut}
           >
             <LogOut className="h-4 w-4" strokeWidth={1.7} />
             Sign out
@@ -128,7 +128,7 @@ export default function AppShell({ membership, user, children }) {
                 <Button
                   variant="ghost"
                   className="w-full justify-start gap-2 rounded-xl px-3 text-sm text-muted-foreground"
-                  onClick={logout}
+                  onClick={signOut}
                 >
                   <LogOut className="h-4 w-4" strokeWidth={1.7} />
                   Sign out

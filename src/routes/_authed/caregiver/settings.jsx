@@ -9,7 +9,7 @@ import EmptyState from "@/components/common/EmptyState";
 import CareSpaceSettings from "@/components/settings/CareSpaceSettings";
 import { Button } from "@/components/ui/button";
 import { leaveCareSpace } from "@/lib/fns/access";
-import { useAuth } from "@/lib/AuthContext";
+import { useSignOut } from "@/lib/useSignOut";
 import { useCareSpace } from "@/lib/useCareSpace";
 
 export const Route = createFileRoute("/_authed/caregiver/settings")({
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_authed/caregiver/settings")({
 
 function SettingsPage() {
   const { data, isLoading } = useCareSpace();
-  const { logout } = useAuth();
+  const signOut = useSignOut();
   const queryClient = useQueryClient();
   const membership = data?.membership;
 
@@ -28,7 +28,7 @@ function SettingsPage() {
     onSuccess: async () => {
       await queryClient.invalidateQueries();
       toast.success("You have left this care space");
-      logout();
+      signOut();
     },
     onError: (error) => toast.error(error?.message || "That could not be done."),
   });

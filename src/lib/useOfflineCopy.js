@@ -1,5 +1,21 @@
 import { useEffect, useState } from "react";
 
+/** Every screen kept on the device uses this prefix, so signing out can clear them all. */
+export const OFFLINE_PREFIX = "demean:";
+
+export function clearOfflineCopies() {
+  try {
+    const keys = [];
+    for (let index = 0; index < window.localStorage.length; index += 1) {
+      const key = window.localStorage.key(index);
+      if (key && key.startsWith(OFFLINE_PREFIX)) keys.push(key);
+    }
+    keys.forEach((key) => window.localStorage.removeItem(key));
+  } catch {
+    // No storage to clear.
+  }
+}
+
 /**
  * Keeps the last successful screen on the device itself, so a patient whose
  * connection drops still sees the day they were already shown. Nothing leaves

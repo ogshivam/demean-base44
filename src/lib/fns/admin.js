@@ -68,3 +68,24 @@ export const provisionAdmin = createServerFn({ method: "POST" })
     });
     return { ok: true, email };
   });
+
+/**
+ * Platform-level events only — the provisioning trail. Care-space records are
+ * never returned here, so an administrator still cannot read a family's history.
+ */
+export const listPlatformEvents = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    requireAdmin(context.user);
+    const page = await context.getBase44().asServiceRole.entities.AuditLog.filter(
+      { care_space_id: "" },
+      { sort: "-created_date", limit: 100 },
+    );
+    return (page.items || []).map((entry) => ({
+      id: entry.id,
+      action: entry.action,
+      summary: entry.summary || entry.action,
+      actor_email: entry.actor_email || "",
+      created_date: entry.created_date,
+    }));
+  });

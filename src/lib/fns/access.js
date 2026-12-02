@@ -275,15 +275,19 @@ export const listCircle = createServerFn({ method: "POST" })
       care_space_id: access.space.id,
       status: "active",
     });
-    return members
-      .filter((member) => member.role !== "patient")
-      .map((member) => ({
-        id: member.id,
-        full_name: member.full_name || "Family member",
-        relation: member.relation || "",
-        role: member.role,
-        email: access.role === "patient" ? "" : member.email || "",
-      }));
+    const people = members.filter((member) => member.role !== "patient");
+    const photos = await signFiles(
+      base44,
+      people.filter((member) => member.photo_file_uri).map((member) => ({ key: member.id, uri: member.photo_file_uri })),
+    );
+    return people.map((member) => ({
+      id: member.id,
+      full_name: member.full_name || "Family member",
+      relation: member.relation || "",
+      role: member.role,
+      email: access.role === "patient" ? "" : member.email || "",
+      photo_url: photos[member.id] || "",
+    }));
   });
 
 export const listMembers = createServerFn({ method: "POST" })
@@ -294,9 +298,14 @@ export const listMembers = createServerFn({ method: "POST" })
     const db = base44.asServiceRole.entities;
     const members = await db.Member.filter({ care_space_id: access.space.id }, { sort: "created_date", limit: 100 });
     const grants = await db.PermissionGrant.filter({ care_space_id: access.space.id });
+    const rows = members.items || [];
+    const photos = await signFiles(
+      base44,
+      rows.filter((member) => member.photo_file_uri).map((member) => ({ key: member.id, uri: member.photo_file_uri })),
+    );
     return {
       isOwner: access.role === "owner",
-      members: (members.items || []).map((member) => ({
+      members: rows.map((member) => ({
         id: member.id,
         full_name: member.full_name || member.email || "Member",
         email: member.email || "",
@@ -304,11 +313,40 @@ export const listMembers = createServerFn({ method: "POST" })
         role: member.role,
         status: member.status,
         joined_at: member.joined_at || "",
+        photo_url: photos[member.id] || "",
         grants: grants
           .filter((grant) => grant.member_id === member.id)
           .map((grant) => ({ resource_type: grant.resource_type, allowed_actions: grant.allowed_actions || [] })),
       })),
     };
+  });
+
+/**
+ * A face for someone in the circle, so the patient recognises them without
+ * reading a name. Only the owner may set one, and the file stays private.
+ */
+export const setMemberPhoto = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ member_id: z.string().min(1).max(80), file_uri: z.string().max(800).optional() }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireOwner(base44, context.user);
+    const db = base44.asServiceRole.entities;
+    const member = await db.Member.get(data.member_id).catch(() => null);
+    if (!member || member.care_space_id !== access.space.id) throw fail(404, "That person is not in this care space.");
+    if (member.role === "patient") throw fail(400, "The patient's own photograph belongs in the patient profile.");
+
+    await db.Member.update(member.id, { photo_file_uri: data.file_uri || "" });
+
+    await audit(base44, access, {
+      action: data.file_uri ? "member.photo_set" : "member.photo_removed",
+      resource_type: "member",
+      resource_id: member.id,
+      summary: data.file_uri
+        ? `A photograph was added for ${member.full_name || member.email}`
+        : `The photograph for ${member.full_name || member.email} was removed`,
+    });
+    return { ok: true };
   });
 
 export const updateMemberGrants = createServerFn({ method: "POST" })

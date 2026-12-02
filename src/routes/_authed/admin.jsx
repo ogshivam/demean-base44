@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
-import { LayoutGrid, LogOut, UserPlus, Users } from "lucide-react";
+import { History, LayoutGrid, LogOut, UserPlus, Users } from "lucide-react";
 import Brand from "@/components/Brand";
 import LoadingScreen from "@/components/app/LoadingScreen";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/lib/AuthContext";
+import { useSignOut } from "@/lib/useSignOut";
 import { useCareSpace } from "@/lib/useCareSpace";
 import { cn } from "@/lib/utils";
 
@@ -16,11 +16,12 @@ const NAV = [
   { to: "/admin/platform", label: "Platform", icon: LayoutGrid },
   { to: "/admin/users", label: "Accounts", icon: Users },
   { to: "/admin/provisioning", label: "Provisioning", icon: UserPlus },
+  { to: "/admin/activity", label: "Activity", icon: History },
 ];
 
 function AdminLayout() {
   const { data, isLoading } = useCareSpace();
-  const { logout } = useAuth();
+  const signOut = useSignOut();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
 
@@ -64,7 +65,7 @@ function AdminLayout() {
           </nav>
           <div className="flex items-center gap-2">
             <span className="hidden text-xs text-muted-foreground sm:inline">{data.user.email}</span>
-            <Button variant="ghost" size="sm" className="rounded-full text-muted-foreground" onClick={logout}>
+            <Button variant="ghost" size="sm" className="rounded-full text-muted-foreground" onClick={signOut}>
               <LogOut className="mr-1.5 h-4 w-4" strokeWidth={1.7} />
               Sign out
             </Button>
