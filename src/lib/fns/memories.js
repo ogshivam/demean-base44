@@ -392,3 +392,59 @@ export const deleteVoiceNote = createServerFn({ method: "POST" })
     });
     return { ok: true };
   });
+
+/**
+ * A writing aid, not an author. It may only rephrase the details the caregiver
+ * typed, and the result is returned for them to read, edit and accept.
+ */
+export const draftMemoryText = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      title: z.string().min(1).max(160),
+      notes: z.string().max(2000).optional(),
+      place: z.string().max(120).optional(),
+      era: z.string().max(40).optional(),
+      memory_date: z.string().max(40).optional(),
+      people: z.array(z.string().max(60)).max(20).optional(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "memories", "view");
+    if (!access.can("memories", "create") && !access.can("memories", "edit")) {
+      throw fail(403, "You cannot add memories to this care space.");
+    }
+
+    const details = [
+      `Title: ${data.title}`,
+      data.memory_date ? `When: ${data.memory_date}` : "",
+      data.era ? `Era: ${data.era}` : "",
+      data.place ? `Where: ${data.place}` : "",
+      data.people?.length ? `People: ${data.people.join(", ")}` : "",
+      data.notes ? `What the family has written so far: ${data.notes}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const draft = await base44.asServiceRole.integrations.Core.InvokeLLM({
+      prompt: [
+        "You help a family member write down a memory about someone living with dementia.",
+        "Use ONLY the details below. Never invent names, dates, places or events.",
+        "If a detail is missing, write around it rather than guessing.",
+        "Write three to five short, warm sentences in plain language, in the third person, the way a family member would tell the story.",
+        "Return only those sentences: no heading, no quotation marks, no explanation.",
+        "",
+        details,
+      ].join("\n"),
+    });
+
+    await audit(base44, access, {
+      action: "memory.draft_requested",
+      resource_type: "memory",
+      resource_id: "",
+      summary: `A writing draft was requested for: ${data.title}`,
+    });
+
+    return { draft: String(draft || "").trim().slice(0, 2000) };
+  });

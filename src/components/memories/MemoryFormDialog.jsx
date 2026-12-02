@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ImagePlus, Loader2, X } from "lucide-react";
+import { ImagePlus, Loader2, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { createMemory, updateMemory } from "@/lib/fns/memories";
+import { createMemory, draftMemoryText, updateMemory } from "@/lib/fns/memories";
 import { compressImage } from "@/lib/imageCompression";
 import { useMediaUrls } from "@/lib/useMediaUrls";
 
@@ -47,6 +47,9 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
   const [removed, setRemoved] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [draft, setDraft] = useState("");
+  const [drafting, setDrafting] = useState(false);
+  const [draftError, setDraftError] = useState("");
 
   const existingUrls = useMediaUrls(assets.map((asset) => asset.id));
 
@@ -55,6 +58,9 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
     setError("");
     setPhotos([]);
     setRemoved([]);
+    setDraft("");
+    setDraftError("");
+    setDrafting(false);
     setForm(
       memory
         ? {
@@ -71,6 +77,32 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
   }, [open, memory]);
 
   const set = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
+
+  const runDraft = async () => {
+    setDraftError("");
+    setDrafting(true);
+    try {
+      const result = await draftMemoryText({
+        data: {
+          title: form.title.trim(),
+          notes: form.body.trim(),
+          place: form.place.trim(),
+          era: form.era.trim(),
+          memory_date: form.memory_date.trim(),
+          people: toList(form.people),
+        },
+      });
+      if (!result.draft) {
+        setDraftError("There isn't enough here yet to write from. Add a few details first.");
+      } else {
+        setDraft(result.draft);
+      }
+    } catch {
+      setDraftError("A draft could not be written just now. Please try again.");
+    } finally {
+      setDrafting(false);
+    }
+  };
 
   const handleFiles = async (event) => {
     const files = Array.from(event.target.files || []);
@@ -148,7 +180,24 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="memory-body">The story</Label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label htmlFor="memory-body">The story</Label>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="rounded-full text-muted-foreground"
+                onClick={runDraft}
+                disabled={drafting || !form.title.trim()}
+              >
+                {drafting ? (
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.8} />
+                )}
+                Help me find the words
+              </Button>
+            </div>
             <Textarea
               id="memory-body"
               value={form.body}
@@ -157,6 +206,32 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
               rows={5}
               maxLength={6000}
             />
+            {draftError ? <p className="text-sm text-destructive">{draftError}</p> : null}
+            {draft ? (
+              <div className="rounded-2xl border border-accent/40 bg-accent/[0.06] px-4 py-3">
+                <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                  A draft from what you entered
+                </p>
+                <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-foreground/90">{draft}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="rounded-full"
+                    onClick={() => {
+                      setForm((current) => ({ ...current, body: draft }));
+                      setDraft("");
+                    }}
+                  >
+                    Use this draft
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" className="rounded-full" onClick={() => setDraft("")}>
+                    Discard
+                  </Button>
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">Nothing is saved unless you use it.</p>
+              </div>
+            ) : null}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">

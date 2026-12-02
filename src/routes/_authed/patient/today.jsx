@@ -1,12 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Heart, Images, Sun } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Image } from "@/components/ui/image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDateLong, formatTime12 } from "@/lib/datetime";
 import { acknowledgeReminder } from "@/lib/fns/reminders";
 import { getToday } from "@/lib/fns/today";
 import { useMediaUrls } from "@/lib/useMediaUrls";
+import { useOfflineCopy } from "@/lib/useOfflineCopy";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authed/patient/today")({
@@ -16,7 +18,9 @@ export const Route = createFileRoute("/_authed/patient/today")({
 
 function PatientTodayPage() {
   const queryClient = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ["today"], queryFn: () => getToday() });
+  const { data: live, isLoading, isError } = useQuery({ queryKey: ["today"], queryFn: () => getToday() });
+  const saved = useOfflineCopy("demean:today", live);
+  const data = live || saved?.data || null;
   const urls = useMediaUrls(data?.memory?.cover_asset_id ? [data.memory.cover_asset_id] : []);
 
   const done = useMutation({
@@ -24,7 +28,7 @@ function PatientTodayPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["today"] }),
   });
 
-  if (isLoading || !data) {
+  if (isLoading && !data) {
     return (
       <div className="space-y-5 pt-2">
         <Skeleton className="h-12 w-64 rounded-xl" />
@@ -34,8 +38,34 @@ function PatientTodayPage() {
     );
   }
 
+  if (!data) {
+    return (
+      <div className="space-y-6 pt-2">
+        <h1 className="font-display text-4xl leading-tight text-foreground">Today</h1>
+        <p className="rounded-3xl border border-border bg-card px-6 py-8 text-xl leading-relaxed text-muted-foreground">
+          {isError
+            ? "Today couldn't be reached. Check the connection, then try again."
+            : "There is nothing here yet."}
+        </p>
+        {isError ? (
+          <Button
+            className="min-h-[3.5rem] w-full rounded-2xl text-lg"
+            onClick={() => queryClient.invalidateQueries({ queryKey: ["today"] })}
+          >
+            Try again
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8 pt-2">
+      {live ? null : (
+        <p className="rounded-2xl border border-accent/40 bg-accent/[0.08] px-5 py-3 text-base leading-relaxed text-foreground/80">
+          Showing what was saved on this device earlier. It may be out of date.
+        </p>
+      )}
       <header>
         <p className="text-lg font-medium text-muted-foreground">{formatDateLong(new Date(), data.timezone)}</p>
         <h1 className="mt-2 font-display text-4xl leading-tight text-foreground sm:text-5xl">
