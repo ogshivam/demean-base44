@@ -1,0 +1,133 @@
+import { useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Loader2, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { askCompanion, getCompanion } from "@/lib/fns/companion";
+
+export const Route = createFileRoute("/_authed/patient/companion")({
+  head: () => ({ meta: [{ title: "Ask about your life — Demean" }] }),
+  component: CompanionPage,
+});
+
+function CompanionPage() {
+  const { data } = useQuery({ queryKey: ["companion"], queryFn: () => getCompanion() });
+  const [question, setQuestion] = useState("");
+  const [exchange, setExchange] = useState(null);
+
+  const ask = useMutation({
+    mutationFn: (text) => askCompanion({ data: { question: text } }),
+    onSuccess: (result, text) => {
+      setExchange({ question: text, ...result });
+      setQuestion("");
+    },
+  });
+
+  const submit = (text) => {
+    const clean = text.trim();
+    if (clean.length < 2 || ask.isPending) return;
+    ask.mutate(clean);
+  };
+
+  if (exchange) {
+    return (
+      <div className="space-y-6 pt-2">
+        <p className="text-lg text-muted-foreground">{exchange.question}</p>
+
+        <div className="rounded-3xl border border-border bg-card px-6 py-7">
+          <p className="whitespace-pre-line text-2xl leading-relaxed text-foreground">{exchange.answer}</p>
+          {exchange.grounded ? null : (
+            <p className="mt-4 border-t border-border/70 pt-4 text-base text-muted-foreground">
+              This isn't in the memories your family has added.
+            </p>
+          )}
+        </div>
+
+        <Button
+          variant="outline"
+          className="min-h-[3.5rem] w-full rounded-2xl text-lg"
+          onClick={() => setExchange(null)}
+        >
+          Ask something else
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-7 pt-2">
+      <div>
+        <h1 className="font-display text-4xl leading-tight text-foreground">Ask about your life</h1>
+        <p className="mt-3 text-lg leading-relaxed text-muted-foreground">
+          I only know what your family has written down. If I don't know something, I'll say so.
+        </p>
+      </div>
+
+      {ask.isPending ? (
+        <div className="flex items-center gap-3 rounded-3xl border border-border bg-card px-6 py-7 text-xl text-muted-foreground">
+          <Loader2 className="h-5 w-5 animate-spin" />
+          Thinking…
+        </div>
+      ) : null}
+
+      {data && !data.has_memories ? (
+        <div className="rounded-3xl border border-dashed border-border bg-card/50 px-6 py-12 text-center">
+          <p className="text-xl text-foreground">Nothing has been written down yet.</p>
+          <p className="mt-2 text-lg text-muted-foreground">
+            Ask your family to add a memory, and I'll be able to help.
+          </p>
+        </div>
+      ) : null}
+
+      {data?.has_memories && !ask.isPending ? (
+        <>
+          <div className="grid gap-3">
+            {data.prompts.map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                onClick={() => submit(prompt)}
+                className="min-h-[4.25rem] rounded-2xl border border-border bg-card px-5 py-4 text-left text-xl font-medium leading-snug text-foreground transition-colors hover:border-primary/40 hover:bg-secondary/60"
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              submit(question);
+            }}
+            className="space-y-3 border-t border-border/70 pt-6"
+          >
+            <label htmlFor="companion-question" className="block text-lg font-medium text-foreground">
+              Or ask in your own words
+            </label>
+            <Input
+              id="companion-question"
+              value={question}
+              onChange={(event) => setQuestion(event.target.value)}
+              placeholder="What was my garden like?"
+              maxLength={300}
+              className="h-14 rounded-2xl text-lg"
+            />
+            <Button
+              type="submit"
+              className="min-h-[3.5rem] w-full rounded-2xl text-lg"
+              disabled={question.trim().length < 2}
+            >
+              <Sparkles className="mr-2 h-5 w-5" strokeWidth={1.8} />
+              Ask
+            </Button>
+          </form>
+        </>
+      ) : null}
+
+      {ask.isError ? (
+        <p className="text-lg text-destructive">That didn't work. Please try again in a moment.</p>
+      ) : null}
+    </div>
+  );
+}

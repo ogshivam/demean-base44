@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Heart, Images, Sun } from "lucide-react";
+import { Heart, Images, MessageCircle, Sun } from "lucide-react";
 import Brand from "@/components/Brand";
 import { cn } from "@/lib/utils";
 
@@ -7,10 +7,11 @@ const DESTINATIONS = [
   { to: "/patient/today", label: "Today", icon: Sun },
   { to: "/patient/memories", label: "My memories", icon: Images },
   { to: "/patient/people", label: "My people", icon: Heart },
+  { to: "/patient/companion", label: "Ask", icon: MessageCircle },
 ];
 
 /**
- * The patient's shell: three destinations, very large touch targets, no
+ * The patient's shell: four destinations, very large touch targets, no
  * management controls and no system chrome to interpret.
  */
 export default function PatientShell({ children, role }) {
