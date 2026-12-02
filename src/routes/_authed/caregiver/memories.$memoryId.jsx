@@ -10,6 +10,7 @@ import VoiceNoteRecorder from "@/components/memories/VoiceNoteRecorder";
 import { Button } from "@/components/ui/button";
 import { Image } from "@/components/ui/image";
 import { Skeleton } from "@/components/ui/skeleton";
+import SuggestionPanel from "@/components/memories/SuggestionPanel";
 import { deleteMemory, getMemory } from "@/lib/fns/memories";
 import { useMediaUrls } from "@/lib/useMediaUrls";
 
@@ -174,6 +175,8 @@ function MemoryDetailPage() {
               ))}
             </div>
           ) : null}
+
+          <SuggestionPanel memoryId={memoryId} canEdit={data.can_edit} />
 
           <p className="border-t border-border/70 pt-5 text-xs leading-relaxed text-muted-foreground">
             Added by {memory.created_by_name || "a caregiver"}.{" "}

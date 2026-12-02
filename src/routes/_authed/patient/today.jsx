@@ -5,6 +5,7 @@ import NotificationSetup from "@/components/patient/NotificationSetup";
 import { Button } from "@/components/ui/button";
 import { Image } from "@/components/ui/image";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/lib/AuthContext";
 import { formatDateLong, formatTime12 } from "@/lib/datetime";
 import { acknowledgeReminder } from "@/lib/fns/reminders";
 import { getToday } from "@/lib/fns/today";
@@ -19,8 +20,9 @@ export const Route = createFileRoute("/_authed/patient/today")({
 
 function PatientTodayPage() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const { data: live, isLoading, isError } = useQuery({ queryKey: ["today"], queryFn: () => getToday() });
-  const saved = useOfflineCopy("demean:today", live);
+  const saved = useOfflineCopy("demean:today", live, user?.id);
   const data = live || saved?.data || null;
   const urls = useMediaUrls(data?.memory?.cover_asset_id ? [data.memory.cover_asset_id] : []);
 

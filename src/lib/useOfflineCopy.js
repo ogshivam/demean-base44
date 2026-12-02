@@ -5,17 +5,20 @@ import { useEffect, useState } from "react";
  * connection drops still sees the day they were already shown. Nothing leaves
  * the device and nothing is shared: it is the same content they just saw.
  */
-export function useOfflineCopy(key, data) {
+export function useOfflineCopy(key, data, scope) {
   const [saved, setSaved] = useState(null);
+  // Scoped to the signed-in account, so one person's day is never shown to
+  // another who uses the same device afterwards.
+  const storageKey = scope ? `${key}:${scope}` : key;
 
   useEffect(() => {
     if (!data) return;
     try {
-      window.localStorage.setItem(key, JSON.stringify({ saved_at: Date.now(), data }));
+      window.localStorage.setItem(storageKey, JSON.stringify({ saved_at: Date.now(), data }));
     } catch {
       // Storage disabled or full: the screen simply stays online-only.
     }
-  }, [key, data]);
+  }, [storageKey, data]);
 
   useEffect(() => {
     if (data) {
@@ -23,12 +26,12 @@ export function useOfflineCopy(key, data) {
       return;
     }
     try {
-      const raw = window.localStorage.getItem(key);
+      const raw = window.localStorage.getItem(storageKey);
       setSaved(raw ? JSON.parse(raw) : null);
     } catch {
       setSaved(null);
     }
-  }, [key, data]);
+  }, [storageKey, data]);
 
   return saved;
 }

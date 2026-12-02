@@ -86,7 +86,8 @@ export const askCompanion = createServerFn({ method: "POST" })
       "QUESTION",
       data.question,
       "",
-      'Reply as JSON: {"answer": "...", "grounded": true} — set grounded to true only when the notes above really contain the answer.',
+      'Reply as JSON: {"answer": "...", "grounded": true, "sources": ["..."]}. Set grounded to true only when the notes above really contain the answer.',
+      'In "sources", copy the exact titles of the notes you used, character for character from the lines starting "Title:". Leave it empty when you used none.',
     ].join("\n");
 
     const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
@@ -96,8 +97,9 @@ export const askCompanion = createServerFn({ method: "POST" })
         properties: {
           answer: { type: "string" },
           grounded: { type: "boolean" },
+          sources: { type: "array", items: { type: "string" } },
         },
-        required: ["answer", "grounded"],
+        required: ["answer", "grounded", "sources"],
       },
     });
 
@@ -109,8 +111,22 @@ export const askCompanion = createServerFn({ method: "POST" })
     });
 
     const answer = typeof result?.answer === "string" ? result.answer.trim() : "";
+    const grounded = !!result?.grounded;
+
+    // Only memories that were actually put in front of it can be a source.
+    const used = (Array.isArray(result?.sources) ? result.sources : [])
+      .map((title) => String(title || "").trim().toLowerCase())
+      .filter(Boolean);
+    const sources = grounded
+      ? memories
+          .filter((memory) => memory.title && used.includes(memory.title.trim().toLowerCase()))
+          .slice(0, 3)
+          .map((memory) => ({ id: memory.id, title: memory.title }))
+      : [];
+
     return {
       answer: answer || UNKNOWN_ANSWER,
-      grounded: !!result?.grounded,
+      grounded,
+      sources,
     };
   });

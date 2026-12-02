@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -42,6 +42,25 @@ function CompanionPage() {
               This isn't in the memories your family has added.
             </p>
           )}
+
+          {exchange.sources?.length ? (
+            <div className="mt-4 border-t border-border/70 pt-4">
+              <p className="text-base text-muted-foreground">From your memories</p>
+              <ul className="mt-2 space-y-1">
+                {exchange.sources.map((source) => (
+                  <li key={source.id}>
+                    <Link
+                      to="/patient/memories/$memoryId"
+                      params={{ memoryId: source.id }}
+                      className="text-lg font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      {source.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
 
         <Button

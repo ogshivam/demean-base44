@@ -1,0 +1,248 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireUser } from "@/lib/auth-middleware";
+import { audit, fail, requireMember } from "@/lib/server/access.server";
+
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const MAX_TAGS = 6;
+
+/** Suggestions may only add tags; anything already there is left alone. */
+function cleanTags(values, existing) {
+  const seen = new Set((existing || []).map((tag) => String(tag).toLowerCase()));
+  const out = [];
+  for (const raw of values || []) {
+    const tag = String(raw || "").trim().replace(/\s+/g, " ").slice(0, 30);
+    if (!tag) continue;
+    const key = tag.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(tag);
+    if (out.length >= MAX_TAGS) break;
+  }
+  return out;
+}
+
+function shape(row) {
+  return {
+    id: row.id,
+    tags: row.suggested_tags || [],
+    reminder: row.suggested_reminder_title
+      ? {
+          title: row.suggested_reminder_title,
+          time_of_day: row.suggested_reminder_time || "",
+          note: row.suggested_reminder_note || "",
+        }
+      : null,
+    sources: row.source_references || [],
+    status: row.status,
+  };
+}
+
+/** A suggestion is only ever about a memory in the actor's own care space. */
+async function ownedMemory(db, access, memoryId) {
+  const memory = await db.Memory.get(memoryId).catch(() => null);
+  if (!memory || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
+  return memory;
+}
+
+async function ownedSuggestion(db, access, suggestionId) {
+  const suggestion = await db.AISuggestion.get(suggestionId).catch(() => null);
+  if (!suggestion || suggestion.care_space_id !== access.space.id) {
+    throw fail(404, "That suggestion could not be found.");
+  }
+  return suggestion;
+}
+
+export const listSuggestions = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .validator(z.object({ memory_id: z.string().min(1).max(80) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "memories", "view");
+    const db = base44.asServiceRole.entities;
+    await ownedMemory(db, access, data.memory_id);
+
+    const page = await db.AISuggestion.filter(
+      { care_space_id: access.space.id, memory_id: data.memory_id, status: "proposed" },
+      { sort: "-created_date", limit: 5 },
+    );
+    return { items: (page.items || []).map(shape), can_apply: access.can("memories", "edit") };
+  });
+
+/**
+ * Proposes tags and, only when the text describes one, a daily routine.
+ * It reads one memory from this care space and writes nothing but the proposal.
+ */
+export const suggestForMemory = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ memory_id: z.string().min(1).max(80) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "memories", "edit");
+    const db = base44.asServiceRole.entities;
+    const memory = await ownedMemory(db, access, data.memory_id);
+
+    const details = [
+      `Title: ${memory.title}`,
+      memory.memory_date ? `When: ${memory.memory_date}` : "",
+      memory.era ? `Era: ${memory.era}` : "",
+      memory.place ? `Where: ${memory.place}` : "",
+      memory.people?.length ? `People: ${memory.people.join(", ")}` : "",
+      memory.body ? `Story: ${memory.body}` : "",
+      memory.tags?.length ? `Tags it already has: ${memory.tags.join(", ")}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
+      prompt: [
+        "You help a family organise memories inside Demean, an app for a person living with dementia.",
+        "You may use ONLY the memory below. Never invent a name, place, date or event.",
+        "",
+        "1. Propose up to six short tags drawn from the text: people, places, seasons, objects, feelings.",
+        "   Each tag is one or two plain words. Never repeat a tag it already has.",
+        "2. Decide whether the text describes something that happens every day at a particular time.",
+        "   Only then give a short reminder title (max 60 characters), a 24-hour time such as 09:00,",
+        "   and one short sentence of detail. Otherwise return empty strings for all three.",
+        "",
+        "Return only the JSON.",
+        "",
+        details,
+      ].join("\n"),
+      response_json_schema: {
+        type: "object",
+        properties: {
+          tags: { type: "array", items: { type: "string" } },
+          reminder: {
+            type: "object",
+            properties: {
+              title: { type: "string" },
+              time_of_day: { type: "string" },
+              note: { type: "string" },
+            },
+            required: ["title", "time_of_day", "note"],
+          },
+        },
+        required: ["tags", "reminder"],
+      },
+    });
+
+    const tags = cleanTags(result?.tags, memory.tags);
+    const reminderTitle = String(result?.reminder?.title || "").trim().slice(0, 120);
+    const reminderTime = String(result?.reminder?.time_of_day || "").trim();
+    const hasReminder = !!reminderTitle && TIME_RE.test(reminderTime);
+
+    if (!tags.length && !hasReminder) {
+      throw fail(400, "There was nothing new to suggest for this memory.");
+    }
+
+    // One live proposal per memory, so the review stays a single decision.
+    await db.AISuggestion.updateMany(
+      { care_space_id: access.space.id, memory_id: memory.id, status: "proposed" },
+      { $set: { status: "dismissed" } },
+    ).catch(() => null);
+
+    const created = await db.AISuggestion.create({
+      care_space_id: access.space.id,
+      memory_id: memory.id,
+      requested_by: context.user.id,
+      job_type: "organisation",
+      status: "proposed",
+      suggested_tags: tags,
+      suggested_reminder_title: hasReminder ? reminderTitle : "",
+      suggested_reminder_time: hasReminder ? reminderTime : "",
+      suggested_reminder_note: hasReminder ? String(result?.reminder?.note || "").trim().slice(0, 300) : "",
+      source_references: [{ memory_id: memory.id, title: memory.title }],
+    });
+
+    await audit(base44, access, {
+      action: "ai.suggestion_requested",
+      resource_type: "memory",
+      resource_id: memory.id,
+      summary: `Suggestions were requested for: ${memory.title}`,
+    });
+
+    return shape(created);
+  });
+
+/** Applies only what was confirmed, and only to what the actor may still change. */
+export const applySuggestion = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ suggestion_id: z.string().min(1).max(80) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "memories", "edit");
+    const db = base44.asServiceRole.entities;
+    const suggestion = await ownedSuggestion(db, access, data.suggestion_id);
+    if (suggestion.status !== "proposed") throw fail(409, "That suggestion has already been dealt with.");
+
+    const memory = await ownedMemory(db, access, suggestion.memory_id);
+    const applied = [];
+
+    const tags = cleanTags(suggestion.suggested_tags, memory.tags);
+    if (tags.length) {
+      await db.Memory.update(memory.id, { tags: [...(memory.tags || []), ...tags] });
+      applied.push(`${tags.length} ${tags.length === 1 ? "tag" : "tags"}`);
+    }
+
+    const reminderTitle = String(suggestion.suggested_reminder_title || "").trim();
+    const reminderTime = String(suggestion.suggested_reminder_time || "").trim();
+    if (reminderTitle && TIME_RE.test(reminderTime) && access.can("reminders", "create")) {
+      await db.Reminder.create({
+        care_space_id: access.space.id,
+        title: reminderTitle,
+        note: suggestion.suggested_reminder_note || "",
+        time_of_day: reminderTime,
+        recurrence: "daily",
+        priority: "normal",
+        requires_ack: true,
+        active: true,
+        created_by_name: access.member.full_name || "",
+      });
+      applied.push(`a daily reminder at ${reminderTime}`);
+    }
+
+    if (!applied.length) throw fail(403, "You do not have permission to apply anything from this suggestion.");
+
+    const summary = applied.join(" and ");
+    await db.AISuggestion.update(suggestion.id, {
+      status: "applied",
+      confirmed_by: context.user.id,
+      confirmed_at: new Date().toISOString(),
+      applied_summary: summary,
+    });
+
+    await audit(base44, access, {
+      action: "ai.suggestion_applied",
+      resource_type: "memory",
+      resource_id: memory.id,
+      summary: `A suggestion was accepted: ${summary}`,
+    });
+
+    return { ok: true, applied: summary };
+  });
+
+export const dismissSuggestion = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ suggestion_id: z.string().min(1).max(80) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "memories", "edit");
+    const db = base44.asServiceRole.entities;
+    const suggestion = await ownedSuggestion(db, access, data.suggestion_id);
+
+    await db.AISuggestion.update(suggestion.id, {
+      status: "dismissed",
+      confirmed_by: context.user.id,
+      confirmed_at: new Date().toISOString(),
+    });
+
+    await audit(base44, access, {
+      action: "ai.suggestion_dismissed",
+      resource_type: "memory",
+      resource_id: suggestion.memory_id,
+      summary: "A suggestion was dismissed without changing anything",
+    });
+
+    return { ok: true };
+  });
