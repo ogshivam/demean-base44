@@ -20,7 +20,7 @@ function PatientLayout() {
   if (!data?.membership) return <LoadingScreen label="Finding your place" />;
 
   return (
-    <PatientShell role={data.membership.role}>
+    <PatientShell role={data.membership.role} spaces={data.spaces || []}>
       <Outlet />
     </PatientShell>
   );

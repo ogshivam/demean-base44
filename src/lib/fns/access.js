@@ -850,6 +850,15 @@ export const switchCareSpace = createServerFn({ method: "POST" })
     if (!member) throw fail(403, "You are not a member of that care space.");
 
     await base44.auth.updateMe({ active_care_space_id: member.care_space_id });
+
+    // A switch is only real if the account stored it. Reading it back turns a
+    // silent no-op into a visible error, so nobody is left looking at the care
+    // space they did not choose.
+    const confirmed = await base44.auth.me().catch(() => null);
+    if (String(confirmed?.active_care_space_id || "") !== member.care_space_id) {
+      throw fail(400, "This care space could not be saved as your current one. Please try again.");
+    }
+
     await db.AuditLog.create({
       care_space_id: member.care_space_id,
       actor_user_id: context.user.id,

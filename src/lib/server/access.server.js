@@ -50,7 +50,7 @@ export async function loadAccess(base44, user) {
   // The selected care space is read from the account, never from the request,
   // and it is only honoured while it is still an active membership. A stale or
   // revoked selection quietly falls back to a real membership.
-  const preferred = String(user.active_care_space_id || user.data?.active_care_space_id || "");
+  const preferred = String(user.active_care_space_id || "");
   const member = memberships.find((item) => item.care_space_id === preferred) || memberships[0];
 
   const space = await db.CareSpace.get(member.care_space_id).catch(() => null);

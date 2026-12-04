@@ -23,12 +23,14 @@ export function clearOfflineCopies() {
  */
 export function useOfflineCopy(key, data, scope) {
   const [saved, setSaved] = useState(null);
-  // Scoped to the signed-in account, so one person's day is never shown to
-  // another who uses the same device afterwards.
-  const storageKey = scope ? `${key}:${scope}` : key;
+  // Scoped to the signed-in account *and* the care space, so neither another
+  // person on the same device nor another care space's day is ever shown here.
+  // With no scope yet (identity or space still resolving) nothing is read or
+  // written, so a copy can never be picked up before it is known whose it is.
+  const storageKey = scope ? `${key}:${scope}` : null;
 
   useEffect(() => {
-    if (!data) return;
+    if (!storageKey || !data) return;
     try {
       window.localStorage.setItem(storageKey, JSON.stringify({ saved_at: Date.now(), data }));
     } catch {
@@ -37,7 +39,7 @@ export function useOfflineCopy(key, data, scope) {
   }, [storageKey, data]);
 
   useEffect(() => {
-    if (data) {
+    if (!storageKey || data) {
       setSaved(null);
       return;
     }

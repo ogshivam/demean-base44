@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { formatDateLong, formatTime12 } from "@/lib/datetime";
 import { acknowledgeReminder } from "@/lib/fns/reminders";
 import { getToday } from "@/lib/fns/today";
+import { useCareSpace } from "@/lib/useCareSpace";
 import { useMediaUrls } from "@/lib/useMediaUrls";
 import { useOfflineCopy } from "@/lib/useOfflineCopy";
 import { cn } from "@/lib/utils";
@@ -22,8 +23,13 @@ export const Route = createFileRoute("/_authed/patient/today")({
 function PatientTodayPage() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const { data: bootstrap } = useCareSpace();
   const { data: live, isLoading, isError } = useQuery({ queryKey: ["today"], queryFn: () => getToday() });
-  const saved = useOfflineCopy("demean:today", live, user?.id);
+  // The saved copy belongs to one account in one care space; until both are
+  // known it is neither read nor written.
+  const scope =
+    user?.id && bootstrap?.membership ? `${user.id}:${bootstrap.membership.care_space_id}` : null;
+  const saved = useOfflineCopy("demean:today", live, scope);
   const data = live || saved?.data || null;
   const urls = useMediaUrls(data?.memory?.cover_asset_id ? [data.memory.cover_asset_id] : []);
 

@@ -1,7 +1,5 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { Check, ChevronsUpDown, Users } from "lucide-react";
-import { toast } from "sonner";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,8 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { switchCareSpace } from "@/lib/fns/access";
-import { clearOfflineCopies } from "@/lib/useOfflineCopy";
+import { useSwitchCareSpace } from "@/lib/useSwitchCareSpace";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,19 +18,7 @@ import { cn } from "@/lib/utils";
  * so nothing from the previous care space can appear in the new one.
  */
 export default function SpaceSwitcher({ membership, spaces = [] }) {
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-
-  const switchTo = useMutation({
-    mutationFn: (careSpaceId) => switchCareSpace({ data: { care_space_id: careSpaceId } }),
-    onSuccess: () => {
-      queryClient.clear();
-      clearOfflineCopies();
-      navigate({ to: "/caregiver/dashboard", replace: true });
-      toast.success("Care space changed");
-    },
-    onError: (error) => toast.error(error?.message || "That care space could not be opened."),
-  });
+  const switchTo = useSwitchCareSpace("/caregiver/dashboard");
 
   const current = spaces.find((space) => space.active);
   const name = current?.name || membership?.space?.name || "Care space";
