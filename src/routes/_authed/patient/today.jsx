@@ -211,7 +211,7 @@ function PatientTodayPage() {
             <Link
               to="/patient/memories/$memoryId"
               params={{ memoryId: data.memory.id }}
-              className="mt-4 block overflow-hidden rounded-3xl border border-border bg-card transition-shadow hover:shadow-[0_24px_50px_-32px_rgba(60,45,30,0.55)]"
+              className="mt-4 block overflow-hidden rounded-3xl border border-border bg-card transition-shadow hover:shadow-soft"
             >
               <div className="aspect-[4/3] w-full bg-secondary">
                 {urls[data.memory.cover_asset_id] ? (

@@ -213,7 +213,7 @@ function DashboardPage() {
                 key={memory.id}
                 to="/caregiver/memories/$memoryId"
                 params={{ memoryId: memory.id }}
-                className="group overflow-hidden rounded-2xl border border-border/70 bg-card transition-shadow hover:shadow-[0_18px_40px_-28px_rgba(60,45,30,0.55)]"
+                className="group overflow-hidden rounded-2xl border border-border/70 bg-card transition-shadow hover:shadow-soft"
               >
                 <div className="aspect-[4/3] bg-secondary">
                   {urls[memory.cover_asset_id] ? (

@@ -45,7 +45,7 @@ function AcceptInvitationPage() {
         <Brand />
       </header>
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 pb-24">
-        <div className="rounded-3xl border border-border/70 bg-card p-8 text-center shadow-[0_24px_60px_-45px_rgba(60,45,30,0.5)]">
+        <div className="rounded-3xl border border-border/70 bg-card p-8 text-center shadow-lift">
           {state.status === "error" ? (
             <>
               <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-destructive/10 text-destructive">

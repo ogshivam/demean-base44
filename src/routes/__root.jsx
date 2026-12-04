@@ -14,7 +14,7 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Demean — a quiet place for memories" },
       { name: "description", content: "Demean is a memory and daily-life companion for people living with dementia and the families who care for them." },
-      { name: "theme-color", content: "#faf7f1" },
+      { name: "theme-color", content: "#f7fafc" },
     ],
     // No icon link: the platform adds the app's logo when serving.
     links: [
@@ -22,7 +22,7 @@ export const Route = createRootRoute({
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap",
       },
       { rel: "stylesheet", href: appCss },
     ],

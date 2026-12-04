@@ -23,7 +23,7 @@ export default function PriorityCard({ item, data, onEdit, onDelete, onToggle })
   return (
     <div
       className={cn(
-        "rounded-2xl border border-border/70 bg-card px-4 py-4 transition-shadow hover:shadow-[0_14px_34px_-26px_rgba(60,45,30,0.5)]",
+        "rounded-2xl border border-border/70 bg-card px-4 py-4 transition-shadow hover:shadow-soft",
         done && "opacity-70",
       )}
     >

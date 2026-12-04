@@ -98,7 +98,7 @@ export default function OnboardingForm({ user }) {
             </div>
           </div>
 
-          <form onSubmit={submit} className="space-y-7 rounded-3xl border border-border/70 bg-card p-6 shadow-[0_24px_60px_-45px_rgba(60,45,30,0.5)] sm:p-8">
+          <form onSubmit={submit} className="space-y-7 rounded-3xl border border-border/70 bg-card p-6 shadow-lift sm:p-8">
             <div className="space-y-4">
               <p className="text-[10px] uppercase tracking-[0.22em] text-accent">The person you care for</p>
               <div className="space-y-2">

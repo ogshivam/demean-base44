@@ -12,7 +12,7 @@ export default function MemoryTile({ memory, url, to, params, large = false }) {
     <Link
       to={to}
       params={params}
-      className="group block overflow-hidden rounded-2xl border border-border/70 bg-card transition-shadow duration-300 hover:shadow-[0_18px_40px_-28px_rgba(60,45,30,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+      className="group block overflow-hidden rounded-2xl border border-border/70 bg-card transition-shadow duration-300 hover:shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-secondary">
         {url ? (

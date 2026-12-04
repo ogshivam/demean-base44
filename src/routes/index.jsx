@@ -85,7 +85,7 @@ function WelcomePage() {
             <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Button
                 size="lg"
-                className="h-12 rounded-full px-7 text-[15px] shadow-[0_16px_36px_-20px_rgba(40,60,50,0.8)]"
+                className="h-12 rounded-full px-7 text-[15px] shadow-soft"
                 onClick={navigateToLogin}
                 disabled={isLoadingAuth}
               >

@@ -12,7 +12,7 @@ export default function WelcomeHero() {
   return (
     <div className="relative">
       <div className="absolute -inset-6 -z-10 rounded-[3rem] bg-gradient-to-br from-accent/15 via-transparent to-primary/10 blur-2xl" />
-      <figure className="relative overflow-hidden rounded-[2rem] border border-border/70 bg-card shadow-[0_30px_80px_-40px_rgba(60,45,30,0.45)]">
+      <figure className="relative overflow-hidden rounded-[2rem] border border-border/70 bg-card shadow-lift">
         <Image
           src={HERO_IMAGE}
           alt="An open family photo album on a linen-covered table in morning light"
@@ -23,7 +23,7 @@ export default function WelcomeHero() {
         </figcaption>
       </figure>
 
-      <div className="absolute -bottom-8 -left-4 w-[15rem] rounded-2xl border border-border/80 bg-card/95 p-4 shadow-[0_20px_50px_-30px_rgba(60,45,30,0.5)] backdrop-blur sm:-left-10">
+      <div className="absolute -bottom-8 -left-4 w-[15rem] rounded-2xl border border-border/80 bg-card/95 p-4 shadow-soft backdrop-blur sm:-left-10">
         <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">Today</p>
         <div className="mt-3 flex items-center gap-3">
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">
