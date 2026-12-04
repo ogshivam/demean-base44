@@ -27,6 +27,14 @@
       ],
       "default": "normal"
     },
+    "is_urgent": {
+      "type": "boolean",
+      "default": false
+    },
+    "is_important": {
+      "type": "boolean",
+      "default": false
+    },
     "status": {
       "type": "string",
       "enum": [

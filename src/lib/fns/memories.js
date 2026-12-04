@@ -170,6 +170,7 @@ export const createMemory = createServerFn({ method: "POST" })
       tags: data.tags || [],
       cover_file_uri: assets[0]?.file_uri || "",
       ai_generated: false,
+      created_by_id: context.user.id,
       created_by_name: access.member.full_name || access.member.email || "",
     });
 

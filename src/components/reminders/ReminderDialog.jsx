@@ -34,7 +34,7 @@ const blank = {
 };
 
 /** Creating or changing one reminder. Times follow the care space's timezone. */
-export default function ReminderDialog({ open, onOpenChange, reminder = null }) {
+export default function ReminderDialog({ open, onOpenChange, reminder = null, defaults = null }) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState(blank);
   const [error, setError] = useState("");
@@ -58,9 +58,9 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null }) 
             requires_ack: reminder.requires_ack !== false,
             active: reminder.active !== false,
           }
-        : blank,
+        : { ...blank, ...(defaults || {}) },
     );
-  }, [open, reminder]);
+  }, [open, reminder, defaults]);
 
   const set = (key) => (value) => setForm((current) => ({ ...current, [key]: value }));
 

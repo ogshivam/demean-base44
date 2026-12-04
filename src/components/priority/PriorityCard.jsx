@@ -1,4 +1,4 @@
-import { Check, Pencil, Trash2, User } from "lucide-react";
+import { BellPlus, Check, Pencil, Trash2, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatDateShort } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
@@ -18,7 +18,7 @@ const LEVEL_LABEL = {
 };
 
 /** One card on the board. Level is the caregiver's own wording, never a score. */
-export default function PriorityCard({ item, data, onEdit, onDelete, onToggle }) {
+export default function PriorityCard({ item, data, onEdit, onDelete, onToggle, onCreateReminder }) {
   const done = item.status === "done";
   return (
     <div
@@ -64,6 +64,17 @@ export default function PriorityCard({ item, data, onEdit, onDelete, onToggle })
         </div>
 
         <div className="flex shrink-0 items-center gap-0.5">
+          {data.can_create_reminder && onCreateReminder && !item.related_reminder_id ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 rounded-full"
+              onClick={() => onCreateReminder(item)}
+              aria-label={`Create a reminder from ${item.title}`}
+            >
+              <BellPlus className="h-3.5 w-3.5" strokeWidth={1.8} />
+            </Button>
+          ) : null}
           {data.can_edit ? (
             <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full" onClick={() => onEdit(item)} aria-label="Edit item">
               <Pencil className="h-3.5 w-3.5" strokeWidth={1.8} />
