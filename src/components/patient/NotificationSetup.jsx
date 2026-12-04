@@ -37,10 +37,14 @@ export default function NotificationSetup() {
           onClick={runTest}
           disabled={testing}
         >
-          {testing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+          {testing ? <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" aria-hidden="true" /> : null}
           Send a test
         </Button>
-        {tested ? <p className="mt-2 text-base leading-relaxed text-muted-foreground">{tested}</p> : null}
+        {tested ? (
+          <p role="status" className="mt-2 text-base leading-relaxed text-muted-foreground">
+            {tested}
+          </p>
+        ) : null}
       </section>
     );
   }
@@ -66,7 +70,7 @@ export default function NotificationSetup() {
           disabled={status === "working"}
         >
           {status === "working" ? (
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            <Loader2 className="mr-2 h-5 w-5 motion-safe:animate-spin" aria-hidden="true" />
           ) : (
             <Bell className="mr-2 h-5 w-5" strokeWidth={2} />
           )}

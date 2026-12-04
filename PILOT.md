@@ -52,6 +52,31 @@ A person may belong to more than one care space. What they see is always the
 space they currently have open, and the server re-checks that they are still an
 active member of it on every request.
 
+## Accessibility on the patient screens
+
+The four patient screens — Today, My memories, My people and Ask about your life —
+share one set of reading controls, in the header, on every screen.
+
+- **Text size: Standard, Large, Extra large.** The whole screen scales, not just
+  the words: spacing, buttons, cards, dialogs and error messages grow together, so
+  nothing overlaps or gets cut off.
+- **Higher contrast.** Darker words, stronger borders and a thicker focus ring,
+  keeping Demean's warm palette.
+- Both settings are **remembered on the device**, so they survive moving between
+  screens and closing the browser. They apply only to the patient screens; a
+  caregiver's own screens are unchanged.
+- **Reduced motion** follows the device setting automatically. Nothing pulses,
+  spins or slides; every state is also written in words ("Listening", "Thinking…",
+  "That didn't save"), so no information is lost.
+- **Keyboard and screen reader.** Every control is a real button or link with a
+  written name; the current section is marked for screen readers; loading, saving,
+  success and failure are announced once, not repeatedly. Dialogs take focus and
+  hand it back when closed.
+- **Touch targets** are at least 44–48px, most considerably larger, with space
+  between them.
+- Marking a reminder done shows "Done" **only after the server confirms it**. If it
+  fails, the screen says so plainly and offers the same action again.
+
 ## Invitations and permissions
 
 - An invitation is a single-use link tied to **one email address**. It cannot be
@@ -77,8 +102,19 @@ Demean uses AI for a small, fixed set of jobs:
 | Worth reviewing | The same kind of computed observations about routines and reminders | Optional suggestions to review |
 | Companion answers (patient) | The patient's question and matching memories | An answer that cites the memories it used |
 
-- Processing happens through the Base44 platform's AI integration. No AI vendor
-  key is stored in this app.
+### How it runs, and who pays
+
+- Every AI feature goes through **Base44's built-in integrations** — `InvokeLLM`
+  for text and `TranscribeAudio` for recordings. **No vendor API key is stored in
+  this app and none is needed**: the platform runs the model and bills it to the
+  workspace as integration credits.
+- Which model runs is not exposed to the app. Every call is made without naming a
+  model, so the platform chooses one, at roughly **1 integration credit per call**.
+- All AI calls happen **server-side only**, behind the same care-space permission
+  check as the rest of the app.
+- Cost control: a care space may run **40 AI jobs in a rolling 24 hours**, and the
+  briefing and routine advice are cached, so opening the same view twice costs
+  nothing extra.
 - The model is given **only** the records listed above, never the whole care
   space, and never anything from another care space.
 - The model is instructed never to invent a person, event, date or memory, never
@@ -86,10 +122,36 @@ Demean uses AI for a small, fixed set of jobs:
   Every AI answer that matters shows the records it was based on.
 - **AI never creates, edits or deletes a record on its own.** Every suggestion
   needs a person to confirm it.
-- Summaries are cached until the underlying records change, and a care space is
-  limited to 40 AI jobs in a rolling 24 hours so a pilot cannot burn through
-  credits unexpectedly.
 - Archived and inaccessible records are excluded before anything is sent.
+
+### Verified status (checked 4 December 2026)
+
+| Feature | Code path | Status |
+|---|---|---|
+| Voice-note transcription | `transcribeVoiceNote` → `TranscribeAudio` | **Verified working** — a generated test recording came back word for word |
+| Memory writing help | `draftMemoryText` → `InvokeLLM` | **Configured, not runtime-verified** |
+| Tag / reminder suggestions | `suggestForMemory` → `InvokeLLM` | **Configured, not runtime-verified** |
+| Today at a glance | `getCaregiverBriefing` → `InvokeLLM` | **Configured, not runtime-verified** |
+| Worth reviewing | `getRoutineAdvice` → `InvokeLLM` | **Configured, not runtime-verified** |
+| Companion answers (patient) | `askCompanion` → `InvokeLLM` | **Configured, not runtime-verified** |
+
+The platform integration itself is verified: a small synthetic `InvokeLLM` call
+returned the requested JSON in about two seconds, and a generated sentence was
+transcribed back exactly. That proves the integration is live and keyless. It does
+**not** prove each feature's own prompt, because none of them were run with real
+family content.
+
+### Still unknown
+
+- **Retention and training.** Base44's documentation does not state whether prompts
+  or answers are retained or used for model training. Only the Enterprise plan is
+  documented as "excluded from AI model training", and this workspace is on
+  **Builder**, so no such exclusion is established. Treat AI input as leaving the
+  app.
+- **Processing region** for AI and transcription calls is not documented.
+- The AI usage counter read 0 of 10,000 integration credits for this period at the
+  time of the check, which suggests the features had not been run in this billing
+  period (the counter may also lag).
 
 ## Removing access and data
 
@@ -122,6 +184,18 @@ Demean uses AI for a small, fixed set of jobs:
 6. **The AI summary is written English only.**
 7. No calendar, social login, connected memory graph or voice check-ins in this
    pilot.
+8. **Voice input needs a browser that can listen.** Chrome, Edge and Safari can;
+   Firefox cannot, and that screen then says so and invites typing. Recognition
+   quality is the browser's, punctuation is often missing, and the browser's own
+   speech service does the listening — so the audio goes to that service, while
+   Demean keeps no recording.
+9. **Text size and contrast are stored on the device, not the account.** A second
+   device is set up once more there, and clearing browser data resets them.
+10. **Extra large on a small phone** makes each screen longer to scroll. Nothing is
+   clipped, but more scrolling is needed.
+11. **Screen-reader support was reviewed in code, not on every device.** It has not
+   been tested with each screen reader and browser combination; ask a pilot family
+   to try theirs before relying on it.
 
 ## Before the first family starts
 

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { Skeleton } from "@/components/ui/skeleton";
+import LiveStatus from "@/components/patient/LiveStatus";
 import { getMemory } from "@/lib/fns/memories";
 import { useMediaUrls } from "@/lib/useMediaUrls";
 
@@ -21,7 +22,8 @@ function PatientMemoryPage() {
 
   if (isLoading || !data) {
     return (
-      <div className="space-y-5 pt-2">
+      <div className="space-y-5 pt-2" aria-busy="true">
+        <LiveStatus>Opening this memory.</LiveStatus>
         <Skeleton className="h-10 w-32 rounded-lg" />
         <Skeleton className="h-80 rounded-3xl" />
         <Skeleton className="h-8 w-2/3 rounded-lg" />
@@ -77,11 +79,13 @@ function PatientMemoryPage() {
                   aria-label={asset.caption || "A voice note"}
                 />
               ) : (
-                <div className="h-10 w-full animate-pulse rounded-lg bg-secondary" />
+                <div className="h-10 w-full rounded-lg bg-secondary motion-safe:animate-pulse" />
               )}
               {asset.transcript ? (
                 <details className="mt-3">
-                  <summary className="cursor-pointer text-base text-muted-foreground">Read along</summary>
+                  <summary className="flex min-h-[2.75rem] cursor-pointer items-center text-lg text-muted-foreground">
+                    Read along
+                  </summary>
                   <p className="mt-2 whitespace-pre-line text-lg leading-relaxed text-foreground/90">{asset.transcript}</p>
                 </details>
               ) : null}

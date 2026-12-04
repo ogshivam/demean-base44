@@ -100,6 +100,58 @@
 
   /* Patient surfaces: generous, unhurried rhythm */
   .patient-shell {
+    --patient-focus-width: 3px;
     font-size: 1.0625rem;
+  }
+}
+
+/* Patient display preferences ------------------------------------------------
+   Set from the patient's own "Text size" control. The size itself is applied by
+   scaling the document root, so every existing size — text, spacing, buttons,
+   dialogs — grows together and nothing has to be restyled per size. */
+
+[data-patient-contrast="high"] {
+  --background: 40 33% 99%;
+  --foreground: 28 25% 8%;
+  --card: 0 0% 100%;
+  --card-foreground: 28 25% 8%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 28 25% 8%;
+  --primary: 155 32% 17%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 40 25% 93%;
+  --secondary-foreground: 28 25% 10%;
+  --muted: 40 22% 94%;
+  --muted-foreground: 28 18% 22%;
+  --accent: 26 65% 30%;
+  --accent-foreground: 0 0% 100%;
+  --border: 30 12% 38%;
+  --input: 30 12% 38%;
+  --ring: 155 45% 20%;
+  --destructive: 4 72% 34%;
+  --destructive-foreground: 0 0% 100%;
+  --sidebar-border: 30 12% 38%;
+}
+
+[data-patient-contrast="high"] .patient-shell {
+  --patient-focus-width: 4px;
+}
+
+/* One visible focus ring for every patient control, at every contrast level. */
+.patient-shell :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: var(--patient-focus-width) solid hsl(var(--ring));
+  outline-offset: 3px;
+}
+
+/* Motion the person did not ask for stays off. Every state that matters is
+   also written in words, so nothing is lost when animation is disabled. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }

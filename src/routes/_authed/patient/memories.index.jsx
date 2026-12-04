@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Images, Search } from "lucide-react";
 import MemoryTile from "@/components/memories/MemoryTile";
+import LiveStatus from "@/components/patient/LiveStatus";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listMemories } from "@/lib/fns/memories";
@@ -37,8 +38,16 @@ function PatientMemoriesPage() {
       <h1 className="font-display text-4xl leading-tight text-foreground">My memories</h1>
 
       <div className="relative">
-        <Search className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" strokeWidth={1.8} />
+        <label htmlFor="patient-memory-search" className="sr-only">
+          Look for a name or a place
+        </label>
+        <Search
+          className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
+          strokeWidth={1.8}
+          aria-hidden="true"
+        />
         <Input
+          id="patient-memory-search"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Look for a name or a place"
@@ -69,12 +78,22 @@ function PatientMemoriesPage() {
         </div>
       ) : (
         <div className="rounded-3xl border border-border bg-card px-6 py-12 text-center">
-          <Images className="mx-auto h-8 w-8 text-muted-foreground/50" strokeWidth={1.4} />
+          <Images className="mx-auto h-8 w-8 text-muted-foreground/50" strokeWidth={1.4} aria-hidden="true" />
           <p className="mt-4 text-xl leading-relaxed text-muted-foreground">
             {query ? "Nothing matches that. Try another word." : "There are no memories here yet."}
           </p>
         </div>
       )}
+
+      <LiveStatus>
+        {isLoading
+          ? "Looking for memories."
+          : data?.items?.length
+            ? ""
+            : query
+              ? "Nothing matches that. Try another word."
+              : "There are no memories here yet."}
+      </LiveStatus>
     </div>
   );
 }

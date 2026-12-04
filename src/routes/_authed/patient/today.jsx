@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Heart, Images, MessageCircle, Sun, Sunrise } from "lucide-react";
+import LiveStatus from "@/components/patient/LiveStatus";
 import NotificationSetup from "@/components/patient/NotificationSetup";
 import ReminderNudge from "@/components/patient/ReminderNudge";
 import { Button } from "@/components/ui/button";
@@ -33,14 +35,28 @@ function PatientTodayPage() {
   const data = live || saved?.data || null;
   const urls = useMediaUrls(data?.memory?.cover_asset_id ? [data.memory.cover_asset_id] : []);
 
+  const [ackNote, setAckNote] = useState("");
+  const [ackFailed, setAckFailed] = useState(null);
+
+  // "Done" only appears once the server has confirmed it, and a failure says so
+  // plainly and offers the very same action again.
   const done = useMutation({
-    mutationFn: (id) => acknowledgeReminder({ data: { reminder_id: id } }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["today"] }),
+    mutationFn: (reminder) => acknowledgeReminder({ data: { reminder_id: reminder.id } }),
+    onSuccess: (_result, reminder) => {
+      setAckFailed(null);
+      setAckNote(`${reminder.title} is marked as done.`);
+      queryClient.invalidateQueries({ queryKey: ["today"] });
+    },
+    onError: (_error, reminder) => {
+      setAckNote("");
+      setAckFailed(reminder);
+    },
   });
 
   if (isLoading && !data) {
     return (
-      <div className="space-y-5 pt-2">
+      <div className="space-y-5 pt-2" aria-busy="true">
+        <LiveStatus>Opening today.</LiveStatus>
         <Skeleton className="h-12 w-64 rounded-xl" />
         <Skeleton className="h-40 rounded-3xl" />
         <Skeleton className="h-72 rounded-3xl" />
@@ -115,11 +131,12 @@ function PatientTodayPage() {
                   ) : data.can.acknowledge ? (
                     <button
                       type="button"
-                      onClick={() => done.mutate(reminder.id)}
+                      onClick={() => done.mutate(reminder)}
                       disabled={done.isPending}
+                      aria-label={`I have done this: ${reminder.title}`}
                       className="mt-5 flex min-h-[4rem] w-full items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-xl font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
                     >
-                      <Check className="h-6 w-6" strokeWidth={2.2} />
+                      <Check className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
                       I’ve done this
                     </button>
                   ) : null
@@ -132,6 +149,27 @@ function PatientTodayPage() {
             Nothing is planned for today.
           </p>
         )}
+
+        {ackFailed ? (
+          <div
+            role="alert"
+            className="mt-4 rounded-2xl border border-destructive/40 bg-destructive/[0.06] px-5 py-4"
+          >
+            <p className="text-lg font-medium text-foreground">That didn't save</p>
+            <p className="mt-1 text-base leading-relaxed text-muted-foreground">
+              “{ackFailed.title}” is still not marked as done. Please try again.
+            </p>
+            <Button
+              onClick={() => done.mutate(ackFailed)}
+              disabled={done.isPending}
+              className="mt-4 min-h-[3.5rem] w-full rounded-2xl text-lg"
+            >
+              Try again
+            </Button>
+          </div>
+        ) : null}
+
+        <LiveStatus>{ackNote}</LiveStatus>
       </section>
 
       {data.routines?.length ? (

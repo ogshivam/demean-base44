@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Loader2, Sparkles } from "lucide-react";
+import { AlertCircle, Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import LiveStatus from "@/components/patient/LiveStatus";
 import VoiceQuestionInput from "@/components/patient/VoiceQuestionInput";
 import { askCompanion, getCompanion } from "@/lib/fns/companion";
 
@@ -34,7 +35,8 @@ function CompanionPage() {
   if (exchange) {
     return (
       <div className="space-y-6 pt-2">
-        <p className="text-lg text-muted-foreground">{exchange.question}</p>
+        <LiveStatus>Your answer is ready. It is below your question.</LiveStatus>
+        <h1 className="font-display text-3xl leading-tight text-foreground">{exchange.question}</h1>
 
         <div className="rounded-3xl border border-border bg-card px-6 py-7">
           <p className="whitespace-pre-line text-2xl leading-relaxed text-foreground">{exchange.answer}</p>
@@ -85,8 +87,11 @@ function CompanionPage() {
       </div>
 
       {ask.isPending ? (
-        <div className="flex items-center gap-3 rounded-3xl border border-border bg-card px-6 py-7 text-xl text-muted-foreground">
-          <Loader2 className="h-5 w-5 animate-spin" />
+        <div
+          role="status"
+          className="flex items-center gap-3 rounded-3xl border border-border bg-card px-6 py-7 text-xl text-muted-foreground"
+        >
+          <Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" />
           Thinking…
         </div>
       ) : null}
@@ -155,7 +160,13 @@ function CompanionPage() {
       ) : null}
 
       {ask.isError ? (
-        <p className="text-lg text-destructive">That didn't work. Please try again in a moment.</p>
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-2xl border border-destructive/40 bg-destructive/[0.06] px-5 py-4"
+        >
+          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" strokeWidth={1.8} aria-hidden="true" />
+          <p className="text-lg leading-relaxed text-foreground">That didn't work. Please try again in a moment.</p>
+        </div>
       ) : null}
     </div>
   );

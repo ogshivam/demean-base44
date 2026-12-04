@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Heart } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { Skeleton } from "@/components/ui/skeleton";
+import LiveStatus from "@/components/patient/LiveStatus";
 import { initials } from "@/lib/datetime";
 import { listCircle } from "@/lib/fns/access";
 
@@ -19,7 +20,8 @@ function PatientPeoplePage() {
       <h1 className="font-display text-4xl leading-tight text-foreground">My people</h1>
 
       {isLoading ? (
-        <div className="space-y-4">
+        <div className="space-y-4" aria-busy="true">
+          <LiveStatus>Opening your people.</LiveStatus>
           <Skeleton className="h-24 rounded-3xl" />
           <Skeleton className="h-24 rounded-3xl" />
         </div>
@@ -39,7 +41,7 @@ function PatientPeoplePage() {
                 </span>
               )}
               <div className="min-w-0">
-                <p className="truncate text-2xl font-medium text-foreground">{person.full_name}</p>
+                <p className="break-words text-2xl font-medium text-foreground">{person.full_name}</p>
                 <p className="mt-0.5 text-lg capitalize text-muted-foreground">
                   {person.relation || (person.role === "owner" ? "Family" : "Someone close")}
                 </p>
