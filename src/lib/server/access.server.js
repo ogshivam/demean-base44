@@ -49,7 +49,7 @@ export async function loadAccess(base44, user) {
   const grants =
     member.role === "owner"
       ? []
-      : (await db.PermissionGrant.filter({ member_id: member.id })).map((grant) => ({
+      : (await db.PermissionGrant.filter({ member_id: member.id, archived: { $ne: true } })).map((grant) => ({
           resource_type: grant.resource_type,
           allowed_actions: grant.allowed_actions || [],
         }));
@@ -162,11 +162,30 @@ export function escapeRegex(value) {
   return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/**
+ * The platform's own account-invite mail. Best effort by design: the invitation
+ * token is what actually grants access, so a mail that cannot be sent must never
+ * block the invitation itself.
+ *
+ * `users` lives on the request-scoped client only. `asServiceRole` exposes
+ * entities and integrations, not `users` — calling `asServiceRole.users` is what
+ * threw "Cannot read properties of undefined (reading 'inviteUser')".
+ */
+export async function inviteToApp(base44, email, role = "user") {
+  try {
+    if (!base44?.users?.inviteUser) return false;
+    await base44.users.inviteUser(email, role);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Create one in-app notification per member holding a given permission. */
 export async function notifyMembers(base44, access, { resource, action, title, body, kind, related_id }) {
   const db = base44.asServiceRole.entities;
   const members = await db.Member.filter({ care_space_id: access.space.id, status: "active" });
-  const grants = await db.PermissionGrant.filter({ care_space_id: access.space.id });
+  const grants = await db.PermissionGrant.filter({ care_space_id: access.space.id, archived: { $ne: true } });
   const recipients = members.filter((member) => {
     if (member.role === "owner") return true;
     if (member.role === "patient") return false;

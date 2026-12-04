@@ -1,0 +1,142 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Archive, RotateCcw } from "lucide-react";
+import { toast } from "sonner";
+import PageHeader from "@/components/app/PageHeader";
+import EmptyState from "@/components/common/EmptyState";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { listArchived, restoreMemory, restoreReminder } from "@/lib/fns/archive";
+import { formatDateTime } from "@/lib/datetime";
+
+export const Route = createFileRoute("/_authed/caregiver/archived")({
+  head: () => ({ meta: [{ title: "Archived — Demean" }] }),
+  component: ArchivedPage,
+});
+
+function ArchivedPage() {
+  const queryClient = useQueryClient();
+  const { data, isLoading } = useQuery({ queryKey: ["archived"], queryFn: () => listArchived() });
+
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["archived"] });
+    queryClient.invalidateQueries({ queryKey: ["memories"] });
+    queryClient.invalidateQueries({ queryKey: ["reminders"] });
+    queryClient.invalidateQueries({ queryKey: ["audit"] });
+  };
+
+  const restoreMem = useMutation({
+    mutationFn: (id) => restoreMemory({ data: { memory_id: id } }),
+    onSuccess: () => {
+      refresh();
+      toast.success("Memory restored");
+    },
+    onError: (error) => toast.error(error?.message || "That could not be restored."),
+  });
+
+  const restoreRem = useMutation({
+    mutationFn: (id) => restoreReminder({ data: { reminder_id: id } }),
+    onSuccess: () => {
+      refresh();
+      toast.success("Reminder restored");
+    },
+    onError: (error) => toast.error(error?.message || "That could not be restored."),
+  });
+
+  if (isLoading || !data) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-10 w-56 rounded-xl" />
+        <Skeleton className="h-64 rounded-3xl" />
+      </div>
+    );
+  }
+
+  const nothing = !data.memories.length && !data.reminders.length;
+
+  return (
+    <div className="space-y-8">
+      <PageHeader
+        title="Archived"
+        description="Nothing in Demean is deleted. Archiving hides a record from today's screens, the companion and reminders, and everything stays here until you restore it."
+      />
+
+      {nothing ? (
+        <EmptyState icon={Archive} title="Nothing is archived" body="When you archive a memory or a reminder it will wait here." />
+      ) : null}
+
+      {data.memories.length ? (
+        <section className="space-y-3">
+          <h2 className="font-display text-2xl">Memories</h2>
+          <ul className="space-y-3">
+            {data.memories.map((memory) => (
+              <li key={memory.id} className="rounded-2xl border border-border bg-card px-5 py-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-lg font-medium text-foreground">{memory.title}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Archived {formatDateTime(memory.archived_at)}
+                      {memory.archived_by_name ? ` by ${memory.archived_by_name}` : ""}
+                    </p>
+                    {memory.archive_reason ? (
+                      <p className="mt-1 text-sm text-muted-foreground">Reason: {memory.archive_reason}</p>
+                    ) : null}
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Added {formatDateTime(memory.created_date)}
+                      {memory.created_by_name ? ` by ${memory.created_by_name}` : ""}
+                    </p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    className="min-h-[2.75rem] rounded-full px-4"
+                    onClick={() => restoreMem.mutate(memory.id)}
+                    disabled={restoreMem.isPending}
+                  >
+                    <RotateCcw className="mr-2 h-4 w-4" strokeWidth={1.8} />
+                    Restore
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {data.reminders.length ? (
+        <section className="space-y-3">
+          <h2 className="font-display text-2xl">Reminders</h2>
+          <ul className="space-y-3">
+            {data.reminders.map((reminder) => (
+              <li key={reminder.id} className="rounded-2xl border border-border bg-card px-5 py-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-lg font-medium text-foreground">
+                      {reminder.title}
+                      {reminder.time_of_day ? <span className="text-muted-foreground"> · {reminder.time_of_day}</span> : null}
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Archived {formatDateTime(reminder.archived_at)}
+                      {reminder.archived_by_name ? ` by ${reminder.archived_by_name}` : ""}
+                    </p>
+                    {reminder.archive_reason ? (
+                      <p className="mt-1 text-sm text-muted-foreground">Reason: {reminder.archive_reason}</p>
+                    ) : null}
+                  </div>
+                  <Button
+                    variant="outline"
+                    className="min-h-[2.75rem] rounded-full px-4"
+                    onClick={() => restoreRem.mutate(reminder.id)}
+                    disabled={restoreRem.isPending}
+                  >
+                    <RotateCcw className="mr-2 h-4 w-4" strokeWidth={1.8} />
+                    Restore
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}

@@ -55,7 +55,7 @@ export const provisionAdmin = createServerFn({ method: "POST" })
     if (!EMAIL_RE.test(email)) {
       throw Object.assign(new Error("Please enter a valid email address."), { status: 400 });
     }
-    await context.getBase44().asServiceRole.users.inviteUser(email, "admin");
+    await context.getBase44().users.inviteUser(email, "admin");
     await context.getBase44().asServiceRole.entities.AuditLog.create({
       care_space_id: "",
       actor_user_id: context.user.id,

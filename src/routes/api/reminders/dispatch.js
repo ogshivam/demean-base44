@@ -45,7 +45,10 @@ export const Route = createFileRoute("/api/reminders/dispatch")({
           if (space.status === "archived" || !space.patient_user_id) continue;
 
           const now = zonedNow(space.timezone || "UTC");
-          const page = await db.Reminder.filter({ care_space_id: space.id, active: true }, { limit: 200 });
+          const page = await db.Reminder.filter(
+            { care_space_id: space.id, active: true, archived: { $ne: true } },
+            { limit: 200 },
+          );
           const due = (page.items || []).filter((reminder) => {
             if (reminder.last_delivered_on === now.date) return false;
             if (!isDueToday(reminder, now)) return false;

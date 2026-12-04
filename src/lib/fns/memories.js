@@ -21,7 +21,10 @@ const memorySchema = z.object({
 });
 
 async function assetsByMemory(db, careSpaceId) {
-  const page = await db.MemoryAsset.filter({ care_space_id: careSpaceId }, { limit: 600 });
+  const page = await db.MemoryAsset.filter(
+    { care_space_id: careSpaceId, archived: { $ne: true } },
+    { limit: 600 },
+  );
   const grouped = new Map();
   (page.items || []).forEach((asset) => {
     const list = grouped.get(asset.memory_id) || [];
@@ -58,7 +61,7 @@ export const listMemories = createServerFn({ method: "POST" })
     const access = await requireMember(base44, context.user, "memories", "view");
     const db = base44.asServiceRole.entities;
 
-    const filter = { care_space_id: access.space.id };
+    const filter = { care_space_id: access.space.id, archived: { $ne: true } };
     if (data?.tag) filter.tags = data.tag;
     const query = (data?.query || "").trim();
     if (query) {
@@ -114,7 +117,10 @@ export const getMemory = createServerFn({ method: "POST" })
     const memory = await db.Memory.get(data.memory_id).catch(() => null);
     if (!memory || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
 
-    const assets = await db.MemoryAsset.filter({ memory_id: memory.id }, { sort: "position", limit: 40 });
+    const assets = await db.MemoryAsset.filter(
+      { memory_id: memory.id, archived: { $ne: true } },
+      { sort: "position", limit: 40 },
+    );
     return {
       can_edit: access.can("memories", "edit"),
       can_delete: access.can("memories", "delete"),
@@ -213,7 +219,17 @@ export const updateMemory = createServerFn({ method: "POST" })
     const removed = data.removed_asset_ids || [];
     if (removed.length) {
       const owned = await db.MemoryAsset.filter({ memory_id: memory.id, id: { $in: removed } });
-      if (owned.length) await db.MemoryAsset.deleteMany({ id: { $in: owned.map((asset) => asset.id) } });
+      if (owned.length) {
+        await db.MemoryAsset.bulkUpdate(
+          owned.map((asset) => ({
+            id: asset.id,
+            archived: true,
+            archived_at: new Date().toISOString(),
+            archived_by_name: access.member.full_name || access.member.email || "",
+            archive_reason: "Removed from the memory",
+          })),
+        );
+      }
     }
 
     const existing = await db.MemoryAsset.filter({ memory_id: memory.id }, { sort: "position", limit: 40 });
@@ -254,7 +270,7 @@ export const updateMemory = createServerFn({ method: "POST" })
 
 export const deleteMemory = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ memory_id: z.string().min(1).max(80) }))
+  .validator(z.object({ memory_id: z.string().min(1).max(80), reason: z.string().max(200).optional() }))
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const access = await requireMember(base44, context.user, "memories", "delete");
@@ -262,13 +278,24 @@ export const deleteMemory = createServerFn({ method: "POST" })
     const memory = await db.Memory.get(data.memory_id).catch(() => null);
     if (!memory || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
 
-    await db.MemoryAsset.deleteMany({ memory_id: memory.id });
-    await db.Memory.delete(memory.id);
+    // Archiving is the only removal path. The memory, its media and its history
+    // all survive, and an owner can put it back.
+    const stamp = {
+      archived: true,
+      archived_at: new Date().toISOString(),
+      archived_by_name: access.member.full_name || access.member.email || "",
+      archive_reason: data.reason || "",
+    };
+    const assets = await db.MemoryAsset.filter({ memory_id: memory.id }, { limit: 100 });
+    if ((assets.items || []).length) {
+      await db.MemoryAsset.bulkUpdate((assets.items || []).map((asset) => ({ id: asset.id, ...stamp })));
+    }
+    await db.Memory.update(memory.id, stamp);
     await audit(base44, access, {
-      action: "memory.deleted",
+      action: "memory.archived",
       resource_type: "memory",
       resource_id: memory.id,
-      summary: `Memory removed: ${memory.title}`,
+      summary: `Memory archived: ${memory.title}`,
     });
     return { ok: true };
   });
@@ -383,9 +410,14 @@ export const deleteVoiceNote = createServerFn({ method: "POST" })
     const base44 = context.getBase44();
     const access = await requireMember(base44, context.user, "memories", "edit");
     const asset = await ownedAsset(base44, access, data.asset_id);
-    await base44.asServiceRole.entities.MemoryAsset.delete(asset.id);
+    await base44.asServiceRole.entities.MemoryAsset.update(asset.id, {
+      archived: true,
+      archived_at: new Date().toISOString(),
+      archived_by_name: access.member.full_name || access.member.email || "",
+      archive_reason: "Voice note removed",
+    });
     await audit(base44, access, {
-      action: "memory.voice_removed",
+      action: "memory.voice_archived",
       resource_type: "memory",
       resource_id: asset.memory_id,
       summary: "A voice note was removed",

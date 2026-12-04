@@ -43,6 +43,9 @@
     },
     "note": {
       "type": "string"
+    },
+    "supersedes_id": {
+      "type": "string"
     }
   },
   "required": [

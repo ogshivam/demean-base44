@@ -27,7 +27,10 @@ const dayHash = (value) => {
 const coverFor = (memoryId, grouped) => (grouped.get(memoryId) || []).filter((asset) => asset.kind !== "audio")[0]?.id || null;
 
 async function groupAssets(db, careSpaceId) {
-  const page = await db.MemoryAsset.filter({ care_space_id: careSpaceId }, { limit: 400 });
+  const page = await db.MemoryAsset.filter(
+    { care_space_id: careSpaceId, archived: { $ne: true } },
+    { limit: 400 },
+  );
   const grouped = new Map();
   (page.items || []).forEach((asset) => {
     const list = grouped.get(asset.memory_id) || [];
@@ -56,10 +59,16 @@ export const getToday = createServerFn({ method: "POST" })
 
     const [reminderPage, memoryPage, profiles, members, grouped, memoryTotal] = await Promise.all([
       canReminders
-        ? db.Reminder.filter({ care_space_id: access.space.id, active: true }, { sort: "time_of_day", limit: 200 })
+        ? db.Reminder.filter(
+            { care_space_id: access.space.id, active: true, archived: { $ne: true } },
+            { sort: "time_of_day", limit: 200 },
+          )
         : { items: [] },
       canMemories
-        ? db.Memory.filter({ care_space_id: access.space.id }, { sort: "-created_date", limit: 60 })
+        ? db.Memory.filter(
+            { care_space_id: access.space.id, archived: { $ne: true } },
+            { sort: "-created_date", limit: 60 },
+          )
         : { items: [] },
       db.PatientProfile.filter({ care_space_id: access.space.id }),
       db.Member.filter({ care_space_id: access.space.id, status: "active" }),
@@ -134,10 +143,16 @@ export const getCaregiverDashboard = createServerFn({ method: "POST" })
       await Promise.all([
         db.PatientProfile.filter({ care_space_id: access.space.id }),
         canReminders
-          ? db.Reminder.filter({ care_space_id: access.space.id }, { sort: "time_of_day", limit: 200 })
+          ? db.Reminder.filter(
+              { care_space_id: access.space.id, archived: { $ne: true } },
+              { sort: "time_of_day", limit: 200 },
+            )
           : { items: [] },
         canMemories
-          ? db.Memory.filter({ care_space_id: access.space.id }, { sort: "-created_date", limit: 24 })
+          ? db.Memory.filter(
+              { care_space_id: access.space.id, archived: { $ne: true } },
+              { sort: "-created_date", limit: 24 },
+            )
           : { items: [] },
         db.Member.filter({ care_space_id: access.space.id, status: "active" }),
         groupAssets(db, access.space.id),

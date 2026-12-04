@@ -5,6 +5,7 @@ import { RESOURCES, sanitizeGrants } from "@/lib/permissions";
 import {
   audit,
   fail,
+  inviteToApp,
   loadAccess,
   notifyMembers,
   requireActiveMember,
@@ -150,7 +151,7 @@ export const createCareSpace = createServerFn({ method: "POST" })
         joined_at: "",
       });
       await db.CareSpace.update(space.id, { patient_email: patientEmail });
-      await base44.asServiceRole.users.inviteUser(patientEmail, "user").catch(() => null);
+      await inviteToApp(base44, patientEmail);
     }
 
     await audit(
@@ -254,7 +255,7 @@ export const setPatientLogin = createServerFn({ method: "POST" })
       });
     }
     await db.CareSpace.update(access.space.id, { patient_email: email });
-    await base44.asServiceRole.users.inviteUser(email, "user").catch(() => null);
+    await inviteToApp(base44, email);
 
     await audit(base44, access, {
       action: "patient_login.configured",
@@ -297,7 +298,7 @@ export const listMembers = createServerFn({ method: "POST" })
     const access = await requireMember(base44, context.user, "invitations", "view");
     const db = base44.asServiceRole.entities;
     const members = await db.Member.filter({ care_space_id: access.space.id }, { sort: "created_date", limit: 100 });
-    const grants = await db.PermissionGrant.filter({ care_space_id: access.space.id });
+    const grants = await db.PermissionGrant.filter({ care_space_id: access.space.id, archived: { $ne: true } });
     const rows = members.items || [];
     const photos = await signFiles(
       base44,
@@ -373,7 +374,11 @@ export const updateMemberGrants = createServerFn({ method: "POST" })
     if (member.role === "owner") throw fail(400, "The owner's access cannot be changed.");
 
     const grants = sanitizeGrants(data.grants);
-    await db.PermissionGrant.deleteMany({ member_id: member.id });
+    // Grants are archived, never deleted: the history of who could do what stays.
+    await db.PermissionGrant.updateMany(
+      { member_id: member.id, archived: { $ne: true } },
+      { $set: { archived: true, archived_at: new Date().toISOString() } },
+    );
     if (grants.length) {
       await db.PermissionGrant.bulkCreate(
         grants.map((grant) => ({
@@ -408,7 +413,11 @@ export const revokeMember = createServerFn({ method: "POST" })
     if (member.user_id === access.member.user_id) throw fail(400, "You cannot remove your own access.");
 
     await db.Member.update(member.id, { status: "revoked" });
-    await db.PermissionGrant.deleteMany({ member_id: member.id });
+    // Grants are archived, never deleted: the history of who could do what stays.
+    await db.PermissionGrant.updateMany(
+      { member_id: member.id, archived: { $ne: true } },
+      { $set: { archived: true, archived_at: new Date().toISOString() } },
+    );
     if (member.user_id) {
       await db.Notification.create({
         care_space_id: access.space.id,
@@ -438,7 +447,10 @@ export const leaveCareSpace = createServerFn({ method: "POST" })
     if (access.role === "owner") throw fail(400, "The owner cannot leave their own care space.");
     const db = base44.asServiceRole.entities;
     await db.Member.update(access.member.id, { status: "revoked" });
-    await db.PermissionGrant.deleteMany({ member_id: access.member.id });
+    await db.PermissionGrant.updateMany(
+      { member_id: access.member.id, archived: { $ne: true } },
+      { $set: { archived: true, archived_at: new Date().toISOString() } },
+    );
     await audit(base44, access, {
       action: "member.left",
       resource_type: "member",
@@ -510,7 +522,7 @@ export const createInvitation = createServerFn({ method: "POST" })
       status: "pending",
     });
 
-    await base44.asServiceRole.users.inviteUser(email, "user").catch(() => null);
+    await inviteToApp(base44, email);
 
     await audit(base44, access, {
       action: "invitation.created",
@@ -633,9 +645,25 @@ export const listConsent = createServerFn({ method: "POST" })
       { care_space_id: access.space.id },
       { sort: "-created_date", limit: 50 },
     );
+    // The stored history keeps every event. What the screen shows is the current
+    // state, derived from those events rather than written over them.
+    const rows = records.items || [];
+    const withdrawals = new Map();
+    rows.forEach((row) => {
+      if (row.supersedes_id) withdrawals.set(row.supersedes_id, row);
+    });
+    const current = rows
+      .filter((row) => !row.supersedes_id)
+      .map((row) => {
+        const withdrawal = withdrawals.get(row.id);
+        return withdrawal
+          ? { ...row, granted: false, withdrawn_at: withdrawal.recorded_at || withdrawal.created_date }
+          : row;
+      });
+
     return {
       can_manage: access.can("consent", "manage"),
-      records: records.items || [],
+      records: current,
     };
   });
 
@@ -681,12 +709,28 @@ export const withdrawConsent = createServerFn({ method: "POST" })
     const db = base44.asServiceRole.entities;
     const record = await db.ConsentRecord.get(data.consent_id).catch(() => null);
     if (!record || record.care_space_id !== access.space.id) throw fail(404, "Consent record not found.");
-    await db.ConsentRecord.update(record.id, { granted: false, withdrawn_at: new Date().toISOString() });
+    if (record.granted === false) throw fail(400, "That consent has already been withdrawn.");
+
+    // Withdrawal is its own historical event. The original consent is never
+    // edited, so what was granted, by whom and when stays intact.
+    const withdrawal = await db.ConsentRecord.create({
+      care_space_id: access.space.id,
+      subject_name: record.subject_name,
+      consented_by_user_id: access.member.user_id,
+      consented_by_name: access.member.full_name || access.member.email || "",
+      capacity: record.capacity,
+      scope: record.scope,
+      note: "",
+      granted: false,
+      recorded_at: new Date().toISOString(),
+      withdrawn_at: new Date().toISOString(),
+      supersedes_id: record.id,
+    });
     await audit(base44, access, {
       action: "consent.withdrawn",
       resource_type: "consent",
       resource_id: record.id,
-      summary: "Consent withdrawn",
+      summary: `Consent withdrawn (${record.capacity}); withdrawal recorded as ${withdrawal.id}`,
     });
     return { ok: true };
   });

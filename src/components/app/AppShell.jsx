@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { BellRing, Eye, History, Images, LayoutDashboard, LogOut, Mail, Menu, Settings, Users } from "lucide-react";
+import { Archive, BellRing, Eye, History, Images, LayoutDashboard, LogOut, Mail, Menu, Settings, Users } from "lucide-react";
 import Brand from "@/components/Brand";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -21,6 +21,7 @@ function navItemsFor(membership) {
       icon: History,
       show: can(membership, "activity", "view") || can(membership, "audit", "view"),
     },
+    { to: "/caregiver/archived", label: "Archived", icon: Archive, show: membership?.role === "owner" },
     { to: "/caregiver/settings", label: "Care space", icon: Settings, show: true },
   ].filter((item) => item.show);
 }

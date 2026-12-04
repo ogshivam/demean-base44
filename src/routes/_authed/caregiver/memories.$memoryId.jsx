@@ -39,7 +39,7 @@ function MemoryDetailPage() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["memories"] });
       await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      toast.success("Memory removed");
+      toast.success("Memory archived");
       navigate({ to: "/caregiver/memories" });
     },
     onError: (error) => toast.error(error?.message || "That could not be removed."),
@@ -198,9 +198,9 @@ function MemoryDetailPage() {
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title="Remove this memory?"
-        description="The memory and its photographs will be removed from this care space. This cannot be undone."
-        confirmLabel="Remove memory"
+        title="Archive this memory?"
+        description="It will be hidden from today's screens, from reminders and from the companion. Its photographs and history are kept, and you can restore it from Archived."
+        confirmLabel="Archive memory"
         destructive
         onConfirm={() => removal.mutateAsync()}
       />

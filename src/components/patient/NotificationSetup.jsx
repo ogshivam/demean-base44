@@ -5,7 +5,7 @@ import { sendTestPush } from "@/lib/fns/push";
 import { usePushNotifications } from "@/lib/usePushNotifications";
 
 export default function NotificationSetup() {
-  const { status, reason, needsInstall, enable } = usePushNotifications();
+  const { status, reason, diagnostic, needsInstall, enable } = usePushNotifications();
   const [testing, setTesting] = useState(false);
   const [tested, setTested] = useState("");
 
@@ -72,6 +72,12 @@ export default function NotificationSetup() {
           )}
           Turn on notifications
         </Button>
+      ) : null}
+
+      {diagnostic ? (
+        <p className="mt-3 break-words rounded-xl bg-secondary px-3 py-2 font-mono text-xs leading-relaxed text-muted-foreground">
+          {diagnostic}
+        </p>
       ) : null}
 
       {status === "blocked" ? (

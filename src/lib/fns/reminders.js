@@ -39,7 +39,7 @@ export const listReminders = createServerFn({ method: "POST" })
     const access = await requireMember(base44, context.user, "reminders", "view");
     const now = zonedNow(access.space.timezone || "UTC");
     const page = await base44.asServiceRole.entities.Reminder.filter(
-      { care_space_id: access.space.id },
+      { care_space_id: access.space.id, archived: { $ne: true } },
       { sort: "time_of_day", limit: 200 },
     );
     return {
@@ -115,19 +115,26 @@ export const saveReminder = createServerFn({ method: "POST" })
 
 export const deleteReminder = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ reminder_id: z.string().min(1).max(80) }))
+  .validator(z.object({ reminder_id: z.string().min(1).max(80), reason: z.string().max(200).optional() }))
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const access = await requireMember(base44, context.user, "reminders", "delete");
     const db = base44.asServiceRole.entities;
     const reminder = await db.Reminder.get(data.reminder_id).catch(() => null);
     if (!reminder || reminder.care_space_id !== access.space.id) throw fail(404, "That reminder could not be found.");
-    await db.Reminder.delete(reminder.id);
+    // Archived, not deleted: it stops being delivered but its history remains.
+    await db.Reminder.update(reminder.id, {
+      active: false,
+      archived: true,
+      archived_at: new Date().toISOString(),
+      archived_by_name: access.member.full_name || access.member.email || "",
+      archive_reason: data.reason || "",
+    });
     await audit(base44, access, {
-      action: "reminder.deleted",
+      action: "reminder.archived",
       resource_type: "reminder",
       resource_id: reminder.id,
-      summary: `Reminder removed: ${reminder.title}`,
+      summary: `Reminder archived: ${reminder.title}`,
     });
     return { ok: true };
   });

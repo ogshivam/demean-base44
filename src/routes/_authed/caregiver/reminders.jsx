@@ -66,9 +66,9 @@ function RemindersPage() {
     mutationFn: (id) => deleteReminder({ data: { reminder_id: id } }),
     onSuccess: () => {
       refresh();
-      toast.success("Reminder removed");
+      toast.success("Reminder archived");
     },
-    onError: (error) => toast.error(error?.message || "That could not be removed."),
+    onError: (error) => toast.error(error?.message || "That could not be archived."),
   });
 
   if (isLoading || !data) {
@@ -149,10 +149,9 @@ function RemindersPage() {
       <ConfirmDialog
         open={!!pendingDelete}
         onOpenChange={(open) => !open && setPendingDelete(null)}
-        title="Remove this reminder?"
-        description="It will stop appearing on the Today screen. Past acknowledgements stay in the activity history."
-        confirmLabel="Remove reminder"
-        destructive
+        title="Archive this reminder?"
+        description="It stops appearing on the Today screen and is never sent to a phone again. Its history is kept and you can restore it from Archived."
+        confirmLabel="Archive reminder"
         onConfirm={() => removal.mutateAsync(pendingDelete.id)}
       />
     </div>
@@ -205,7 +204,7 @@ function ReminderGroup({ title, reminders, data, onEdit, onDelete, onToggle }) {
                   size="icon"
                   className="rounded-full text-muted-foreground hover:text-destructive"
                   onClick={() => onDelete(reminder)}
-                  aria-label="Remove reminder"
+                  aria-label="Archive reminder"
                 >
                   <Trash2 className="h-4 w-4" strokeWidth={1.8} />
                 </Button>

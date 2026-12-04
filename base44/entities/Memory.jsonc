@@ -40,6 +40,22 @@
     },
     "created_by_name": {
       "type": "string"
+    },
+    "archived": {
+      "type": "boolean",
+      "default": false
+    },
+    "archived_at": {
+      "type": "string"
+    },
+    "archived_by_name": {
+      "type": "string"
+    },
+    "archive_reason": {
+      "type": "string"
+    },
+    "restored_at": {
+      "type": "string"
     }
   },
   "required": [
