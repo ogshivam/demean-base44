@@ -122,6 +122,16 @@ export async function sendWebPush(config, subscription, payload) {
   return { ok: false, reason: `The notification service answered ${response.status}. ${detail.slice(0, 160)}`.trim() };
 }
 
+/** A pasted secret often keeps the quotes it was copied with; unwrap one layer. */
+function parseJwk(raw) {
+  let value = String(raw).trim();
+  const quoted =
+    value.length > 1 &&
+    ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'")));
+  if (quoted) value = value.slice(1, -1).trim();
+  return JSON.parse(value);
+}
+
 /**
  * The app's VAPID pair, read from platform secrets and never from a record.
  * The public half is derived from the private JWK's own coordinates, so the two
@@ -133,14 +143,17 @@ export function ensurePushConfig() {
 
   let jwk;
   try {
-    jwk = JSON.parse(raw);
+    jwk = parseJwk(raw);
   } catch {
     throw new Error("Notifications are not configured correctly.");
   }
-  if (!jwk?.x || !jwk?.y || !jwk?.d) throw new Error("Notifications are not configured correctly.");
+  if (jwk?.kty !== "EC" || jwk?.crv !== "P-256" || !jwk?.x || !jwk?.y || !jwk?.d) {
+    throw new Error("Notifications are not configured correctly.");
+  }
 
   const rawPublic = concat(new Uint8Array([4]), b64urlDecode(jwk.x), b64urlDecode(jwk.y));
-  return { public_key: b64urlEncode(rawPublic), private_key_jwk: raw };
+  // Hand the signer the normalised key, never the raw secret text.
+  return { public_key: b64urlEncode(rawPublic), private_key_jwk: JSON.stringify(jwk) };
 }
 
 /**
