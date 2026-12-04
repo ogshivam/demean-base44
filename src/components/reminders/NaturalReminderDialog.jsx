@@ -14,15 +14,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { WEEKDAYS, formatDateShort, formatTime12 } from "@/lib/datetime";
+import { describeRecurrence } from "@/lib/recurrence";
 import { saveReminder } from "@/lib/fns/reminders";
 import { parseReminderRequest } from "@/lib/fns/reminder-ai";
-
-const recurrenceLabel = (reminder) => {
-  if (reminder.recurrence === "daily") return "Every day";
-  if (reminder.recurrence === "weekly") return `Every ${WEEKDAYS[reminder.weekday] ?? "week"}`;
-  return `Once · ${formatDateShort(reminder.date) || "no date yet"}`;
-};
 
 /**
  * Describing a reminder in your own words. The sentence is only ever a proposal:
@@ -62,7 +56,10 @@ export default function NaturalReminderDialog({ open, onOpenChange }) {
           time_of_day: proposal.time_of_day,
           recurrence: proposal.recurrence,
           weekday: proposal.weekday,
-          date: proposal.recurrence === "once" ? proposal.date : "",
+          month_day: proposal.month_day,
+          interval_unit: proposal.interval_unit,
+          interval_count: proposal.interval_count,
+          date: proposal.recurrence === "once" || proposal.recurrence === "custom" ? proposal.date : "",
           priority: proposal.priority,
           requires_ack: true,
           active: true,
@@ -180,10 +177,24 @@ export default function NaturalReminderDialog({ open, onOpenChange }) {
                       id="proposed-date"
                       className="flex min-h-[2.5rem] items-center rounded-md border border-border bg-card px-3 text-sm text-foreground"
                     >
-                      {recurrenceLabel(proposal)}
+                      {describeRecurrence(proposal)}
                     </p>
                   </div>
                 </div>
+
+                {proposal.recurrence === "once" || proposal.recurrence === "custom" ? (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="proposed-date-input" className="text-xs">
+                      {proposal.recurrence === "once" ? "Date" : "Starting from"}
+                    </Label>
+                    <Input
+                      id="proposed-date-input"
+                      type="date"
+                      value={proposal.date}
+                      onChange={(event) => setProposal((current) => ({ ...current, date: event.target.value }))}
+                    />
+                  </div>
+                ) : null}
 
                 {proposal.note ? (
                   <p className="text-xs leading-relaxed text-muted-foreground">{proposal.note}</p>

@@ -39,6 +39,8 @@ export default function ReminderNudge({ reminders, timezone }) {
       const minutes = minutesNow(timezone);
       for (const reminder of reminders) {
         if (reminder.delivered_today || announced.has(reminder.id)) continue;
+        // A reminder put off for later stays quiet until its new time.
+        if (reminder.snoozed_until && new Date(reminder.snoozed_until).getTime() > Date.now()) continue;
         if (minutesOf(reminder.time_of_day) !== minutes) continue;
         announced.add(reminder.id);
         try {

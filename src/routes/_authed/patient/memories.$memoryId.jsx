@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
+import MyRecordingTranscript from "@/components/patient/MyRecordingTranscript";
 import { Image } from "@/components/ui/image";
 import { Skeleton } from "@/components/ui/skeleton";
 import LiveStatus from "@/components/patient/LiveStatus";
@@ -14,6 +15,7 @@ export const Route = createFileRoute("/_authed/patient/memories/$memoryId")({
 
 function PatientMemoryPage() {
   const { memoryId } = Route.useParams();
+  const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({
     queryKey: ["memory", memoryId],
     queryFn: () => getMemory({ data: { memory_id: memoryId } }),
@@ -88,6 +90,12 @@ function PatientMemoryPage() {
                   </summary>
                   <p className="mt-2 whitespace-pre-line text-lg leading-relaxed text-foreground/90">{asset.transcript}</p>
                 </details>
+              ) : null}
+              {!asset.transcript && data.can_transcribe ? (
+                <MyRecordingTranscript
+                  assetId={asset.id}
+                  onSaved={() => queryClient.invalidateQueries({ queryKey: ["memory", memoryId] })}
+                />
               ) : null}
             </div>
           ))}

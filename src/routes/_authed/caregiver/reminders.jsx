@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BellRing, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { BellRing, CalendarX, Clock, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/app/PageHeader";
 import EmptyState from "@/components/common/EmptyState";
@@ -11,8 +11,9 @@ import ReminderDialog from "@/components/reminders/ReminderDialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { WEEKDAYS, formatDateShort, formatTime12 } from "@/lib/datetime";
-import { deleteReminder, listReminders, saveReminder } from "@/lib/fns/reminders";
+import { formatTime12 } from "@/lib/datetime";
+import { describeRecurrence } from "@/lib/recurrence";
+import { deleteReminder, dismissReminder, listReminders, saveReminder, snoozeReminder } from "@/lib/fns/reminders";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authed/caregiver/reminders")({
@@ -20,11 +21,7 @@ export const Route = createFileRoute("/_authed/caregiver/reminders")({
   component: RemindersPage,
 });
 
-const recurrenceLabel = (reminder) => {
-  if (reminder.recurrence === "daily") return "Every day";
-  if (reminder.recurrence === "weekly") return `Every ${WEEKDAYS[reminder.weekday] ?? "week"}`;
-  return `Once · ${formatDateShort(reminder.date) || "no date"}`;
-};
+
 
 function RemindersPage() {
   const queryClient = useQueryClient();
@@ -51,6 +48,9 @@ function RemindersPage() {
           time_of_day: reminder.time_of_day,
           recurrence: reminder.recurrence,
           weekday: reminder.weekday,
+          month_day: reminder.month_day,
+          interval_unit: reminder.interval_unit,
+          interval_count: reminder.interval_count,
           date: reminder.date,
           priority: reminder.priority,
           requires_ack: reminder.requires_ack,
@@ -71,6 +71,26 @@ function RemindersPage() {
       toast.success("Reminder archived");
     },
     onError: (error) => toast.error(error?.message || "That could not be archived."),
+  });
+
+  // "Later" and "not today" change only where today's occurrence stands: the
+  // reminder itself, its history and its repeat are left alone.
+  const snooze = useMutation({
+    mutationFn: ({ id, minutes }) => snoozeReminder({ data: { reminder_id: id, minutes } }),
+    onSuccess: () => {
+      refresh();
+      toast.success("Put off for an hour");
+    },
+    onError: (error) => toast.error(error?.message || "That could not be put off."),
+  });
+
+  const dismiss = useMutation({
+    mutationFn: (id) => dismissReminder({ data: { reminder_id: id } }),
+    onSuccess: () => {
+      refresh();
+      toast.success("Set aside for today");
+    },
+    onError: (error) => toast.error(error?.message || "That could not be set aside."),
   });
 
   if (isLoading || !data) {
@@ -125,6 +145,8 @@ function RemindersPage() {
             onEdit={openEdit}
             onDelete={setPendingDelete}
             onToggle={(reminder) => toggleActive.mutate(reminder)}
+            onSnooze={(reminder) => snooze.mutate({ id: reminder.id, minutes: 60 })}
+            onDismiss={(reminder) => dismiss.mutate(reminder.id)}
           />
           {paused.length ? (
             <ReminderGroup
@@ -167,7 +189,7 @@ function RemindersPage() {
   );
 }
 
-function ReminderGroup({ title, reminders, data, onEdit, onDelete, onToggle }) {
+function ReminderGroup({ title, reminders, data, onEdit, onDelete, onToggle, onSnooze, onDismiss }) {
   if (!reminders.length) return null;
   return (
     <section>
@@ -183,7 +205,7 @@ function ReminderGroup({ title, reminders, data, onEdit, onDelete, onToggle }) {
                 {reminder.title}
               </p>
               <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                {[recurrenceLabel(reminder), reminder.note].filter(Boolean).join(" · ")}
+                {[describeRecurrence(reminder), reminder.note].filter(Boolean).join(" · ")}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -193,8 +215,38 @@ function ReminderGroup({ title, reminders, data, onEdit, onDelete, onToggle }) {
               {reminder.acknowledged_today ? (
                 <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">Done today</span>
               ) : null}
+              {reminder.snoozed ? (
+                <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-secondary-foreground">Later</span>
+              ) : null}
+              {reminder.dismissed_today ? (
+                <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-secondary-foreground">Not today</span>
+              ) : null}
             </div>
             <div className="flex items-center gap-1">
+              {data.can_acknowledge && reminder.active && !reminder.acknowledged_today ? (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="rounded-full"
+                    onClick={() => onSnooze(reminder)}
+                    aria-label={`Put off ${reminder.title} for an hour`}
+                    title="Put off for an hour"
+                  >
+                    <Clock className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="rounded-full text-muted-foreground"
+                    onClick={() => onDismiss(reminder)}
+                    aria-label={`Set aside ${reminder.title} for today`}
+                    title="Not today"
+                  >
+                    <CalendarX className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                  </Button>
+                </>
+              ) : null}
               {data.can_edit ? (
                 <Switch
                   checked={reminder.active}

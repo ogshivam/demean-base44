@@ -1,0 +1,154 @@
+/**
+ * When a reminder falls due.
+ *
+ * Everything here is plain calendar arithmetic on `YYYY-MM-DD` strings, worked
+ * out in UTC so a daylight-saving change can never shift a reminder onto the
+ * wrong day or make one repeat twice. The caller decides *which* calendar day
+ * "today" is, in the care space's own time zone; this module never guesses a
+ * time zone and never reads the device clock.
+ *
+ * It has no imports on purpose, so it can be tested on its own.
+ */
+
+export const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_MS = 86400000;
+
+export const isDateString = (value) => ISO_DATE.test(String(value || ""));
+
+const pad = (value) => String(value).padStart(2, "0");
+const stamp = (milliseconds) => {
+  const date = new Date(milliseconds);
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+};
+const atNoon = (iso) => {
+  const [year, month, day] = iso.split("-").map(Number);
+  return Date.UTC(year, month - 1, day);
+};
+
+export function addDays(iso, days) {
+  return stamp(atNoon(iso) + days * DAY_MS);
+}
+
+export function daysBetween(fromISO, toISO) {
+  return Math.round((atNoon(toISO) - atNoon(fromISO)) / DAY_MS);
+}
+
+export function weekdayOf(iso) {
+  return new Date(atNoon(iso)).getUTCDay();
+}
+
+export function dayOfMonth(iso) {
+  return new Date(atNoon(iso)).getUTCDate();
+}
+
+/** February has 28 or 29 days; a 31st reminder lands on the last one. */
+export function daysInMonth(iso) {
+  const date = new Date(atNoon(iso));
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+}
+
+const monthIndex = (iso) => {
+  const date = new Date(atNoon(iso));
+  return date.getUTCFullYear() * 12 + date.getUTCMonth();
+};
+
+const ordinal = (value) => {
+  const suffixes = ["th", "st", "nd", "rd"];
+  const remainder = value % 100;
+  return `${value}${suffixes[(remainder - 20) % 10] || suffixes[remainder] || suffixes[0]}`;
+};
+
+/**
+ * Does this reminder fall on `dateISO`?
+ *
+ * A start date, when present, is a floor: nothing occurs before it. Monthly and
+ * monthly-interval reminders clamp to the last day of a shorter month instead of
+ * skipping it, and the clamp is per-month, so no day is ever counted twice.
+ */
+export function occursOn(reminder, dateISO) {
+  if (!reminder || !isDateString(dateISO)) return false;
+
+  const recurrence = reminder.recurrence || "daily";
+  const start = isDateString(reminder.date) ? reminder.date : "";
+
+  if (start && daysBetween(start, dateISO) < 0) return false;
+
+  if (recurrence === "once") return start === dateISO;
+  if (recurrence === "daily") return true;
+  if (recurrence === "weekly") return weekdayOf(dateISO) === Number(reminder.weekday ?? 1);
+
+  if (recurrence === "monthly") {
+    const wanted = Math.min(Number(reminder.month_day || 1), daysInMonth(dateISO));
+    return dayOfMonth(dateISO) === wanted;
+  }
+
+  if (recurrence === "custom") {
+    if (!start) return false;
+    const count = Math.max(1, Number(reminder.interval_count || 1));
+    const unit = reminder.interval_unit || "days";
+
+    if (unit === "days") return daysBetween(start, dateISO) % count === 0;
+    if (unit === "weeks") return daysBetween(start, dateISO) % (7 * count) === 0;
+    if (unit === "months") {
+      const elapsed = monthIndex(dateISO) - monthIndex(start);
+      if (elapsed < 0 || elapsed % count !== 0) return false;
+      const wanted = Math.min(dayOfMonth(start), daysInMonth(dateISO));
+      return dayOfMonth(dateISO) === wanted;
+    }
+  }
+
+  return false;
+}
+
+/** The next calendar day this reminder occurs on, or "" if it never does again. */
+export function nextOccurrence(reminder, fromISO, limitDays = 400) {
+  if (!isDateString(fromISO)) return "";
+  for (let offset = 0; offset <= limitDays; offset += 1) {
+    const candidate = addDays(fromISO, offset);
+    if (occursOn(reminder, candidate)) return candidate;
+  }
+  return "";
+}
+
+/** A short, literal description — the words a caregiver reads back. */
+export function describeRecurrence(reminder) {
+  if (!reminder) return "";
+  const recurrence = reminder.recurrence || "daily";
+
+  if (recurrence === "once") return reminder.date ? `Once, on ${reminder.date}` : "Once";
+  if (recurrence === "daily") return "Every day";
+  if (recurrence === "weekly") return `Every ${WEEKDAY_NAMES[Number(reminder.weekday ?? 1)]}`;
+  if (recurrence === "monthly") return `Monthly on the ${ordinal(Number(reminder.month_day || 1))}`;
+
+  if (recurrence === "custom") {
+    const count = Math.max(1, Number(reminder.interval_count || 1));
+    const unit = reminder.interval_unit || "days";
+    if (count === 1) return `Every ${unit.slice(0, -1)}`;
+    return `Every ${count} ${unit}`;
+  }
+
+  return "";
+}
+
+/** True while a "later" choice is still in the future. */
+export function isSnoozed(reminder, now = new Date()) {
+  if (!reminder?.snoozed_until) return false;
+  const until = new Date(reminder.snoozed_until).getTime();
+  return Number.isFinite(until) && until > now.getTime();
+}
+
+/** Has today's occurrence already been put off? */
+export function isDismissedToday(reminder, todayISO) {
+  return !!reminder?.dismissed_on && reminder.dismissed_on === todayISO;
+}
+
+/** One word for where a reminder stands today, so no state relies on colour. */
+export function reminderState(reminder, todayISO) {
+  if (reminder?.last_acknowledged_on === todayISO) return "done";
+  if (isDismissedToday(reminder, todayISO)) return "dismissed";
+  if (isSnoozed(reminder)) return "snoozed";
+  if (reminder?.last_delivered_on === todayISO) return "delivered";
+  return "upcoming";
+}

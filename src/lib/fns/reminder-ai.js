@@ -7,7 +7,8 @@ import { recordAiJob } from "@/lib/server/ai-job.server";
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const RECURRENCE = ["once", "daily", "weekly"];
+const RECURRENCE = ["once", "daily", "weekly", "monthly", "custom"];
+const INTERVAL_UNITS = ["days", "weeks", "months"];
 const PRIORITY = ["low", "normal", "high"];
 
 /**
@@ -23,20 +24,34 @@ export const parseReminderRequest = createServerFn({ method: "POST" })
     const access = await requireMember(base44, context.user, "reminders", "create");
     const now = zonedNow(access.space.timezone || "UTC");
     const today = `${WEEKDAY_NAMES[now.weekday]} ${now.date}`;
+    // Relative requests ("in two hours") can only be worked out from the time
+    // it is now, in the care space's own time zone.
+    const clock = `${String(Math.floor(now.minutes / 60)).padStart(2, "0")}:${String(now.minutes % 60).padStart(2, "0")}`;
 
     const prompt = [
       "You turn one sentence into a reminder for a family caring for someone living with dementia.",
       `Today is ${today}. The care space's time zone is ${now.timeZone}. "Tomorrow" means the day after ${now.date}.`,
+      `The current local time is ${clock}.`,
       "",
       "Rules:",
       "- Use only what the sentence says. Never invent a person, place, time or detail.",
       "- title: what to be reminded of, at most 60 characters, plain words, with no time or date inside it.",
+      "  If the sentence never says what to be reminded of, set understood to false and ask what the reminder is for —",
+      "  never make a title up.",
       "- note: extra context taken from the sentence, at most 200 characters. Otherwise an empty string.",
       "- time_of_day: 24-hour HH:MM. If the sentence gives no time of day, return an empty string and set understood to false.",
-      "- date: for a one-off, YYYY-MM-DD worked out from today (for example \"tomorrow\", \"on Friday\", \"next week\").",
-      "  If no date can be worked out for a one-off, return an empty string and set understood to false.",
-      "- recurrence: \"once\", \"daily\" or \"weekly\". \"Every day\" is daily; \"every Monday\" is weekly.",
+      "- \"In two hours\" means the time that many hours from now, moving on to the next day if it passes midnight.",
+      "- date: for a one-off or a custom repeat, YYYY-MM-DD worked out from today",
+      "  (for example \"tomorrow\", \"on Friday\", \"next week\"). For a custom repeat this is the day it starts",
+      "  counting from — \"every second Sunday\" starts on the next Sunday.",
+      "  If no date can be worked out for one of those, return an empty string and set understood to false.",
+      "- recurrence: \"once\", \"daily\", \"weekly\", \"monthly\" or \"custom\".",
+      "  \"Every day\" is daily; \"every Monday\" is weekly; \"on the 15th of each month\" is monthly;",
+      "  \"every second Sunday\" or \"every three days\" is custom.",
       "- weekday: 0 for Sunday through 6 for Saturday when weekly, otherwise -1.",
+      "- month_day: 1 to 31 when monthly, otherwise 0.",
+      "- interval_unit: \"days\", \"weeks\" or \"months\" when custom, otherwise \"days\".",
+      "- interval_count: how many of that unit when custom (\"every second Sunday\" is 2), otherwise 1.",
       "- priority: \"high\" only if the sentence says it is urgent or important, \"low\" if it says it is minor, otherwise \"normal\".",
       "- question: when understood is false, ONE short plain question that would supply the missing detail,",
       "  for example \"What time should I remind you?\". Otherwise an empty string.",
@@ -59,11 +74,27 @@ export const parseReminderRequest = createServerFn({ method: "POST" })
             time_of_day: { type: "string" },
             recurrence: { type: "string" },
             weekday: { type: "integer" },
+            month_day: { type: "integer" },
+            interval_unit: { type: "string" },
+            interval_count: { type: "integer" },
             date: { type: "string" },
             priority: { type: "string" },
             question: { type: "string" },
           },
-          required: ["understood", "title", "note", "time_of_day", "recurrence", "weekday", "date", "priority", "question"],
+          required: [
+            "understood",
+            "title",
+            "note",
+            "time_of_day",
+            "recurrence",
+            "weekday",
+            "month_day",
+            "interval_unit",
+            "interval_count",
+            "date",
+            "priority",
+            "question",
+          ],
         },
       });
     } catch (error) {
@@ -84,13 +115,17 @@ export const parseReminderRequest = createServerFn({ method: "POST" })
     const priority = PRIORITY.includes(result?.priority) ? result.priority : "normal";
     const weekdayRaw = Number(result?.weekday);
     const weekday = Number.isInteger(weekdayRaw) && weekdayRaw >= 0 && weekdayRaw <= 6 ? weekdayRaw : 1;
+    const monthDayRaw = Number(result?.month_day);
+    const monthDay = Number.isInteger(monthDayRaw) && monthDayRaw >= 1 && monthDayRaw <= 31 ? monthDayRaw : 1;
+    const intervalUnit = INTERVAL_UNITS.includes(result?.interval_unit) ? result.interval_unit : "days";
+    const intervalRaw = Number(result?.interval_count);
+    const intervalCount = Number.isInteger(intervalRaw) && intervalRaw >= 1 && intervalRaw <= 365 ? intervalRaw : 1;
+
+    // A one-off and a custom repeat both need a day to stand on.
+    const dated = recurrence === "once" || recurrence === "custom";
 
     // The model's own "understood" is only trusted as far as the shape allows.
-    const complete =
-      result?.understood === true &&
-      !!title &&
-      TIME_RE.test(time) &&
-      (recurrence !== "once" || DATE_RE.test(date));
+    const complete = result?.understood === true && !!title && TIME_RE.test(time) && (!dated || DATE_RE.test(date));
 
     await recordAiJob(base44, access, {
       job_type: "suggestion",
@@ -118,6 +153,17 @@ export const parseReminderRequest = createServerFn({ method: "POST" })
     return {
       understood: true,
       question: "",
-      reminder: { title, note, time_of_day: time, recurrence, weekday, date, priority },
+      reminder: {
+        title,
+        note,
+        time_of_day: time,
+        recurrence,
+        weekday,
+        month_day: monthDay,
+        interval_unit: intervalUnit,
+        interval_count: intervalCount,
+        date,
+        priority,
+      },
     };
   });

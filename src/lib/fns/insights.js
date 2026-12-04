@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth-middleware";
 import { requireActiveMember, zonedNow } from "@/lib/server/access.server";
 import { recordAiJob } from "@/lib/server/ai-job.server";
 import { sha256Hex } from "@/lib/server/tokens.server";
+import { occursOn } from "@/lib/recurrence";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -26,12 +27,8 @@ const once = (key, run) => {
   return promise;
 };
 
-const dueToday = (reminder, now) => {
-  if (reminder.recurrence === "daily") return true;
-  if (reminder.recurrence === "weekly") return Number(reminder.weekday ?? 1) === now.weekday;
-  if (reminder.recurrence === "once") return reminder.date === now.date;
-  return false;
-};
+/** The same occurrence rule as Today and the delivery job — one answer, not three. */
+const dueToday = (reminder, now) => occursOn(reminder, now.date);
 
 const askModel = async (base44, prompt, schema) =>
   base44.asServiceRole.integrations.Core.InvokeLLM({ prompt, response_json_schema: schema });

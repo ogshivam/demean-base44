@@ -1,13 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireUser } from "@/lib/auth-middleware";
 import { requireActiveMember, zonedNow } from "@/lib/server/access.server";
-
-const isDue = (reminder, now) => {
-  if (reminder.recurrence === "daily") return true;
-  if (reminder.recurrence === "weekly") return Number(reminder.weekday ?? 1) === now.weekday;
-  if (reminder.recurrence === "once") return reminder.date === now.date;
-  return false;
-};
+import { occursOn } from "@/lib/recurrence";
 
 const greetingFor = (minutes) => {
   const hour = Math.floor(minutes / 60);
@@ -85,7 +79,11 @@ export const getToday = createServerFn({ method: "POST" })
 
     // Delivery is recorded by the scheduled dispatcher when it sends the push —
     // opening this screen must not mark a reminder as delivered.
-    const due = (reminderPage.items || []).filter((reminder) => isDue(reminder, now));
+    // A reminder appears on the day it actually falls due — including monthly
+    // and custom repeats — and today's "not today" hides only today.
+    const due = (reminderPage.items || []).filter(
+      (reminder) => occursOn(reminder, now.date) && reminder.dismissed_on !== now.date,
+    );
 
     const memories = memoryPage.items || [];
     const ofDay = memories.length ? memories[dayHash(now.date) % memories.length] : null;
@@ -110,6 +108,7 @@ export const getToday = createServerFn({ method: "POST" })
           requires_ack: reminder.requires_ack !== false,
           acknowledged_today: reminder.last_acknowledged_on === now.date,
           delivered_today: reminder.last_delivered_on === now.date,
+          snoozed_until: reminder.snoozed_until || "",
         }))
         .sort((a, b) => a.time_of_day.localeCompare(b.time_of_day)),
       memory: ofDay
@@ -181,7 +180,7 @@ export const getCaregiverDashboard = createServerFn({ method: "POST" })
 
     const profile = profiles[0] || null;
     const reminders = (reminderPage.items || []).filter((reminder) => reminder.active !== false);
-    const dueToday = reminders.filter((reminder) => isDue(reminder, now));
+    const dueToday = reminders.filter((reminder) => occursOn(reminder, now.date));
     const memories = memoryPage.items || [];
     const ofDay = memories.length ? memories[dayHash(now.date) % memories.length] : null;
 

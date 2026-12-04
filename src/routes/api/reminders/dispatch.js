@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { zonedNow } from "@/lib/server/access.server";
 import { notifyUserDevices } from "@/lib/server/push.server";
 import { authorizeDispatch } from "@/lib/server/dispatch-secret.server";
+import { occursOn } from "@/lib/recurrence";
 
 // The workflow fires every five minutes, so a reminder is picked up by the run
 // whose window contains its time.
@@ -12,11 +13,8 @@ const minutesOf = (timeOfDay) => {
   return (hours || 0) * 60 + (minutes || 0);
 };
 
-const isDueToday = (reminder, now) => {
-  if (reminder.recurrence === "weekly") return Number(reminder.weekday ?? 1) === now.weekday;
-  if (reminder.recurrence === "once") return reminder.date === now.date;
-  return reminder.recurrence !== "weekly" && reminder.recurrence !== "once";
-};
+/** The same occurrence rule the Today screen uses, so the two never disagree. */
+const isDueToday = (reminder, now) => occursOn(reminder, now.date);
 
 /**
  * Scheduled reminder delivery. Each care space is resolved in its own time zone,
@@ -51,6 +49,10 @@ export const Route = createFileRoute("/api/reminders/dispatch")({
           );
           const due = (page.items || []).filter((reminder) => {
             if (reminder.last_delivered_on === now.date) return false;
+            // Finished, put off or set aside for today: never ring again.
+            if (reminder.last_acknowledged_on === now.date) return false;
+            if (reminder.dismissed_on === now.date) return false;
+            if (reminder.snoozed_until && new Date(reminder.snoozed_until).getTime() > Date.now()) return false;
             if (!isDueToday(reminder, now)) return false;
             const at = minutesOf(reminder.time_of_day);
             return at >= now.minutes && at < now.minutes + WINDOW_MINUTES;

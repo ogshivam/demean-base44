@@ -3,14 +3,19 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, fail, notifyMembers, requireMember, zonedNow } from "@/lib/server/access.server";
 import { notifyUserDevices } from "@/lib/server/push.server";
+import { isSnoozed, reminderState } from "@/lib/recurrence";
 
 const reminderSchema = z.object({
   id: z.string().max(80).optional(),
   title: z.string().min(1).max(120),
   note: z.string().max(500).optional(),
   time_of_day: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
-  recurrence: z.enum(["once", "daily", "weekly"]),
+  recurrence: z.enum(["once", "daily", "weekly", "monthly", "custom"]),
   weekday: z.number().int().min(0).max(6).optional(),
+  // 0 is how "not a monthly reminder" travels back through an edit.
+  month_day: z.number().int().min(0).max(31).optional(),
+  interval_unit: z.enum(["days", "weeks", "months"]).optional(),
+  interval_count: z.number().int().min(1).max(365).optional(),
   date: z.string().max(10).optional(),
   priority: z.enum(["low", "normal", "high"]),
   requires_ack: z.boolean(),
@@ -24,12 +29,21 @@ const shape = (reminder, now) => ({
   time_of_day: reminder.time_of_day,
   recurrence: reminder.recurrence || "daily",
   weekday: reminder.weekday ?? 1,
+  month_day: reminder.month_day || 0,
+  interval_unit: reminder.interval_unit || "days",
+  interval_count: reminder.interval_count || 1,
   date: reminder.date || "",
   priority: reminder.priority || "normal",
   requires_ack: reminder.requires_ack !== false,
   active: reminder.active !== false,
   created_by_name: reminder.created_by_name || "",
+  snoozed_until: reminder.snoozed_until || "",
+  dismissed_on: reminder.dismissed_on || "",
+  delivered_today: !!now && reminder.last_delivered_on === now.date,
   acknowledged_today: !!now && reminder.last_acknowledged_on === now.date,
+  dismissed_today: !!now && reminder.dismissed_on === now.date,
+  snoozed: isSnoozed(reminder),
+  state: reminderState(reminder, now?.date),
 });
 
 export const listReminders = createServerFn({ method: "POST" })
@@ -59,8 +73,19 @@ export const saveReminder = createServerFn({ method: "POST" })
     const base44 = context.getBase44();
     const db = base44.asServiceRole.entities;
 
-    if (data.recurrence === "once" && !/^\d{4}-\d{2}-\d{2}$/.test(data.date || "")) {
-      throw fail(400, "A one-off reminder needs a date.");
+    // A one-off needs the day it happens; a custom repeat needs a day to count
+    // from, so "every second Sunday" has a Sunday to start on.
+    const dated = data.recurrence === "once" || data.recurrence === "custom";
+    if (dated && !/^\d{4}-\d{2}-\d{2}$/.test(data.date || "")) {
+      throw fail(
+        400,
+        data.recurrence === "once"
+          ? "A one-off reminder needs a date."
+          : "A repeating reminder needs a date to start from.",
+      );
+    }
+    if (data.recurrence === "custom" && !data.interval_count) {
+      throw fail(400, "Say how many days, weeks or months apart it should repeat.");
     }
 
     const payload = {
@@ -68,8 +93,11 @@ export const saveReminder = createServerFn({ method: "POST" })
       note: data.note || "",
       time_of_day: data.time_of_day,
       recurrence: data.recurrence,
-      weekday: data.recurrence === "weekly" ? data.weekday ?? 1 : data.weekday ?? 1,
-      date: data.recurrence === "once" ? data.date || "" : "",
+      weekday: data.weekday ?? 1,
+      month_day: data.recurrence === "monthly" ? data.month_day ?? 1 : 0,
+      interval_unit: data.recurrence === "custom" ? data.interval_unit || "days" : "days",
+      interval_count: data.recurrence === "custom" ? data.interval_count || 1 : 1,
+      date: dated ? data.date || "" : "",
       priority: data.priority,
       requires_ack: data.requires_ack,
       active: data.active,
@@ -154,9 +182,13 @@ export const acknowledgeReminder = createServerFn({ method: "POST" })
     if (!reminder || reminder.care_space_id !== access.space.id) throw fail(404, "That reminder could not be found.");
 
     const now = zonedNow(access.space.timezone || "UTC");
+    // Marking it done settles today's occurrence: a pending "later" or "not
+    // today" no longer applies to something already finished.
     await db.Reminder.update(reminder.id, {
       last_acknowledged_on: now.date,
       last_acknowledged_at: new Date().toISOString(),
+      snoozed_until: "",
+      dismissed_on: "",
     });
 
     await audit(base44, access, {
@@ -175,4 +207,61 @@ export const acknowledgeReminder = createServerFn({ method: "POST" })
     });
 
     return { ok: true, acknowledged_on: now.date };
+  });
+
+/**
+ * "Later." The reminder stays in the care space and comes back once the time
+ * passes — nothing is cancelled, and nothing is marked as done.
+ */
+export const snoozeReminder = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      reminder_id: z.string().min(1).max(80),
+      minutes: z.number().int().min(5).max(1440),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "reminders", "acknowledge");
+    const db = base44.asServiceRole.entities;
+    const reminder = await db.Reminder.get(data.reminder_id).catch(() => null);
+    if (!reminder || reminder.care_space_id !== access.space.id) throw fail(404, "That reminder could not be found.");
+
+    const until = new Date(Date.now() + data.minutes * 60000).toISOString();
+    await db.Reminder.update(reminder.id, { snoozed_until: until, dismissed_on: "" });
+
+    await audit(base44, access, {
+      action: "reminder.snoozed",
+      resource_type: "reminder",
+      resource_id: reminder.id,
+      summary: `${reminder.title} put off for ${data.minutes} minutes`,
+    });
+    return { ok: true, snoozed_until: until };
+  });
+
+/**
+ * "Not today." Only today's occurrence is put aside: a repeating reminder comes
+ * back on its next day, and its history is untouched.
+ */
+export const dismissReminder = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ reminder_id: z.string().min(1).max(80) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "reminders", "acknowledge");
+    const db = base44.asServiceRole.entities;
+    const reminder = await db.Reminder.get(data.reminder_id).catch(() => null);
+    if (!reminder || reminder.care_space_id !== access.space.id) throw fail(404, "That reminder could not be found.");
+
+    const now = zonedNow(access.space.timezone || "UTC");
+    await db.Reminder.update(reminder.id, { dismissed_on: now.date, snoozed_until: "" });
+
+    await audit(base44, access, {
+      action: "reminder.dismissed",
+      resource_type: "reminder",
+      resource_id: reminder.id,
+      summary: `${reminder.title} dismissed for ${now.date}`,
+    });
+    return { ok: true, dismissed_on: now.date };
   });

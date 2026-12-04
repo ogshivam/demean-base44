@@ -24,6 +24,9 @@ const blank = {
   time_of_day: "08:00",
   recurrence: "daily",
   weekday: 1,
+  month_day: 1,
+  interval_unit: "weeks",
+  interval_count: 2,
   date: "",
   priority: "normal",
   requires_ack: true,
@@ -47,6 +50,9 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null }) 
             time_of_day: reminder.time_of_day || "08:00",
             recurrence: reminder.recurrence || "daily",
             weekday: reminder.weekday ?? 1,
+            month_day: reminder.month_day || 1,
+            interval_unit: reminder.interval_unit || "weeks",
+            interval_count: reminder.interval_count || 2,
             date: reminder.date || "",
             priority: reminder.priority || "normal",
             requires_ack: reminder.requires_ack !== false,
@@ -68,6 +74,9 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null }) 
           time_of_day: form.time_of_day,
           recurrence: form.recurrence,
           weekday: Number(form.weekday),
+          month_day: Number(form.month_day),
+          interval_unit: form.interval_unit,
+          interval_count: Number(form.interval_count),
           date: form.date,
           priority: form.priority,
           requires_ack: form.requires_ack,
@@ -87,6 +96,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null }) 
   const submit = () => {
     if (!form.title.trim()) return setError("Please give this reminder a name.");
     if (form.recurrence === "once" && !form.date) return setError("Choose the date for this one-off reminder.");
+    if (form.recurrence === "custom" && !form.date) return setError("Choose the date it should start from.");
     setError("");
     mutation.mutate();
   };
@@ -143,6 +153,8 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null }) 
                 <SelectContent>
                   <SelectItem value="daily">Every day</SelectItem>
                   <SelectItem value="weekly">Once a week</SelectItem>
+                  <SelectItem value="monthly">Once a month</SelectItem>
+                  <SelectItem value="custom">At my own interval</SelectItem>
                   <SelectItem value="once">Just once</SelectItem>
                 </SelectContent>
               </Select>
@@ -167,9 +179,55 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null }) 
             </div>
           ) : null}
 
-          {form.recurrence === "once" ? (
+          {form.recurrence === "monthly" ? (
             <div className="space-y-2">
-              <Label htmlFor="reminder-date">Date</Label>
+              <Label htmlFor="reminder-month-day">Which day of the month</Label>
+              <Input
+                id="reminder-month-day"
+                type="number"
+                min={1}
+                max={31}
+                value={form.month_day}
+                onChange={(event) => set("month_day")(Number(event.target.value))}
+              />
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                In a shorter month the 31st falls on its last day.
+              </p>
+            </div>
+          ) : null}
+
+          {form.recurrence === "custom" ? (
+            <div className="space-y-2">
+              <Label>How often</Label>
+              <div className="grid grid-cols-[6rem_1fr] gap-3">
+                <Input
+                  type="number"
+                  min={1}
+                  max={365}
+                  aria-label="How many"
+                  value={form.interval_count}
+                  onChange={(event) => set("interval_count")(Number(event.target.value))}
+                />
+                <Select value={form.interval_unit} onValueChange={set("interval_unit")}>
+                  <SelectTrigger aria-label="Days, weeks or months apart">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="days">days apart</SelectItem>
+                    <SelectItem value="weeks">weeks apart</SelectItem>
+                    <SelectItem value="months">months apart</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Counted from the starting date — every second Sunday is two weeks from a Sunday.
+              </p>
+            </div>
+          ) : null}
+
+          {form.recurrence === "once" || form.recurrence === "custom" ? (
+            <div className="space-y-2">
+              <Label htmlFor="reminder-date">{form.recurrence === "once" ? "Date" : "Starting from"}</Label>
               <Input id="reminder-date" type="date" value={form.date} onChange={(event) => set("date")(event.target.value)} />
             </div>
           ) : null}

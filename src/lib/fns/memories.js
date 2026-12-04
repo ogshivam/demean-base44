@@ -124,6 +124,9 @@ export const getMemory = createServerFn({ method: "POST" })
     return {
       can_edit: access.can("memories", "edit"),
       can_delete: access.can("memories", "delete"),
+      // The person who made a memory may always have their own recording
+      // written down, without gaining the right to change anyone else's.
+      can_transcribe: access.can("memories", "edit") || memory.created_by_id === context.user.id,
       memory: {
         id: memory.id,
         title: memory.title,
@@ -571,4 +574,74 @@ export const findSimilarMemories = createServerFn({ method: "POST" })
       .slice(0, 3);
 
     return { items };
+  });
+
+/**
+ * A recording may be written down by someone allowed to edit memories, and by
+ * the person who made the memory it belongs to. The audio is never altered, and
+ * the words are stored only after they have been read and kept.
+ */
+async function writableRecording(base44, access, user, assetId) {
+  const db = base44.asServiceRole.entities;
+  const asset = await db.MemoryAsset.get(assetId).catch(() => null);
+  if (!asset || asset.care_space_id !== access.space.id) throw fail(404, "That recording could not be found.");
+  if (asset.kind !== "audio") throw fail(400, "Only a recording can be written down.");
+  const memory = await db.Memory.get(asset.memory_id).catch(() => null);
+  if (!memory || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
+  const mayWrite = access.can("memories", "edit") || memory.created_by_id === user.id;
+  if (!mayWrite) throw fail(403, "You can only write down your own recordings.");
+  return { asset, memory };
+}
+
+/** Returns the words only. Nothing is stored until the person keeps them. */
+export const transcribeOwnRecording = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ asset_id: z.string().min(1).max(80) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "memories", "view");
+    const { asset } = await writableRecording(base44, access, context.user, data.asset_id);
+
+    const transcript = await base44.asServiceRole.integrations.Core.TranscribeAudio({
+      audio_url: asset.file_uri,
+    });
+    await audit(base44, access, {
+      action: "memory.transcribed",
+      resource_type: "memory_asset",
+      resource_id: asset.id,
+      summary: "A recording was written down for review",
+    });
+    return { transcript: String(transcript || "").trim().slice(0, 6000) };
+  });
+
+export const saveOwnTranscript = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      asset_id: z.string().min(1).max(80),
+      transcript: z.string().min(1).max(6000),
+      append_to_body: z.boolean().optional(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "memories", "view");
+    const { asset, memory } = await writableRecording(base44, access, context.user, data.asset_id);
+    const db = base44.asServiceRole.entities;
+
+    await db.MemoryAsset.update(asset.id, { transcript: data.transcript });
+
+    // Only a memory with no story yet takes these words as its story, so nothing
+    // already written is ever overwritten or repeated.
+    if (data.append_to_body && !String(memory.body || "").trim()) {
+      await db.Memory.update(memory.id, { body: data.transcript });
+    }
+
+    await audit(base44, access, {
+      action: "memory.transcript_saved",
+      resource_type: "memory_asset",
+      resource_id: asset.id,
+      summary: "Words were kept for a recording",
+    });
+    return { ok: true };
   });
