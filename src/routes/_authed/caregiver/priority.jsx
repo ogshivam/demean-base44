@@ -8,22 +8,17 @@ import EmptyState from "@/components/common/EmptyState";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import PriorityCard from "@/components/priority/PriorityCard";
 import PriorityDialog from "@/components/priority/PriorityDialog";
+import QuadrantColumn from "@/components/priority/QuadrantColumn";
 import ReminderDialog from "@/components/reminders/ReminderDialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { archivePriority, listPriority, setPriorityStatus } from "@/lib/fns/priority";
+import { archivePriority, listPriority, movePriority, setPriorityStatus } from "@/lib/fns/priority";
+import { QUADRANTS } from "@/lib/priority-quadrants";
 
 export const Route = createFileRoute("/_authed/caregiver/priority")({
   head: () => ({ meta: [{ title: "Priority board — Demean" }] }),
   component: PriorityPage,
 });
-
-const QUADRANTS = [
-  { key: "urgent-important", title: "Urgent & important", urgent: true, important: true },
-  { key: "important", title: "Important, not urgent", urgent: false, important: true },
-  { key: "urgent", title: "Urgent, not important", urgent: true, important: false },
-  { key: "neither", title: "Neither urgent nor important", urgent: false, important: false },
-];
 
 function PriorityPage() {
   const queryClient = useQueryClient();
@@ -31,6 +26,8 @@ function PriorityPage() {
   const [editing, setEditing] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [reminderFor, setReminderFor] = useState(null);
+  const [draggingId, setDraggingId] = useState(null);
+  const [dragOverQuadrant, setDragOverQuadrant] = useState(null);
 
   const { data, isLoading } = useQuery({ queryKey: ["priority"], queryFn: () => listPriority() });
 
@@ -56,6 +53,61 @@ function PriorityPage() {
     onError: (error) => toast.error(error?.message || "That could not be archived."),
   });
 
+  // The card lands where it was dropped straight away; the server confirms, and
+  // a refusal puts the whole board back exactly as it was.
+  const move = useMutation({
+    mutationFn: ({ item, quadrant }) =>
+      movePriority({
+        data: {
+          id: item.id,
+          is_urgent: quadrant.urgent,
+          is_important: quadrant.important,
+          position: Date.now(),
+        },
+      }),
+    onMutate: async ({ item, quadrant }) => {
+      await queryClient.cancelQueries({ queryKey: ["priority"] });
+      const previous = queryClient.getQueryData(["priority"]);
+      queryClient.setQueryData(["priority"], (current) =>
+        current
+          ? {
+              ...current,
+              items: current.items.map((entry) =>
+                entry.id === item.id
+                  ? { ...entry, is_urgent: quadrant.urgent, is_important: quadrant.important, position: Date.now() }
+                  : entry,
+              ),
+            }
+          : current,
+      );
+      return { previous };
+    },
+    onError: (error, _variables, context) => {
+      if (context?.previous) queryClient.setQueryData(["priority"], context.previous);
+      toast.error(
+        error?.message || "That move could not be saved. The card is back where it was — please try again.",
+      );
+    },
+    onSuccess: (_result, { item, quadrant }) => {
+      toast.success(`Moved “${item.title}” to ${quadrant.title}.`);
+    },
+    onSettled: refresh,
+  });
+
+  const moveItem = (item, quadrant) => {
+    if (!data?.can_edit) return;
+    if (item.status === "done") return;
+    if (item.is_urgent === quadrant.urgent && item.is_important === quadrant.important) return;
+    move.mutate({ item, quadrant });
+  };
+
+  const handleDrop = (id, quadrant) => {
+    setDraggingId(null);
+    setDragOverQuadrant(null);
+    const item = data?.items?.find((entry) => entry.id === id);
+    if (item) moveItem(item, quadrant);
+  };
+
   if (isLoading || !data) {
     return (
       <div className="space-y-6">
@@ -68,6 +120,27 @@ function PriorityPage() {
   const openNew = () => {
     setEditing(null);
     setDialogOpen(true);
+  };
+
+  const cardProps = {
+    data,
+    onToggle: (target) => toggle.mutate(target),
+    onEdit: (target) => {
+      setEditing(target);
+      setDialogOpen(true);
+    },
+    onDelete: setPendingDelete,
+    onCreateReminder: setReminderFor,
+  };
+
+  const boardCardProps = {
+    ...cardProps,
+    onMove: moveItem,
+    onDragStart: setDraggingId,
+    onDragEnd: () => {
+      setDraggingId(null);
+      setDragOverQuadrant(null);
+    },
   };
 
   return (
@@ -85,70 +158,55 @@ function PriorityPage() {
         }
       />
 
+      {data.can_edit ? (
+        <p className="text-xs text-muted-foreground">
+          Drag a card into another column, or use <span className="font-medium">Move to</span> on the card. Only its
+          place on the board changes.
+        </p>
+      ) : null}
+
       {data.items.length ? (
         <>
           <div className="grid gap-5 lg:grid-cols-2">
-            {QUADRANTS.map((quadrant) => {
-            const items = data.items.filter(
-              (item) => item.status !== "done" && item.is_urgent === quadrant.urgent && item.is_important === quadrant.important,
-            );
-            return (
-              <section key={quadrant.key} className="rounded-3xl border border-border/70 bg-secondary/25 p-4">
-                <div className="flex items-center justify-between px-1">
-                  <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{quadrant.title}</h2>
-                  <span className="text-[11px] tabular-nums text-muted-foreground">{items.length}</span>
-                </div>
-                <div className="mt-3 space-y-3">
-                  {items.length ? (
-                    items.map((item) => (
-                      <PriorityCard
-                        key={item.id}
-                        item={item}
-                        data={data}
-                        onToggle={(target) => toggle.mutate(target)}
-                        onEdit={(target) => {
-                          setEditing(target);
-                          setDialogOpen(true);
-                        }}
-                        onDelete={setPendingDelete}
-                        onCreateReminder={setReminderFor}
-                      />
-                    ))
-                  ) : (
-                    <p className="px-1 py-6 text-center text-xs text-muted-foreground">Nothing here</p>
-                  )}
-                </div>
-              </section>
-            );
-            })}
+            {QUADRANTS.map((quadrant) => (
+              <QuadrantColumn
+                key={quadrant.key}
+                quadrant={quadrant}
+                data={data}
+                draggingId={draggingId}
+                isOver={dragOverQuadrant === quadrant.key}
+                onDragEnter={setDragOverQuadrant}
+                onDragLeave={() => setDragOverQuadrant(null)}
+                onDrop={handleDrop}
+                cardProps={boardCardProps}
+                items={data.items
+                  .filter(
+                    (item) =>
+                      item.status !== "done" &&
+                      item.is_urgent === quadrant.urgent &&
+                      item.is_important === quadrant.important,
+                  )
+                  .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))}
+              />
+            ))}
           </div>
+
           {data.items.some((item) => item.status === "done") ? (
-          <section className="rounded-3xl border border-border/70 bg-secondary/25 p-4">
-            <div className="flex items-center justify-between px-1">
-              <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Completed</h2>
-              <span className="text-[11px] tabular-nums text-muted-foreground">
-                {data.items.filter((item) => item.status === "done").length}
-              </span>
-            </div>
-            <div className="mt-3 grid gap-3 md:grid-cols-2">
-              {data.items
-                .filter((item) => item.status === "done")
-                .map((item) => (
-                  <PriorityCard
-                    key={item.id}
-                    item={item}
-                    data={data}
-                    onToggle={(target) => toggle.mutate(target)}
-                    onEdit={(target) => {
-                      setEditing(target);
-                      setDialogOpen(true);
-                    }}
-                    onDelete={setPendingDelete}
-                    onCreateReminder={setReminderFor}
-                  />
-                ))}
-            </div>
-          </section>
+            <section className="rounded-3xl border border-border/70 bg-secondary/25 p-4">
+              <div className="flex items-center justify-between px-1">
+                <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Completed</h2>
+                <span className="text-[11px] tabular-nums text-muted-foreground">
+                  {data.items.filter((item) => item.status === "done").length}
+                </span>
+              </div>
+              <div className="mt-3 grid gap-3 md:grid-cols-2">
+                {data.items
+                  .filter((item) => item.status === "done")
+                  .map((item) => (
+                    <PriorityCard key={item.id} item={item} {...cardProps} />
+                  ))}
+              </div>
+            </section>
           ) : null}
         </>
       ) : (

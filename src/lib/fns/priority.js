@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
+import { QUADRANTS } from "@/lib/priority-quadrants";
 import { audit, fail, requireMember } from "@/lib/server/access.server";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -39,6 +40,7 @@ const shape = (row) => ({
   level: row.level || "normal",
   is_urgent: quadrantFor(row).urgent,
   is_important: quadrantFor(row).important,
+  position: typeof row.position === "number" ? row.position : null,
   status: row.status || "open",
   due_date: row.due_date || "",
   owner_member_id: row.owner_member_id || "",
@@ -133,6 +135,7 @@ export const savePriority = createServerFn({ method: "POST" })
     const item = await db.PriorityItem.create({
       ...payloadFor(),
       care_space_id: access.space.id,
+      position: Date.now(),
       created_by_name: access.member.full_name || access.member.email || "",
     });
     await audit(base44, access, {
@@ -193,4 +196,49 @@ export const archivePriority = createServerFn({ method: "POST" })
       summary: `Priority item archived: ${item.title}`,
     });
     return { ok: true };
+  });
+
+/**
+ * Moving a card between columns changes its place on the board and nothing else:
+ * never its date, owner, note, reminder or completion state.
+ */
+export const movePriority = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      id: z.string().min(1).max(80),
+      is_urgent: z.boolean(),
+      is_important: z.boolean(),
+      position: z.number().optional(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "priority", "edit");
+    const db = base44.asServiceRole.entities;
+    const item = await db.PriorityItem.get(data.id).catch(() => null);
+    if (!item || item.care_space_id !== access.space.id) throw fail(404, "That item could not be found.");
+
+    const patch = {
+      is_urgent: data.is_urgent,
+      is_important: data.is_important,
+      position: typeof data.position === "number" ? data.position : Date.now(),
+      updated_by_member_id: access.member.id,
+      updated_at: new Date().toISOString(),
+    };
+    const updated = await db.PriorityItem.update(item.id, patch);
+
+    const target =
+      QUADRANTS.find(
+        (quadrant) => quadrant.urgent === data.is_urgent && quadrant.important === data.is_important,
+      )?.title || "another part of the board";
+
+    await audit(base44, access, {
+      action: "priority.moved",
+      resource_type: "priority",
+      resource_id: item.id,
+      summary: `Moved “${item.title}” to ${target}`,
+    });
+
+    return { item: shape(updated || item) };
   });

@@ -35,6 +35,15 @@
       "type": "boolean",
       "default": false
     },
+    "position": {
+      "type": "number"
+    },
+    "updated_by_member_id": {
+      "type": "string"
+    },
+    "updated_at": {
+      "type": "string"
+    },
     "status": {
       "type": "string",
       "enum": [

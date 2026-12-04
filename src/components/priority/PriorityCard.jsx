@@ -1,30 +1,66 @@
-import { BellPlus, Check, Pencil, Trash2, User } from "lucide-react";
+import { BellPlus, Check, MoveRight, Pencil, Trash2, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { formatDateShort } from "@/lib/datetime";
+import { QUADRANTS, quadrantFor } from "@/lib/priority-quadrants";
 import { cn } from "@/lib/utils";
 
-const LEVEL_STYLE = {
-  urgent: "bg-destructive/10 text-destructive",
-  high: "bg-accent/15 text-accent-foreground",
-  normal: "bg-secondary text-muted-foreground",
-  low: "bg-secondary text-muted-foreground",
+const QUADRANT_STYLE = {
+  "urgent-important": "bg-destructive/10 text-destructive",
+  important: "bg-accent/15 text-accent-foreground",
+  urgent: "bg-warm/25 text-warm-foreground",
+  neither: "bg-secondary text-muted-foreground",
 };
 
-const LEVEL_LABEL = {
-  urgent: "Today, if possible",
-  high: "Needs attention",
-  normal: "Normal",
-  low: "Whenever",
+const QUADRANT_LABEL = {
+  "urgent-important": "Urgent & important",
+  important: "Important",
+  urgent: "Urgent",
+  neither: "Neither",
 };
 
-/** One card on the board. Level is the caregiver's own wording, never a score. */
-export default function PriorityCard({ item, data, onEdit, onDelete, onToggle, onCreateReminder }) {
+/**
+ * One card on the board. A card can be dragged between columns, and the same
+ * move is always available from "Move to" for keyboard and touch. Moving only
+ * changes the card's place on the board — never its date, owner, note or state.
+ */
+export default function PriorityCard({
+  item,
+  data,
+  onEdit,
+  onDelete,
+  onToggle,
+  onCreateReminder,
+  onMove,
+  onDragStart,
+  onDragEnd,
+  dragging = false,
+}) {
   const done = item.status === "done";
+  const quadrant = quadrantFor(item);
+  const canMove = data.can_edit && !!onMove && !done;
+
   return (
     <div
+      draggable={canMove}
+      onDragStart={(event) => {
+        if (!canMove) return;
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", item.id);
+        onDragStart?.(item.id);
+      }}
+      onDragEnd={() => onDragEnd?.()}
       className={cn(
         "rounded-2xl border border-border/70 bg-card px-4 py-4 transition-shadow hover:shadow-soft",
         done && "opacity-70",
+        canMove && "cursor-grab active:cursor-grabbing",
+        dragging && "opacity-50",
       )}
     >
       <div className="flex items-start gap-3">
@@ -46,8 +82,8 @@ export default function PriorityCard({ item, data, onEdit, onDelete, onToggle, o
           {item.detail ? <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{item.detail}</p> : null}
 
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", LEVEL_STYLE[item.level])}>
-              {LEVEL_LABEL[item.level]}
+            <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", QUADRANT_STYLE[quadrant.key])}>
+              {QUADRANT_LABEL[quadrant.key]}
             </span>
             {item.due_date ? (
               <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] text-muted-foreground">
@@ -64,6 +100,32 @@ export default function PriorityCard({ item, data, onEdit, onDelete, onToggle, o
         </div>
 
         <div className="flex shrink-0 items-center gap-0.5">
+          {canMove ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 rounded-full"
+                  aria-label={`Move “${item.title}” to another part of the board`}
+                >
+                  <MoveRight className="h-3.5 w-3.5" strokeWidth={1.8} />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                <DropdownMenuLabel className="text-[11px] font-normal text-muted-foreground">Move to</DropdownMenuLabel>
+                {QUADRANTS.map((target) => (
+                  <DropdownMenuItem
+                    key={target.key}
+                    disabled={target.key === quadrant.key}
+                    onSelect={() => onMove(item, target)}
+                  >
+                    {target.title}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
           {data.can_create_reminder && onCreateReminder && !item.related_reminder_id ? (
             <Button
               variant="ghost"
