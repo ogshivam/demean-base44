@@ -1,0 +1,87 @@
+{
+  "name": "VoiceCheckIn",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "member_id": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "created_by_name": {
+      "type": "string"
+    },
+    "on_date": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "completed",
+        "skipped"
+      ],
+      "enumColors": [
+        "green",
+        "gray"
+      ],
+      "default": "completed"
+    },
+    "answers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "transcript": {
+      "type": "string"
+    },
+    "ai_summary": {
+      "type": "string"
+    },
+    "summary_approved": {
+      "type": "boolean",
+      "default": false
+    },
+    "followup_requested": {
+      "type": "boolean",
+      "default": false
+    },
+    "followup_note": {
+      "type": "string"
+    },
+    "caregiver_note": {
+      "type": "string"
+    },
+    "reviewed_by_name": {
+      "type": "string"
+    },
+    "reviewed_at": {
+      "type": "string"
+    },
+    "converted_memory_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "care_space_id",
+    "on_date",
+    "status"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

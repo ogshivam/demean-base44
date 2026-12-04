@@ -1,0 +1,44 @@
+{
+  "name": "CheckInSchedule",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "time_of_day": {
+      "type": "string"
+    },
+    "days_of_week": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "quiet_start": {
+      "type": "string"
+    },
+    "quiet_end": {
+      "type": "string"
+    },
+    "patient_opt_out": {
+      "type": "boolean",
+      "default": false
+    },
+    "updated_by_name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "care_space_id"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

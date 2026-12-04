@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Heart, Images, MessageCircle } from "lucide-react";
+import { Heart, Images, MessageCircle, Mic } from "lucide-react";
 import CheckInCard from "@/components/patient/CheckInCard";
 import DayTimeline from "@/components/patient/DayTimeline";
 import LiveStatus from "@/components/patient/LiveStatus";
 import NotificationSetup from "@/components/patient/NotificationSetup";
+import NotificationPreferences from "@/components/notifications/NotificationPreferences";
 import ReminderNudge from "@/components/patient/ReminderNudge";
 import { Button } from "@/components/ui/button";
 import { Image } from "@/components/ui/image";
@@ -264,9 +265,17 @@ function PatientTodayPage() {
           <MessageCircle className="h-7 w-7 text-primary" strokeWidth={1.6} />
           Ask about your life
         </Link>
+        <Link
+          to="/patient/voice-checkin"
+          className="flex min-h-[5.5rem] items-center gap-4 rounded-3xl border border-border bg-card px-6 py-5 text-xl font-medium text-foreground transition-colors hover:border-primary/30 sm:col-span-2"
+        >
+          <Mic className="h-7 w-7 text-accent" strokeWidth={1.6} />
+          A short chat
+        </Link>
       </section>
 
       <NotificationSetup />
+      <NotificationPreferences />
       <ReminderNudge reminders={data.reminders} timezone={data.timezone} />
     </div>
   );

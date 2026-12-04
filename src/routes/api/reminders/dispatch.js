@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { zonedNow } from "@/lib/server/access.server";
-import { notifyUserDevices } from "@/lib/server/push.server";
+import { notifyPerson } from "@/lib/server/notify.server";
 import { authorizeDispatch } from "@/lib/server/dispatch-secret.server";
 import { occursOn } from "@/lib/recurrence";
 
@@ -60,14 +60,21 @@ export const Route = createFileRoute("/api/reminders/dispatch")({
           considered += due.length;
 
           for (const reminder of due) {
-            await notifyUserDevices(base44, space.id, space.patient_user_id, {
-              title: reminder.title,
-              body: reminder.note || "It is time.",
-              tag: `reminder-${reminder.id}`,
+            // The preview stays deliberately generic: a reminder's own words can
+            // hold a medicine name or a private note, and a locked screen is not
+            // the place for either.
+            const result = await notifyPerson(base44, {
+              careSpaceId: space.id,
+              timeZone: space.timezone || "UTC",
+              userId: space.patient_user_id,
+              kind: "routine",
+              title: "A gentle reminder",
+              body: "Something for today is ready when you are.",
               url: "/patient/today",
+              relatedId: reminder.id,
             });
             await db.Reminder.update(reminder.id, { last_delivered_on: now.date });
-            sent += 1;
+            if (result?.sent) sent += 1;
           }
         }
 

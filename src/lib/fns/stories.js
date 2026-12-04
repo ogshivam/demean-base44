@@ -9,6 +9,7 @@ import {
   requireMember,
   signFiles,
 } from "@/lib/server/access.server";
+import { notifyPerson } from "@/lib/server/notify.server";
 
 const AssetInput = z.object({
   file_uri: z.string().min(1).max(800),
@@ -107,6 +108,23 @@ export const createStory = createServerFn({ method: "POST" })
       status: "needs_review",
       asset_count: assets.length,
     });
+
+    // Caregivers hear about a new story; the copy carries no story text.
+    const reviewers = await db.Member.filter({ care_space_id: access.space.id, status: "active" }, { limit: 50 });
+    for (const member of reviewers.items || []) {
+      if (member.role !== "owner" && member.role !== "caregiver") continue;
+      if (!member.user_id || member.user_id === access.member.user_id) continue;
+      await notifyPerson(base44, {
+        careSpaceId: access.space.id,
+        timeZone: access.space.timezone || "UTC",
+        userId: member.user_id,
+        kind: "story_review",
+        title: "A family story to read",
+        body: "Someone added a story. It is waiting for a caregiver to read it.",
+        url: "/caregiver/review",
+        relatedId: story.id,
+      });
+    }
 
     if (assets.length) {
       await db.StoryAsset.bulkCreate(

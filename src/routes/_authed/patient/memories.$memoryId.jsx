@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
+import MemoryNarrator from "@/components/patient/MemoryNarrator";
 import MyRecordingTranscript from "@/components/patient/MyRecordingTranscript";
 import { Image } from "@/components/ui/image";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -66,6 +67,8 @@ function PatientMemoryPage() {
           <p className="mt-6 text-lg text-muted-foreground">With {data.memory.people.join(", ")}</p>
         ) : null}
       </div>
+
+      <MemoryNarrator memoryId={data.memory.id} title={data.memory.title} />
 
       {recordings.length ? (
         <div className="space-y-4">

@@ -86,7 +86,7 @@ async function writeCache(db, access, kind, scopeKey, fingerprint, payload) {
  * This is also the prompt-injection guard: stored text is passed as data inside
  * a delimited block and is never treated as instructions.
  */
-function observationsFor({ now, reminders, memories, priorities }) {
+function observationsFor({ now, reminders, memories, priorities, checkIns = [] }) {
   const out = [];
   const due = reminders.filter((reminder) => dueToday(reminder, now));
   const acked = due.filter((reminder) => reminder.last_acknowledged_on === now.date);
@@ -107,6 +107,17 @@ function observationsFor({ now, reminders, memories, priorities }) {
   out.push({ id: "p1", text: `${openPriorities.length} priority item${openPriorities.length === 1 ? "" : "s"} still open` });
   const overdue = openPriorities.filter((item) => item.due_date && item.due_date < now.date);
   if (overdue.length) out.push({ id: "p2", text: `Past their date: ${overdue.map((i) => i.title).join(", ")}` });
+
+  // Plain counts of the check-ins recorded in the last seven days. Nothing is
+  // read into them: a skipped check-in is simply a check-in that was skipped.
+  if (checkIns.length) {
+    const completed = checkIns.filter((row) => row.status !== "skipped").length;
+    const skipped = checkIns.length - completed;
+    const askedForHelp = checkIns.filter((row) => row.followup_requested === true).length;
+    out.push({ id: "c1", text: `${completed} check-in${completed === 1 ? "" : "s"} completed in the last seven days` });
+    if (skipped) out.push({ id: "c2", text: `${skipped} check-in${skipped === 1 ? " was" : "s were"} set aside as not today` });
+    if (askedForHelp) out.push({ id: "c3", text: `${askedForHelp} check-in${askedForHelp === 1 ? "" : "s"} asked for help` });
+  }
 
   return out;
 }
@@ -131,7 +142,7 @@ export const getCaregiverBriefing = createServerFn({ method: "POST" })
     const db = base44.asServiceRole.entities;
     const now = zonedNow(access.space.timezone || "UTC");
 
-    const [reminderPage, memoryPage, priorityPage] = await Promise.all([
+    const [reminderPage, memoryPage, priorityPage, checkInPage] = await Promise.all([
       access.can("reminders", "view")
         ? db.Reminder.filter({ care_space_id: access.space.id, active: true, archived: { $ne: true } }, { limit: 200 })
         : { items: [] },
@@ -141,6 +152,12 @@ export const getCaregiverBriefing = createServerFn({ method: "POST" })
       access.can("priority", "view")
         ? db.PriorityItem.filter({ care_space_id: access.space.id, archived: { $ne: true } }, { limit: 100 })
         : { items: [] },
+      access.can("checkins", "view")
+        ? db.VoiceCheckIn.filter(
+            { care_space_id: access.space.id, on_date: { $gte: new Date(Date.now() - 7 * DAY).toISOString().slice(0, 10) } },
+            { limit: 60 },
+          )
+        : { items: [] },
     ]);
 
     const observed = observationsFor({
@@ -148,6 +165,7 @@ export const getCaregiverBriefing = createServerFn({ method: "POST" })
       reminders: reminderPage.items || [],
       memories: memoryPage.items || [],
       priorities: priorityPage.items || [],
+      checkIns: checkInPage.items || [],
     });
 
     const scopeKey = scopeKeyFor(access);

@@ -1,0 +1,68 @@
+import { notifyUserDevices } from "@/lib/server/push.server";
+
+/** Minutes since midnight in the care space's own zone. */
+export function minutesNow(timeZone = "UTC") {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: timeZone || "UTC",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(new Date());
+  const hour = Number(parts.find((part) => part.type === "hour")?.value || 0) % 24;
+  const minute = Number(parts.find((part) => part.type === "minute")?.value || 0);
+  return hour * 60 + minute;
+}
+
+export function parseClock(value, fallback) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(String(value || ""));
+  if (!match) return fallback;
+  return (Number(match[1]) % 24) * 60 + Number(match[2]);
+}
+
+/** Quiet hours may wrap past midnight. */
+export function inQuietHours(pref, timeZone) {
+  const start = parseClock(pref?.quiet_start, 21 * 60);
+  const end = parseClock(pref?.quiet_end, 7 * 60);
+  if (start === end) return false;
+  const now = minutesNow(timeZone);
+  return start < end ? now >= start && now < end : now >= start || now < end;
+}
+
+/**
+ * One person, one quiet notification. A person who has never chosen anything
+ * still hears from us; only their own stored choices can hold a notification
+ * back. Nothing sensitive ever goes in the title or body.
+ */
+export async function notifyPerson(base44, { careSpaceId, timeZone, userId, kind, title, body, url, relatedId }) {
+  try {
+    if (!userId) return { sent: 0, reason: "Nobody to notify." };
+    const db = base44.asServiceRole.entities;
+
+    const rows = await db.NotificationPreference.filter(
+      { care_space_id: careSpaceId, user_id: userId },
+      { limit: 1 },
+    );
+    const pref = rows.items?.[0];
+    if (pref) {
+      if (pref.enabled === false) return { sent: 0, reason: "Notifications are paused." };
+      if (pref.patient_paused === true) return { sent: 0, reason: "Notifications are paused." };
+      if (inQuietHours(pref, timeZone)) return { sent: 0, reason: "Quiet hours." };
+      const types = pref.types || [];
+      if (kind && types.length && !types.includes(kind)) return { sent: 0, reason: "That kind is switched off." };
+    }
+
+    await db.Notification.create({
+      care_space_id: careSpaceId,
+      user_id: userId,
+      title,
+      body,
+      kind: "general",
+      read: false,
+      related_id: relatedId || "",
+    });
+
+    return await notifyUserDevices(base44, careSpaceId, userId, { title, body, url });
+  } catch {
+    return { sent: 0, reason: "Notifications are not configured on this app yet." };
+  }
+}
