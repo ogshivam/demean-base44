@@ -4,6 +4,8 @@
  * Nothing here touches entities — see the helpers at the bottom.
  */
 
+import { readSecret } from "@/lib/server/secrets.server";
+
 const encoder = new TextEncoder();
 
 export function b64urlEncode(bytes) {
@@ -120,20 +122,25 @@ export async function sendWebPush(config, subscription, payload) {
   return { ok: false, reason: `The notification service answered ${response.status}. ${detail.slice(0, 160)}`.trim() };
 }
 
-/** The app's VAPID pair, created once and kept server-side. */
-export async function ensurePushConfig(base44) {
-  const db = base44.asServiceRole.entities;
-  const existing = await db.PushConfig.list();
-  if (existing[0]) return existing[0];
+/**
+ * The app's VAPID pair, read from platform secrets and never from a record.
+ * The public half is derived from the private JWK's own coordinates, so the two
+ * can never drift apart and no second copy of the key exists anywhere.
+ */
+export function ensurePushConfig() {
+  const raw = readSecret("VAPID_PRIVATE_JWK");
+  if (!raw) throw new Error("Notifications are not configured yet.");
 
-  const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
-  const privateJwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
-  const rawPublic = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
+  let jwk;
+  try {
+    jwk = JSON.parse(raw);
+  } catch {
+    throw new Error("Notifications are not configured correctly.");
+  }
+  if (!jwk?.x || !jwk?.y || !jwk?.d) throw new Error("Notifications are not configured correctly.");
 
-  return await db.PushConfig.create({
-    public_key: b64urlEncode(rawPublic),
-    private_key_jwk: JSON.stringify(privateJwk),
-  });
+  const rawPublic = concat(new Uint8Array([4]), b64urlDecode(jwk.x), b64urlDecode(jwk.y));
+  return { public_key: b64urlEncode(rawPublic), private_key_jwk: raw };
 }
 
 /**
@@ -178,7 +185,7 @@ export async function notifyUserDevices(base44, careSpaceId, userId, payload) {
       enabled: true,
     });
     if (!subscriptions.length) return { sent: 0 };
-    const config = await ensurePushConfig(base44);
+    const config = ensurePushConfig();
     return await sendToSubscriptions(base44, config, subscriptions, payload);
   } catch {
     return { sent: 0 };

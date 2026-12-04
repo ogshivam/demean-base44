@@ -10,7 +10,7 @@ export const getPushSetup = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const base44 = context.getBase44();
     await requireActiveMember(base44, context.user);
-    const config = await ensurePushConfig(base44);
+    const config = ensurePushConfig();
     return { public_key: config.public_key };
   });
 
@@ -57,7 +57,7 @@ export const sendTestPush = createServerFn({ method: "POST" })
     const subscriptions = await db.PushSubscription.filter({ user_id: context.user.id, enabled: true });
     if (!subscriptions.length) throw fail(400, "This phone is not set up for notifications yet.");
 
-    const config = await ensurePushConfig(base44);
+    const config = ensurePushConfig();
     return await sendToSubscriptions(base44, config, subscriptions, {
       title: "Demean",
       body: "This is how a reminder will appear on this phone.",

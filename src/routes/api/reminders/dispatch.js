@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { zonedNow } from "@/lib/server/access.server";
 import { notifyUserDevices } from "@/lib/server/push.server";
+import { authorizeDispatch } from "@/lib/server/dispatch-secret.server";
 
 // The workflow fires every five minutes, so a reminder is picked up by the run
 // whose window contains its time.
@@ -25,7 +26,14 @@ const isDueToday = (reminder, now) => {
 export const Route = createFileRoute("/api/reminders/dispatch")({
   server: {
     handlers: {
-      POST: async ({ context }) => {
+      POST: async ({ request, context }) => {
+        // The scheduler is the only caller: a shared secret in a header is the
+        // whole credential, and every refusal looks the same from outside.
+        const authorization = await authorizeDispatch(request);
+        if (!authorization.ok) {
+          return Response.json({ error: authorization.error }, { status: authorization.status });
+        }
+
         const base44 = context.getBase44();
         const db = base44.asServiceRole.entities;
         const spaces = await db.CareSpace.filter({}, { limit: 200 });
