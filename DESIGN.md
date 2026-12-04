@@ -21,6 +21,13 @@ they carry text — the palette is unchanged, the ink stays readable. Every text
 pairing is measured at ≥ 4.5:1 and every boundary and mark at ≥ 3:1, in standard,
 dark and high-contrast mode.
 
+**Settled:** blue and teal is the identity. A warm cream and sage direction
+(`#FAF7F2` paper, `#345045` sage, `#C79975` warm) was considered and declined —
+do not re-skin toward it, and do not mix its colours into a screen. Measured
+pairings in the current tokens: body 14.4:1, muted helper 5.9:1, white on
+primary 11.4:1, white on care accent 4.9:1, alert 5.2:1, high-contrast patient
+theme 13.9–17.7:1.
+
 **Rules**
 
 - One accent action per screen. If two things compete, the second is `outline`.

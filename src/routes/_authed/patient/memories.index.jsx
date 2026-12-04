@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Images, Search } from "lucide-react";
+import { Images, Plus, Search } from "lucide-react";
 import MemoryTile from "@/components/memories/MemoryTile";
 import LiveStatus from "@/components/patient/LiveStatus";
 import { Input } from "@/components/ui/input";
@@ -36,6 +36,16 @@ function PatientMemoriesPage() {
   return (
     <div className="space-y-6 pt-2">
       <h1 className="font-display text-4xl leading-tight text-foreground">My memories</h1>
+
+      {data?.can_create ? (
+        <Link
+          to="/patient/memories/new"
+          className="flex min-h-[4.5rem] w-full items-center justify-center gap-3 rounded-2xl bg-primary px-6 text-xl font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+        >
+          <Plus className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
+          Add a memory
+        </Link>
+      ) : null}
 
       <div className="relative">
         <label htmlFor="patient-memory-search" className="sr-only">

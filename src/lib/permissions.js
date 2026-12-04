@@ -48,9 +48,16 @@ export const RESOURCES = {
 
 export const RESOURCE_KEYS = Object.keys(RESOURCES);
 
-/** What the patient may do, regardless of any grant. Deliberately tiny. */
+/**
+ * What the patient may do, regardless of any grant. Deliberately tiny.
+ *
+ * A patient may add a memory of their own — that is the point of the product —
+ * but they can never edit or remove one, and nothing here opens administration,
+ * invitations, permissions or the audit trail. Their writing lands in the same
+ * care space as everything else, so only people already trusted with it see it.
+ */
 const PATIENT_ACTIONS = {
-  memories: ["view"],
+  memories: ["view", "create"],
   reminders: ["view", "acknowledge"],
   routines: ["view"],
 };
