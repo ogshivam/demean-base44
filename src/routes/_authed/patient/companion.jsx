@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import VoiceQuestionInput from "@/components/patient/VoiceQuestionInput";
 import { askCompanion, getCompanion } from "@/lib/fns/companion";
 
 export const Route = createFileRoute("/_authed/patient/companion")({
@@ -121,25 +122,34 @@ function CompanionPage() {
             }}
             className="space-y-3 border-t border-border/70 pt-6"
           >
-            <label htmlFor="companion-question" className="block text-lg font-medium text-foreground">
-              Or ask in your own words
-            </label>
-            <Input
-              id="companion-question"
-              value={question}
-              onChange={(event) => setQuestion(event.target.value)}
-              placeholder="What was my garden like?"
+            <VoiceQuestionInput
+              onChange={setQuestion}
               maxLength={300}
-              className="h-14 rounded-2xl text-lg"
+              disabled={ask.isPending}
+              processing={ask.isPending}
             />
-            <Button
-              type="submit"
-              className="min-h-[3.5rem] w-full rounded-2xl text-lg"
-              disabled={question.trim().length < 2}
-            >
-              <Sparkles className="mr-2 h-5 w-5" strokeWidth={1.8} />
-              Ask
-            </Button>
+
+            <div className="space-y-3">
+              <label htmlFor="companion-question" className="block text-lg font-medium text-foreground">
+                Or ask in your own words
+              </label>
+              <Input
+                id="companion-question"
+                value={question}
+                onChange={(event) => setQuestion(event.target.value)}
+                placeholder="What was my garden like?"
+                maxLength={300}
+                className="h-14 rounded-2xl text-lg"
+              />
+              <Button
+                type="submit"
+                className="min-h-[3.5rem] w-full rounded-2xl text-lg"
+                disabled={question.trim().length < 2}
+              >
+                <Sparkles className="mr-2 h-5 w-5" strokeWidth={1.8} />
+                Ask
+              </Button>
+            </div>
           </form>
         </>
       ) : null}
