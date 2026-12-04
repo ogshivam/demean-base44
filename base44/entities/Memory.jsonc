@@ -41,6 +41,9 @@
     "created_by_name": {
       "type": "string"
     },
+    "created_by_id": {
+      "type": "string"
+    },
     "archived": {
       "type": "boolean",
       "default": false

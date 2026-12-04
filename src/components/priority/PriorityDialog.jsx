@@ -21,17 +21,12 @@ const blank = {
   title: "",
   detail: "",
   level: "normal",
+  is_urgent: false,
+  is_important: false,
   status: "open",
   due_date: "",
   owner_member_id: "",
 };
-
-const LEVELS = [
-  { value: "low", label: "Whenever there is time" },
-  { value: "normal", label: "Normal" },
-  { value: "high", label: "Needs attention" },
-  { value: "urgent", label: "Today, if possible" },
-];
 
 /** One item on the caregiver's own board — a working list, never a clinical note. */
 export default function PriorityDialog({ open, onOpenChange, item = null, owners = [] }) {
@@ -48,6 +43,8 @@ export default function PriorityDialog({ open, onOpenChange, item = null, owners
             title: item.title || "",
             detail: item.detail || "",
             level: item.level || "normal",
+            is_urgent: item.is_urgent === true,
+            is_important: item.is_important === true,
             status: item.status || "open",
             due_date: item.due_date || "",
             owner_member_id: item.owner_member_id || "",
@@ -66,6 +63,8 @@ export default function PriorityDialog({ open, onOpenChange, item = null, owners
           title: form.title.trim(),
           detail: form.detail.trim(),
           level: form.level,
+          is_urgent: form.is_urgent,
+          is_important: form.is_important,
           status: form.status,
           due_date: form.due_date,
           owner_member_id: form.owner_member_id,
@@ -116,22 +115,32 @@ export default function PriorityDialog({ open, onOpenChange, item = null, owners
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label>How soon</Label>
-              <Select value={form.level} onValueChange={set("level")}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {LEVELS.map((level) => (
-                    <SelectItem key={level.value} value={level.value}>
-                      {level.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium leading-none">Place it on the board</legend>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={form.is_urgent ? "default" : "outline"}
+                  className="rounded-full"
+                  aria-pressed={form.is_urgent}
+                  onClick={() => set("is_urgent")(!form.is_urgent)}
+                >
+                  Urgent
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={form.is_important ? "default" : "outline"}
+                  className="rounded-full"
+                  aria-pressed={form.is_important}
+                  onClick={() => set("is_important")(!form.is_important)}
+                >
+                  Important
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">Choose either, both, or neither. You can change this later.</p>
+            </fieldset>
             <div className="space-y-1.5">
               <Label htmlFor="priority-due">Date (optional)</Label>
               <Input

@@ -5,11 +5,26 @@ import { audit, fail, requireMember } from "@/lib/server/access.server";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+// Priority records pre-date the two-axis board. A level cannot perfectly express
+// urgency and importance, so legacy values retain their least surprising meaning
+// until a caregiver explicitly classifies the item.
+function quadrantFor(row) {
+  if (typeof row.is_urgent === "boolean" || typeof row.is_important === "boolean") {
+    return { urgent: row.is_urgent === true, important: row.is_important === true };
+  }
+  return {
+    urgent: row.level === "urgent",
+    important: row.level === "urgent" || row.level === "high",
+  };
+}
+
 const prioritySchema = z.object({
   id: z.string().max(80).optional(),
   title: z.string().min(1).max(140),
   detail: z.string().max(600).optional(),
   level: z.enum(["low", "normal", "high", "urgent"]),
+  is_urgent: z.boolean().optional(),
+  is_important: z.boolean().optional(),
   status: z.enum(["open", "in_progress", "done"]),
   due_date: z.string().max(10).optional(),
   owner_member_id: z.string().max(80).optional(),
@@ -22,6 +37,8 @@ const shape = (row) => ({
   title: row.title,
   detail: row.detail || "",
   level: row.level || "normal",
+  is_urgent: quadrantFor(row).urgent,
+  is_important: quadrantFor(row).important,
   status: row.status || "open",
   due_date: row.due_date || "",
   owner_member_id: row.owner_member_id || "",
@@ -56,6 +73,7 @@ export const listPriority = createServerFn({ method: "GET" })
       can_create: access.can("priority", "create"),
       can_edit: access.can("priority", "edit"),
       can_delete: access.can("priority", "delete"),
+      can_create_reminder: access.can("reminders", "create"),
       owners: (members.items || [])
         .filter((member) => member.role !== "patient")
         .map((member) => ({ id: member.id, name: member.full_name || member.email || "Caregiver" })),
@@ -80,23 +98,28 @@ export const savePriority = createServerFn({ method: "POST" })
       ownerName = owner.full_name || owner.email || "";
     }
 
-    const payload = {
+    const payloadFor = (existing = null) => {
+      const current = existing ? quadrantFor(existing) : { urgent: false, important: false };
+      return {
       title: data.title,
       detail: data.detail || "",
       level: data.level,
+      is_urgent: typeof data.is_urgent === "boolean" ? data.is_urgent : current.urgent,
+      is_important: typeof data.is_important === "boolean" ? data.is_important : current.important,
       status: data.status,
       due_date: data.due_date || "",
       owner_member_id: data.owner_member_id || "",
       owner_name: ownerName,
       related_reminder_id: data.related_reminder_id || "",
       related_memory_id: data.related_memory_id || "",
+      };
     };
 
     if (data.id) {
       const access = await requireMember(base44, context.user, "priority", "edit");
       const existing = await db.PriorityItem.get(data.id).catch(() => null);
       if (!existing || existing.care_space_id !== access.space.id) throw fail(404, "That item could not be found.");
-      await db.PriorityItem.update(existing.id, payload);
+      await db.PriorityItem.update(existing.id, payloadFor(existing));
       await audit(base44, access, {
         action: "priority.updated",
         resource_type: "priority",
@@ -108,7 +131,7 @@ export const savePriority = createServerFn({ method: "POST" })
 
     const access = await requireMember(base44, context.user, "priority", "create");
     const item = await db.PriorityItem.create({
-      ...payload,
+      ...payloadFor(),
       care_space_id: access.space.id,
       created_by_name: access.member.full_name || access.member.email || "",
     });
