@@ -27,7 +27,7 @@ function CaregiverLayout() {
   if (!data?.membership || data.membership.role === "patient") return <LoadingScreen label="Finding your place" />;
 
   return (
-    <AppShell membership={data.membership} user={data.user}>
+    <AppShell membership={data.membership} user={data.user} spaces={data.spaces || []}>
       <Outlet />
     </AppShell>
   );

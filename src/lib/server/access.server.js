@@ -14,16 +14,18 @@ export async function loadAccess(base44, user) {
   if (!user?.id) return null;
   const db = base44.asServiceRole.entities;
 
-  const page = await db.Member.filter({ user_id: user.id, status: "active" }, { sort: "-created_date", limit: 5 });
-  let member = page.items?.[0] || null;
+  const readMemberships = async () =>
+    (await db.Member.filter({ user_id: user.id, status: "active" }, { sort: "-created_date", limit: 20 })).items || [];
+
+  let memberships = await readMemberships();
 
   // A patient seat is pre-bound to an email by the owner; it activates the
   // first time that verified account signs in.
-  if (!member && user.email) {
+  if (!memberships.length && user.email) {
     const seats = await db.Member.filter({ email: String(user.email).toLowerCase(), status: "pending" });
     const seat = seats[0];
     if (seat) {
-      member = await db.Member.update(seat.id, {
+      const activated = await db.Member.update(seat.id, {
         user_id: user.id,
         status: "active",
         joined_at: new Date().toISOString(),
@@ -36,13 +38,21 @@ export async function loadAccess(base44, user) {
         actor_role: "patient",
         action: "member.joined",
         resource_type: "member",
-        resource_id: member.id,
+        resource_id: activated.id,
         summary: "Patient signed in and activated their seat",
       });
+      memberships = [activated];
     }
   }
 
-  if (!member) return null;
+  if (!memberships.length) return null;
+
+  // The selected care space is read from the account, never from the request,
+  // and it is only honoured while it is still an active membership. A stale or
+  // revoked selection quietly falls back to a real membership.
+  const preferred = String(user.active_care_space_id || user.data?.active_care_space_id || "");
+  const member = memberships.find((item) => item.care_space_id === preferred) || memberships[0];
+
   const space = await db.CareSpace.get(member.care_space_id).catch(() => null);
   if (!space) return null;
 
@@ -60,8 +70,21 @@ export async function loadAccess(base44, user) {
     space,
     role: member.role,
     grants,
+    memberships,
     can: (resource, action) => canDo(membership, resource, action),
   };
+}
+
+/** Every care space this person may enter, resolved from their own memberships. */
+export async function listMemberships(base44, user) {
+  const access = await loadAccess(base44, user);
+  if (!access) return [];
+  return access.memberships.map((member) => ({
+    id: member.care_space_id,
+    member_id: member.id,
+    role: member.role,
+    active: member.care_space_id === access.space.id,
+  }));
 }
 
 export async function requireActiveMember(base44, user) {

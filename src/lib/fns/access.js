@@ -39,6 +39,28 @@ export const getBootstrap = createServerFn({ method: "POST" })
     const db = base44.asServiceRole.entities;
     const profile = (await db.PatientProfile.filter({ care_space_id: access.space.id }))[0] || null;
 
+    // A person may belong to more than one care space. The switcher only shows
+    // spaces they are still an active member of.
+    let spaces = [];
+    if (access.memberships.length > 1) {
+      const ids = access.memberships.map((member) => member.care_space_id);
+      const [spaceRows, profilePage] = await Promise.all([
+        Promise.all(ids.map((id) => db.CareSpace.get(id).catch(() => null))),
+        db.PatientProfile.filter({ care_space_id: { $in: ids } }, { limit: 20 }),
+      ]);
+      const byId = new Map(spaceRows.filter(Boolean).map((space) => [space.id, space]));
+      const profiles = new Map((profilePage.items || []).map((item) => [item.care_space_id, item]));
+      spaces = access.memberships
+        .filter((member) => byId.has(member.care_space_id))
+        .map((member) => ({
+          id: member.care_space_id,
+          name: byId.get(member.care_space_id).name || "Care space",
+          role: member.role,
+          patient_name: profiles.get(member.care_space_id)?.preferred_name || "",
+          active: member.care_space_id === access.space.id,
+        }));
+    }
+
     const permissions = {};
     Object.keys(RESOURCES).forEach((resource) => {
       permissions[resource] = Object.keys(RESOURCES[resource].actions).filter((action) =>
@@ -48,6 +70,7 @@ export const getBootstrap = createServerFn({ method: "POST" })
 
     return {
       user: safeUser(user),
+      spaces,
       membership: {
         id: access.member.id,
         role: access.role,
@@ -805,4 +828,78 @@ export const markNotificationRead = createServerFn({ method: "POST" })
     if (!notification || notification.user_id !== context.user.id) throw fail(404, "Notification not found.");
     await base44.asServiceRole.entities.Notification.update(notification.id, { read: true });
     return { ok: true };
+  });
+
+/**
+ * Switching is a server decision, not a client one: the requested care space is
+ * only accepted while the caller is still an active member of it. Every later
+ * request resolves through the same membership check, so a revoked membership
+ * stops working on the very next call.
+ */
+export const switchCareSpace = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ care_space_id: z.string().min(1).max(80) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const db = base44.asServiceRole.entities;
+    const page = await db.Member.filter(
+      { user_id: context.user.id, care_space_id: data.care_space_id, status: "active" },
+      { limit: 1 },
+    );
+    const member = page.items?.[0];
+    if (!member) throw fail(403, "You are not a member of that care space.");
+
+    await base44.auth.updateMe({ active_care_space_id: member.care_space_id });
+    await db.AuditLog.create({
+      care_space_id: member.care_space_id,
+      actor_user_id: context.user.id,
+      actor_email: context.user.email || "",
+      actor_role: member.role,
+      action: "care_space.opened",
+      resource_type: "care_space",
+      resource_id: member.care_space_id,
+      summary: "Opened this care space",
+    });
+    return { ok: true, care_space_id: member.care_space_id };
+  });
+
+/** Who can do what now, and who could do what before. Grants are never deleted. */
+export const listGrantHistory = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    const base44 = context.getBase44();
+    const access = await requireOwner(base44, context.user);
+    const db = base44.asServiceRole.entities;
+
+    const [grantsPage, membersPage] = await Promise.all([
+      db.PermissionGrant.filter({ care_space_id: access.space.id }, { sort: "-created_date", limit: 400 }),
+      db.Member.filter({ care_space_id: access.space.id }, { limit: 50 }),
+    ]);
+
+    const people = new Map(
+      (membersPage.items || []).map((member) => [
+        member.id,
+        { name: member.full_name || member.email || "", status: member.status || "active", role: member.role },
+      ]),
+    );
+
+    const rows = (grantsPage.items || []).map((grant) => {
+      const person = people.get(grant.member_id);
+      return {
+        id: grant.id,
+        member_name: person?.name || "Former member",
+        member_status: person?.status || "removed",
+        member_role: person?.role || "",
+        resource_type: grant.resource_type,
+        allowed_actions: grant.allowed_actions || [],
+        archived: grant.archived === true,
+        archived_at: grant.archived_at || "",
+        created_date: grant.created_date || "",
+      };
+    });
+
+    return {
+      current: rows.filter((row) => !row.archived),
+      history: rows.filter((row) => row.archived),
+    };
   });

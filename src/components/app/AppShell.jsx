@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Archive, BellRing, Eye, History, Images, LayoutDashboard, ListChecks, LogOut, Mail, Menu, Settings, Sunrise, Users } from "lucide-react";
 import Brand from "@/components/Brand";
+import SpaceSwitcher from "@/components/app/SpaceSwitcher";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useSignOut } from "@/lib/useSignOut";
@@ -57,22 +58,11 @@ function NavList({ membership, onNavigate }) {
   );
 }
 
-function SpaceCard({ membership }) {
-  const patientName = membership.patient?.preferred_name;
-  return (
-    <div className="mx-3 rounded-2xl bg-card px-4 py-3 ring-1 ring-inset ring-border/70">
-      <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Care space</p>
-      <p className="mt-1.5 truncate font-display text-lg leading-tight text-foreground">{membership.space.name}</p>
-      {patientName ? <p className="mt-0.5 truncate text-xs text-muted-foreground">for {patientName}</p> : null}
-    </div>
-  );
-}
-
 /**
  * The caregiver's working environment: a steady sidebar, dense but calm
  * typography, and no decoration competing with the work.
  */
-export default function AppShell({ membership, user, children }) {
+export default function AppShell({ membership, user, spaces = [], children }) {
   const signOut = useSignOut();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -82,7 +72,7 @@ export default function AppShell({ membership, user, children }) {
         <div className="px-6 py-6">
           <Brand size="sm" to="/caregiver/dashboard" />
         </div>
-        <SpaceCard membership={membership} />
+        <SpaceSwitcher membership={membership} spaces={spaces} />
         <div className="mt-6 flex-1 overflow-y-auto px-3">
           <NavList membership={membership} />
         </div>
@@ -123,7 +113,7 @@ export default function AppShell({ membership, user, children }) {
               <div className="px-6 py-6">
                 <Brand size="sm" to="/caregiver/dashboard" />
               </div>
-              <SpaceCard membership={membership} />
+              <SpaceSwitcher membership={membership} spaces={spaces} />
               <div className="mt-6 px-3">
                 <NavList membership={membership} onNavigate={() => setMenuOpen(false)} />
               </div>

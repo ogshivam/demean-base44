@@ -1,25 +1,62 @@
-import { useQuery } from "@tanstack/react-query";
-import { Sparkles } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { RefreshCw, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCaregiverBriefing } from "@/lib/fns/insights";
 
 /**
  * What is actually recorded today, plus a short written summary.
  * The observations are computed on the server; the prose may only rest on them.
+ * The summary is cached until the underlying facts change, so simply opening
+ * the dashboard does not call the model.
  */
 export default function BriefingCard() {
-  const { data, isLoading } = useQuery({ queryKey: ["briefing"], queryFn: () => getCaregiverBriefing() });
+  const queryClient = useQueryClient();
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["briefing"],
+    queryFn: () => getCaregiverBriefing({ data: {} }),
+    staleTime: Infinity,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+  });
+
+  const refresh = useMutation({
+    mutationFn: () => getCaregiverBriefing({ data: { force: true } }),
+    onSuccess: (result) => {
+      queryClient.setQueryData(["briefing"], result);
+      if (result?.limited) toast.message("The daily summary limit has been reached for now.");
+    },
+    onError: (error) => toast.error(error?.message || "That could not be refreshed."),
+  });
 
   if (isLoading || !data) return <Skeleton className="h-40 rounded-3xl" />;
 
   return (
     <section className="rounded-3xl border border-border/70 bg-card p-6">
-      <div className="flex items-center gap-2">
-        <Sparkles className="h-4 w-4 text-accent" strokeWidth={1.8} />
-        <h2 className="font-display text-xl text-foreground">Today at a glance</h2>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-4 w-4 text-accent" strokeWidth={1.8} />
+          <h2 className="font-display text-xl text-foreground">Today at a glance</h2>
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="rounded-full text-muted-foreground"
+          onClick={() => refresh.mutate()}
+          disabled={refresh.isPending || data.limited}
+          aria-label="Write a fresh summary"
+        >
+          <RefreshCw className={refresh.isPending ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"} strokeWidth={1.9} />
+        </Button>
       </div>
 
-      {data.summary ? (
+      {data.limited ? (
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+          The written summary has reached today’s limit. Everything below is still the recorded position.
+        </p>
+      ) : data.summary ? (
         <p className="mt-3 text-sm leading-relaxed text-foreground">{data.summary}</p>
       ) : (
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
@@ -53,7 +90,8 @@ export default function BriefingCard() {
       ) : null}
 
       <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
-        Written from what is recorded here. A reminder not marked done is not evidence of anything.
+        Written from what is recorded here, and reused while those records stay the same. A reminder not marked done is
+        not evidence of anything.
       </p>
     </section>
   );

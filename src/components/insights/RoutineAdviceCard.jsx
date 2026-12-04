@@ -1,23 +1,55 @@
-import { useQuery } from "@tanstack/react-query";
-import { Lightbulb } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Lightbulb, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getRoutineAdvice } from "@/lib/fns/insights";
 
 /**
  * Suggestions about the shape of the day. Every suggestion cites the recorded
- * observation behind it, and nothing here changes a routine.
+ * observation behind it, nothing here changes a routine, and the answer is
+ * reused until the underlying reminders or routines change.
  */
 export default function RoutineAdviceCard() {
-  const { data, isLoading } = useQuery({ queryKey: ["routine-advice"], queryFn: () => getRoutineAdvice() });
+  const queryClient = useQueryClient();
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["routine-advice"],
+    queryFn: () => getRoutineAdvice({ data: {} }),
+    staleTime: Infinity,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+  });
+
+  const refresh = useMutation({
+    mutationFn: () => getRoutineAdvice({ data: { force: true } }),
+    onSuccess: (result) => {
+      queryClient.setQueryData(["routine-advice"], result);
+      if (result?.limited) toast.message("The daily summary limit has been reached for now.");
+    },
+    onError: (error) => toast.error(error?.message || "That could not be refreshed."),
+  });
 
   if (isLoading || !data) return <Skeleton className="h-28 rounded-3xl" />;
   if (!data.suggestions.length) return null;
 
   return (
     <section className="rounded-3xl border border-accent/30 bg-accent/[0.06] p-5">
-      <div className="flex items-center gap-2">
-        <Lightbulb className="h-4 w-4 text-accent" strokeWidth={1.8} />
-        <h2 className="font-display text-lg text-foreground">Worth reviewing</h2>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Lightbulb className="h-4 w-4 text-accent" strokeWidth={1.8} />
+          <h2 className="font-display text-lg text-foreground">Worth reviewing</h2>
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="rounded-full text-muted-foreground"
+          onClick={() => refresh.mutate()}
+          disabled={refresh.isPending || data.limited}
+          aria-label="Refresh suggestions"
+        >
+          <RefreshCw className={refresh.isPending ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"} strokeWidth={1.9} />
+        </Button>
       </div>
       <ul className="mt-3 space-y-3">
         {data.suggestions.map((item, index) => (

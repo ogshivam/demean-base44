@@ -1,0 +1,48 @@
+{
+  "name": "AIInsight",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "briefing",
+        "routine_advice"
+      ],
+      "enumColors": [
+        "green",
+        "blue"
+      ]
+    },
+    "scope_key": {
+      "type": "string"
+    },
+    "fingerprint": {
+      "type": "string"
+    },
+    "payload": {
+      "type": "string"
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "expires_at": {
+      "type": "string"
+    },
+    "model_calls": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "care_space_id",
+    "kind"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

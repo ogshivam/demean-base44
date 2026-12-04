@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Mail, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import MemberCard from "@/components/access/MemberCard";
+import PermissionHistory from "@/components/access/PermissionHistory";
 import PageHeader from "@/components/app/PageHeader";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import EmptyState from "@/components/common/EmptyState";
@@ -84,6 +85,8 @@ function PermissionsPage() {
             <MemberCard key={member.id} member={member} isOwner={data.isOwner} onRevoke={setPendingRevoke} />
           ))}
       </section>
+
+      {data.isOwner ? <PermissionHistory /> : null}
 
       {data.isOwner ? (
         <p className="rounded-2xl bg-secondary/60 px-5 py-4 text-xs leading-relaxed text-muted-foreground">

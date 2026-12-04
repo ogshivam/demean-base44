@@ -1,9 +1,30 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { requireActiveMember, zonedNow } from "@/lib/server/access.server";
 import { recordAiJob } from "@/lib/server/ai-job.server";
+import { sha256Hex } from "@/lib/server/tokens.server";
 
 const DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * Usage is counted from the AI job log itself, so there is no second counter to
+ * drift. The window is a rolling 24 hours, which avoids daylight-saving edges.
+ */
+const AI_DAILY_LIMIT = 40;
+const CACHE_TTL_MS = { briefing: 6 * 60 * 60 * 1000, routine_advice: 24 * 60 * 60 * 1000 };
+
+// Best-effort de-duplication: two identical requests that arrive together share
+// one model call. Module state is per worker and may reset at any time, so this
+// is an optimisation, never a guarantee.
+const inflight = new Map();
+
+const once = (key, run) => {
+  if (inflight.has(key)) return inflight.get(key);
+  const promise = run().finally(() => inflight.delete(key));
+  inflight.set(key, promise);
+  return promise;
+};
 
 const dueToday = (reminder, now) => {
   if (reminder.recurrence === "daily") return true;
@@ -14,6 +35,53 @@ const dueToday = (reminder, now) => {
 
 const askModel = async (base44, prompt, schema) =>
   base44.asServiceRole.integrations.Core.InvokeLLM({ prompt, response_json_schema: schema });
+
+/** The permission footprint of the viewer: a cache entry is never shared across a different one. */
+const scopeKeyFor = (access) =>
+  ["memories", "reminders", "priority", "routines"].map((resource) => (access.can(resource, "view") ? "1" : "0")).join("");
+
+const usageLast24h = async (base44, access) => {
+  const since = new Date(Date.now() - DAY).toISOString();
+  const used = await base44.asServiceRole.entities.AIJob.count({
+    care_space_id: access.space.id,
+    created_date: { $gte: since },
+  });
+  return { used, limit: AI_DAILY_LIMIT };
+};
+
+const fingerprintFor = (kind, scopeKey, date, observations) =>
+  sha256Hex(`${kind}|${scopeKey}|${date}|${JSON.stringify(observations)}`);
+
+async function readCache(db, access, kind, scopeKey, fingerprint) {
+  const page = await db.AIInsight.filter(
+    { care_space_id: access.space.id, kind, fingerprint },
+    { limit: 1 },
+  );
+  const row = page.items?.[0];
+  if (!row) return null;
+  if (row.scope_key !== scopeKey) return null;
+  if (!row.expires_at || row.expires_at <= new Date().toISOString()) return null;
+  try {
+    return { ...JSON.parse(row.payload), generated_at: row.generated_at || "" };
+  } catch {
+    return null;
+  }
+}
+
+async function writeCache(db, access, kind, scopeKey, fingerprint, payload) {
+  const existing = await db.AIInsight.filter({ care_space_id: access.space.id, kind }, { limit: 5 });
+  const body = {
+    scope_key: scopeKey,
+    fingerprint,
+    payload: JSON.stringify(payload),
+    generated_at: new Date().toISOString(),
+    expires_at: new Date(Date.now() + CACHE_TTL_MS[kind]).toISOString(),
+    model_calls: 1,
+  };
+  const row = existing.items?.[0];
+  if (row) await db.AIInsight.update(row.id, body);
+  else await db.AIInsight.create({ ...body, care_space_id: access.space.id, kind });
+}
 
 /**
  * Every observation is computed here, from stored records, and carries its own
@@ -59,7 +127,8 @@ const SHAPE_RULES = [
 
 export const getCaregiverBriefing = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .handler(async ({ context }) => {
+  .validator(z.object({ force: z.boolean().optional() }).optional())
+  .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
     const db = base44.asServiceRole.entities;
@@ -84,65 +153,90 @@ export const getCaregiverBriefing = createServerFn({ method: "POST" })
       priorities: priorityPage.items || [],
     });
 
-    const empty = { date: now.date, ai_available: false, observed, summary: "", followups: [] };
-    if (!observed.length) return empty;
+    const scopeKey = scopeKeyFor(access);
+    const fingerprint = await fingerprintFor("briefing", scopeKey, now.date, observed);
+    const base = { date: now.date, observed, summary: "", followups: [], ai_available: false };
 
-    try {
-      const result = await askModel(
-        base44,
-        [
-          SHAPE_RULES,
-          "",
-          "Write two things:",
-          "1. summary: at most two sentences describing what today looks like, using only the observations.",
-          "2. followups: at most three short, practical things a caregiver might choose to look at.",
-          "   Each followup must cite the observation ids it is based on.",
-          "",
-          "<observations>",
-          observed.map((item) => `${item.id}: ${item.text}`).join("\n"),
-          "</observations>",
-        ].join("\n"),
-        {
-          type: "object",
-          properties: {
-            summary: { type: "string" },
-            followups: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: { text: { type: "string" }, observation_ids: { type: "array", items: { type: "string" } } },
+    // A valid cached answer for exactly these facts and this permission footprint
+    // is reused without touching the model.
+    if (!data?.force) {
+      const cached = await readCache(db, access, "briefing", scopeKey, fingerprint);
+      if (cached) {
+        return { ...base, ...cached, ai_available: true, cached: true, limited: false, usage: await usageLast24h(base44, access) };
+      }
+    }
+
+    const usage = await usageLast24h(base44, access);
+    if (usage.used >= usage.limit) return { ...base, cached: false, limited: true, usage };
+
+    const result = await once(`${access.space.id}:briefing:${fingerprint}`, async () => {
+      try {
+        const answer = await askModel(
+          base44,
+          [
+            SHAPE_RULES,
+            "",
+            "Write two things:",
+            "1. summary: at most two sentences describing what today looks like, using only the observations.",
+            "2. followups: at most three short, practical things a caregiver might choose to look at.",
+            "   Each followup must cite the observation ids it is based on.",
+            "",
+            "<observations>",
+            observed.map((item) => `${item.id}: ${item.text}`).join("\n"),
+            "</observations>",
+          ].join("\n"),
+          {
+            type: "object",
+            properties: {
+              summary: { type: "string" },
+              followups: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: { text: { type: "string" }, observation_ids: { type: "array", items: { type: "string" } } },
+                },
               },
             },
           },
-        },
-      );
+        );
 
-      const byId = new Map(observed.map((item) => [item.id, item.text]));
-      const followups = (result?.followups || [])
-        .slice(0, 3)
-        .map((item) => ({
-          text: String(item?.text || "").slice(0, 200),
-          based_on: (item?.observation_ids || []).map((id) => byId.get(id)).filter(Boolean),
-        }))
-        .filter((item) => item.text);
+        const byId = new Map(observed.map((item) => [item.id, item.text]));
+        const followups = (answer?.followups || [])
+          .slice(0, 3)
+          .map((item) => ({
+            text: String(item?.text || "").slice(0, 200),
+            based_on: (item?.observation_ids || []).map((id) => byId.get(id)).filter(Boolean),
+          }))
+          .filter((item) => item.text);
 
-      await recordAiJob(base44, access, {
-        job_type: "briefing",
-        status: "succeeded",
-        input_summary: `${observed.length} observations`,
-        output_summary: String(result?.summary || ""),
-      });
+        const payload = { summary: String(answer?.summary || "").slice(0, 500), followups };
+        await writeCache(db, access, "briefing", scopeKey, fingerprint, payload);
+        await recordAiJob(base44, access, {
+          job_type: "briefing",
+          status: "succeeded",
+          input_summary: `${observed.length} observations`,
+          output_summary: payload.summary,
+        });
+        return payload;
+      } catch (error) {
+        await recordAiJob(base44, access, {
+          job_type: "briefing",
+          status: "failed",
+          error: error?.message || "unknown",
+          input_summary: `${observed.length} observations`,
+        });
+        return { summary: "", followups: [] };
+      }
+    });
 
-      return { date: now.date, ai_available: true, observed, summary: String(result?.summary || "").slice(0, 500), followups };
-    } catch (error) {
-      await recordAiJob(base44, access, {
-        job_type: "briefing",
-        status: "failed",
-        error: error?.message || "unknown",
-        input_summary: `${observed.length} observations`,
-      });
-      return { ...empty, ai_available: false };
-    }
+    return {
+      ...base,
+      ...result,
+      ai_available: !!result.summary,
+      cached: false,
+      limited: false,
+      usage,
+    };
   });
 
 /**
@@ -151,13 +245,16 @@ export const getCaregiverBriefing = createServerFn({ method: "POST" })
  */
 export const getRoutineAdvice = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .handler(async ({ context }) => {
+  .validator(z.object({ force: z.boolean().optional() }).optional())
+  .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
     const db = base44.asServiceRole.entities;
     const now = zonedNow(access.space.timezone || "UTC");
 
-    if (!access.can("reminders", "view")) return { ai_available: false, observations: [], suggestions: [] };
+    if (!access.can("reminders", "view")) {
+      return { ai_available: false, observations: [], suggestions: [], cached: false, limited: false };
+    }
 
     const [reminderPage, routinePage] = await Promise.all([
       db.Reminder.filter({ care_space_id: access.space.id, archived: { $ne: true } }, { limit: 200 }),
@@ -190,61 +287,79 @@ export const getRoutineAdvice = createServerFn({ method: "POST" })
       observations.push({ id: "o5", text: `Routines without steps: ${withoutSteps.map((r) => r.name).join(", ")}` });
     }
 
-    const empty = { ai_available: false, observations, suggestions: [] };
-    if (reminders.length < 2 && routines.length === 0) return empty;
+    const scopeKey = scopeKeyFor(access);
+    const fingerprint = await fingerprintFor("routine_advice", scopeKey, now.date, observations);
+    const base = { ai_available: false, observations, suggestions: [], cached: false, limited: false };
 
-    try {
-      const result = await askModel(
-        base44,
-        [
-          SHAPE_RULES,
-          "",
-          "Suggest at most three small, optional changes a caregiver might review about the shape of the day.",
-          "Each suggestion must cite the observation ids it rests on, and must be phrased as something to review, not an instruction.",
-          "Never suggest changing medication, dosage or a medical appointment. Never suggest removing a reminder outright.",
-          "",
-          "<observations>",
-          observations.map((item) => `${item.id}: ${item.text}`).join("\n"),
-          "</observations>",
-        ].join("\n"),
-        {
-          type: "object",
-          properties: {
-            suggestions: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: { text: { type: "string" }, observation_ids: { type: "array", items: { type: "string" } } },
+    if (reminders.length < 2 && routines.length === 0) return base;
+
+    if (!data?.force) {
+      const cached = await readCache(db, access, "routine_advice", scopeKey, fingerprint);
+      if (cached) {
+        return { ...base, ...cached, ai_available: true, cached: true, usage: await usageLast24h(base44, access) };
+      }
+    }
+
+    const usage = await usageLast24h(base44, access);
+    if (usage.used >= usage.limit) return { ...base, limited: true, usage };
+
+    const result = await once(`${access.space.id}:routine_advice:${fingerprint}`, async () => {
+      try {
+        const answer = await askModel(
+          base44,
+          [
+            SHAPE_RULES,
+            "",
+            "Suggest at most three small, optional changes a caregiver might review about the shape of the day.",
+            "Each suggestion must cite the observation ids it rests on, and must be phrased as something to review, not an instruction.",
+            "Never suggest changing medication, dosage or a medical appointment. Never suggest removing a reminder outright.",
+            "",
+            "<observations>",
+            observations.map((item) => `${item.id}: ${item.text}`).join("\n"),
+            "</observations>",
+          ].join("\n"),
+          {
+            type: "object",
+            properties: {
+              suggestions: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: { text: { type: "string" }, observation_ids: { type: "array", items: { type: "string" } } },
+                },
               },
             },
           },
-        },
-      );
+        );
 
-      const byId = new Map(observations.map((item) => [item.id, item.text]));
-      const suggestions = (result?.suggestions || [])
-        .slice(0, 3)
-        .map((item) => ({
-          text: String(item?.text || "").slice(0, 220),
-          based_on: (item?.observation_ids || []).map((id) => byId.get(id)).filter(Boolean),
-        }))
-        .filter((item) => item.text);
+        const byId = new Map(observations.map((item) => [item.id, item.text]));
+        const suggestions = (answer?.suggestions || [])
+          .slice(0, 3)
+          .map((item) => ({
+            text: String(item?.text || "").slice(0, 220),
+            based_on: (item?.observation_ids || []).map((id) => byId.get(id)).filter(Boolean),
+          }))
+          .filter((item) => item.text);
 
-      await recordAiJob(base44, access, {
-        job_type: "routine_advice",
-        status: "succeeded",
-        input_summary: `${reminders.length} reminders, ${routines.length} routines`,
-        output_summary: suggestions.map((item) => item.text).join(" | "),
-      });
+        const payload = { suggestions };
+        await writeCache(db, access, "routine_advice", scopeKey, fingerprint, payload);
+        await recordAiJob(base44, access, {
+          job_type: "routine_advice",
+          status: "succeeded",
+          input_summary: `${reminders.length} reminders, ${routines.length} routines`,
+          output_summary: suggestions.map((item) => item.text).join(" | "),
+        });
+        return payload;
+      } catch (error) {
+        await recordAiJob(base44, access, {
+          job_type: "routine_advice",
+          status: "failed",
+          error: error?.message || "unknown",
+          input_summary: `${reminders.length} reminders, ${routines.length} routines`,
+        });
+        return { suggestions: [] };
+      }
+    });
 
-      return { ai_available: true, observations, suggestions };
-    } catch (error) {
-      await recordAiJob(base44, access, {
-        job_type: "routine_advice",
-        status: "failed",
-        error: error?.message || "unknown",
-        input_summary: `${reminders.length} reminders, ${routines.length} routines`,
-      });
-      return empty;
-    }
+    return { ...base, ...result, ai_available: result.suggestions.length > 0, usage };
   });
