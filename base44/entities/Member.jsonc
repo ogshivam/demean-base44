@@ -25,11 +25,13 @@
       "enum": [
         "owner",
         "caregiver",
+        "contributor",
         "patient"
       ],
       "enumColors": [
         "purple",
         "blue",
+        "pink",
         "green"
       ]
     },

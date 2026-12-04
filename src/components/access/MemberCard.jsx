@@ -19,7 +19,7 @@ const toValue = (grants) => {
   return map;
 };
 
-const ROLE_LABEL = { owner: "Owner", caregiver: "Caregiver", patient: "Patient" };
+const ROLE_LABEL = { owner: "Owner", caregiver: "Caregiver", contributor: "Contributor", patient: "Patient" };
 
 /** One member of the care space, with their exact permissions. */
 export default function MemberCard({ member, isOwner, onRevoke }) {
@@ -113,6 +113,7 @@ export default function MemberCard({ member, isOwner, onRevoke }) {
             "rounded-full px-2.5 py-1 text-[11px] font-medium",
             member.role === "owner" && "bg-primary/10 text-primary",
             member.role === "caregiver" && "bg-secondary text-muted-foreground",
+            member.role === "contributor" && "bg-warm/25 text-warm-foreground",
             member.role === "patient" && "bg-accent/15 text-accent-foreground",
           )}
         >

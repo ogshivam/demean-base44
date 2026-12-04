@@ -1,0 +1,43 @@
+{
+  "name": "StoryAsset",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "story_id": {
+      "type": "string"
+    },
+    "file_uri": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "image",
+        "audio"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ]
+    },
+    "caption": {
+      "type": "string"
+    },
+    "position": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "care_space_id",
+    "story_id",
+    "file_uri"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

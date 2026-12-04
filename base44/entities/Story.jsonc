@@ -1,0 +1,81 @@
+{
+  "name": "Story",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string"
+    },
+    "memory_date": {
+      "type": "string"
+    },
+    "people": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "place": {
+      "type": "string"
+    },
+    "contributor_member_id": {
+      "type": "string"
+    },
+    "contributor_user_id": {
+      "type": "string"
+    },
+    "contributor_name": {
+      "type": "string"
+    },
+    "contributor_email": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "needs_review",
+        "returned",
+        "approved",
+        "rejected"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "green",
+        "red"
+      ],
+      "default": "needs_review"
+    },
+    "review_note": {
+      "type": "string"
+    },
+    "reviewed_by_name": {
+      "type": "string"
+    },
+    "reviewed_at": {
+      "type": "string"
+    },
+    "published_memory_id": {
+      "type": "string"
+    },
+    "asset_count": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "care_space_id",
+    "title",
+    "status"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

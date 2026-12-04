@@ -11,6 +11,18 @@
     "token_hash": {
       "type": "string"
     },
+    "role": {
+      "type": "string",
+      "enum": [
+        "caregiver",
+        "contributor"
+      ],
+      "enumColors": [
+        "blue",
+        "pink"
+      ],
+      "default": "caregiver"
+    },
     "grants": {
       "type": "array",
       "items": {

@@ -26,10 +26,10 @@ function AcceptInvitationPage() {
     started.current = true;
     setState({ status: "working", message: "" });
     acceptInvitation({ data: { token } })
-      .then(async () => {
+      .then(async (result) => {
         await queryClient.invalidateQueries();
         setState({ status: "done", message: "" });
-        navigate({ to: "/caregiver/dashboard", replace: true });
+        navigate({ to: result?.role === "contributor" ? "/contribute" : "/caregiver/dashboard", replace: true });
       })
       .catch((error) =>
         setState({

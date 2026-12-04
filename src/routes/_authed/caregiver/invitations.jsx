@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatDateTime } from "@/lib/datetime";
 import { createInvitation, listInvitations, revokeInvitation } from "@/lib/fns/access";
 import { DEFAULT_CAREGIVER_GRANTS } from "@/lib/permissions";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authed/caregiver/invitations")({
   head: () => ({ meta: [{ title: "Invitations — Demean" }] }),
@@ -38,6 +39,7 @@ function InvitationsPage() {
   const queryClient = useQueryClient();
   const [email, setEmail] = useState("");
   const [grants, setGrants] = useState(defaultValue);
+  const [role, setRole] = useState("caregiver");
   const [issued, setIssued] = useState(null);
   const [error, setError] = useState("");
 
@@ -51,6 +53,7 @@ function InvitationsPage() {
       createInvitation({
         data: {
           email: email.trim(),
+          role,
           grants: Object.entries(grants)
             .filter(([, actions]) => actions.length)
             .map(([resource_type, allowed_actions]) => ({ resource_type, allowed_actions })),
@@ -139,10 +142,44 @@ function InvitationsPage() {
             />
           </div>
 
-          <div className="space-y-3">
-            <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">What they may do</p>
-            <GrantEditor value={grants} onChange={setGrants} />
+          <div className="space-y-2">
+            <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">What kind of invitation</p>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { value: "caregiver", label: "Caregiver", hint: "Help run the care space" },
+                { value: "contributor", label: "Contributor", hint: "Share stories only" },
+              ].map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={role === option.value}
+                  onClick={() => setRole(option.value)}
+                  className={cn(
+                    "rounded-2xl border px-4 py-3 text-left transition-colors",
+                    role === option.value
+                      ? "border-primary/40 bg-primary/[0.06]"
+                      : "border-border hover:border-primary/30",
+                  )}
+                >
+                  <span className="block text-sm font-medium text-foreground">{option.label}</span>
+                  <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">{option.hint}</span>
+                </button>
+              ))}
+            </div>
           </div>
+
+          {role === "caregiver" ? (
+            <div className="space-y-3">
+              <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">What they may do</p>
+              <GrantEditor value={grants} onChange={setGrants} />
+            </div>
+          ) : (
+            <p className="rounded-2xl bg-secondary/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+              A contributor can share stories and read back their own submissions. They cannot open memories,
+              reminders, routines, invitations or the audit history. A caregiver reviews everything they share before
+              the patient sees it.
+            </p>
+          )}
 
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
@@ -178,7 +215,12 @@ function InvitationsPage() {
               <ul className="mt-4 space-y-3">
                 {data.map((invitation) => (
                   <li key={invitation.id} className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="min-w-0 flex-1 truncate text-foreground">{invitation.email}</span>
+                    <span className="min-w-0 flex-1 truncate text-foreground">
+                      {invitation.email}
+                      <span className="ml-2 text-[11px] capitalize text-muted-foreground">
+                        {invitation.role || "caregiver"}
+                      </span>
+                    </span>
                     <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium capitalize ${STATUS_STYLE[invitation.status] || STATUS_STYLE.pending}`}>
                       {invitation.status}
                     </span>

@@ -21,6 +21,7 @@ const GROUP_LABELS = {
   invitation: "Invitations",
   permissions: "Permissions",
   priority: "Priority board",
+  story: "Family stories",
   consent: "Consent",
   care_space: "Care space",
   patient_profile: "Patient details",

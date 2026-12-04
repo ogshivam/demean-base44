@@ -21,10 +21,15 @@ function CaregiverLayout() {
     if (data.membership.role === "patient") {
       navigate({ to: "/patient/today", replace: true });
     }
+    if (data.membership.role === "contributor") {
+      navigate({ to: "/contribute", replace: true });
+    }
   }, [data, isLoading, navigate]);
 
   if (isLoading) return <LoadingScreen label="Opening your care space" />;
-  if (!data?.membership || data.membership.role === "patient") return <LoadingScreen label="Finding your place" />;
+  if (!data?.membership || data.membership.role === "patient" || data.membership.role === "contributor") {
+    return <LoadingScreen label="Finding your place" />;
+  }
 
   return (
     <AppShell membership={data.membership} user={data.user} spaces={data.spaces || []}>

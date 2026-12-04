@@ -9,6 +9,15 @@ export const RESOURCES = {
     description: "Photographs, stories and the details around them",
     actions: { view: "View", create: "Add", edit: "Edit", delete: "Delete" },
   },
+  /**
+   * Stories relatives share. Nothing a contributor writes reaches the patient
+   * until a caregiver with `review` has read and published it.
+   */
+  stories: {
+    label: "Family stories",
+    description: "Stories relatives share, before a caregiver reviews them",
+    actions: { view: "View", create: "Share", review: "Review" },
+  },
   reminders: {
     label: "Reminders",
     description: "Daily routines and one-off reminders",
@@ -71,11 +80,24 @@ const PATIENT_ACTIONS = {
   routines: ["view"],
 };
 
+/**
+ * A contributor may share a story and read back their own submissions — nothing
+ * else. Their own submissions are scoped on the server by membership, and they
+ * never reach administration, reminders, routines, exports or other people's work.
+ */
+const CONTRIBUTOR_ACTIONS = {
+  stories: ["view", "create"],
+};
+
 /** A sensible starting set for a new caregiver — view-only, nothing destructive. */
 export const DEFAULT_CAREGIVER_GRANTS = [
   { resource_type: "memories", allowed_actions: ["view"] },
   { resource_type: "reminders", allowed_actions: ["view"] },
+  { resource_type: "stories", allowed_actions: ["view", "review"] },
 ];
+
+/** The only access a contributor ever gets, whatever an invitation says. */
+export const CONTRIBUTOR_GRANTS = [{ resource_type: "stories", allowed_actions: ["view", "create"] }];
 
 export function sanitizeGrants(grants) {
   if (!Array.isArray(grants)) return [];
@@ -101,6 +123,7 @@ export function canDo(membership, resource, action) {
 
   if (membership.role === "owner") return true;
   if (membership.role === "patient") return (PATIENT_ACTIONS[resource] || []).includes(action);
+  if (membership.role === "contributor") return (CONTRIBUTOR_ACTIONS[resource] || []).includes(action);
   if (membership.role !== "caregiver") return false;
 
   const grant = (membership.grants || []).find((item) => item.resource_type === resource);

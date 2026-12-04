@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
-import { RESOURCES, sanitizeGrants } from "@/lib/permissions";
+import { CONTRIBUTOR_GRANTS, RESOURCES, sanitizeGrants } from "@/lib/permissions";
 import {
   audit,
   fail,
@@ -497,6 +497,7 @@ export const listInvitations = createServerFn({ method: "POST" })
       email: invitation.email,
       status: invitation.status || "pending",
       grants: invitation.grants || [],
+      role: invitation.role || "caregiver",
       invited_by_name: invitation.invited_by_name || "",
       expires_at: invitation.expires_at || "",
       created_date: invitation.created_date,
@@ -509,6 +510,7 @@ export const createInvitation = createServerFn({ method: "POST" })
   .validator(
     z.object({
       email: z.string().min(3).max(160),
+      role: z.enum(["caregiver", "contributor"]).optional(),
       grants: z
         .array(
           z.object({
@@ -533,12 +535,15 @@ export const createInvitation = createServerFn({ method: "POST" })
     const token = randomToken();
     const token_hash = await sha256Hex(token);
     const expires_at = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-    const grants = sanitizeGrants(data.grants);
+    const role = data.role === "contributor" ? "contributor" : "caregiver";
+    // A contributor's access comes from their role alone, never from the grant editor.
+    const grants = role === "contributor" ? CONTRIBUTOR_GRANTS : sanitizeGrants(data.grants);
 
     await db.Invitation.create({
       care_space_id: access.space.id,
       email,
       token_hash,
+      role,
       grants,
       invited_by_name: access.member.full_name || access.member.email || "",
       expires_at,
@@ -551,7 +556,7 @@ export const createInvitation = createServerFn({ method: "POST" })
       action: "invitation.created",
       resource_type: "invitation",
       resource_id: email,
-      summary: `Invitation sent to ${email}`,
+      summary: `Invitation sent to ${email} as a ${role}`,
     });
 
     return { token, expires_at, email };
@@ -616,12 +621,13 @@ export const acceptInvitation = createServerFn({ method: "POST" })
     const confirmed = await db.Invitation.get(invitation.id);
     if (confirmed?.accepted_at !== stamp) throw fail(409, "This invitation was just used.");
 
+    const role = invitation.role === "contributor" ? "contributor" : "caregiver";
     const member = await db.Member.create({
       care_space_id: space.id,
       user_id: user.id,
       email: (user.email || "").toLowerCase(),
       full_name: user.full_name || user.email || "",
-      role: "caregiver",
+      role,
       status: "active",
       invited_by_id: "",
       joined_at: stamp,
@@ -640,7 +646,7 @@ export const acceptInvitation = createServerFn({ method: "POST" })
       );
     }
 
-    const access = { space, member, role: "caregiver", can: () => false };
+    const access = { space, member, role, can: () => false };
     await audit(base44, access, {
       action: "invitation.accepted",
       resource_type: "member",
@@ -656,7 +662,7 @@ export const acceptInvitation = createServerFn({ method: "POST" })
       related_id: member.id,
     });
 
-    return { care_space_id: space.id, already: false };
+    return { care_space_id: space.id, already: false, role };
   });
 
 export const listConsent = createServerFn({ method: "POST" })

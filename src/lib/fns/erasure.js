@@ -51,7 +51,7 @@ const shape = (record, spaceName) => ({
 });
 
 async function countContents(db, spaceId) {
-  const [memories, media, reminders, routines, priority, tags, members] = await Promise.all([
+  const [memories, media, reminders, routines, priority, tags, members, stories, storyMedia] = await Promise.all([
     db.Memory.count({ care_space_id: spaceId }),
     db.MemoryAsset.count({ care_space_id: spaceId }),
     db.Reminder.count({ care_space_id: spaceId }),
@@ -59,8 +59,10 @@ async function countContents(db, spaceId) {
     db.PriorityItem.count({ care_space_id: spaceId }),
     db.Tag.count({ care_space_id: spaceId }),
     db.Member.count({ care_space_id: spaceId }),
+    db.Story.count({ care_space_id: spaceId }),
+    db.StoryAsset.count({ care_space_id: spaceId }),
   ]);
-  return { memories, media, reminders, routines, priority, tags, members };
+  return { memories, media, reminders, routines, priority, tags, members, stories, storyMedia };
 }
 
 const listOf = (counts) =>
@@ -128,6 +130,8 @@ async function eraseCareSpace(base44, request) {
   };
 
   const deleted = {};
+  deleted.storyMedia = await wipe(db.StoryAsset, { care_space_id: spaceId });
+  deleted.stories = await wipe(db.Story, { care_space_id: spaceId });
   deleted.media = await wipe(db.MemoryAsset, { care_space_id: spaceId });
   deleted.memories = await wipe(db.Memory, { care_space_id: spaceId });
   deleted.reminders = await wipe(db.Reminder, { care_space_id: spaceId });
