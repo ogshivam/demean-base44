@@ -1,10 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Heart } from "lucide-react";
-import { Image } from "@/components/ui/image";
-import { Skeleton } from "@/components/ui/skeleton";
+import PersonCard from "@/components/patient/PersonCard";
 import LiveStatus from "@/components/patient/LiveStatus";
-import { initials } from "@/lib/datetime";
+import { Skeleton } from "@/components/ui/skeleton";
 import { listCircle } from "@/lib/fns/access";
 
 export const Route = createFileRoute("/_authed/patient/people")({
@@ -28,25 +27,7 @@ function PatientPeoplePage() {
       ) : data?.length ? (
         <ul className="space-y-4">
           {data.map((person) => (
-            <li key={person.id} className="flex items-center gap-5 rounded-3xl border border-border bg-card px-6 py-5">
-              {person.photo_url ? (
-                <Image
-                  src={person.photo_url}
-                  alt={person.full_name}
-                  className="h-16 w-16 shrink-0 rounded-full object-cover"
-                />
-              ) : (
-                <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-secondary font-display text-xl text-foreground">
-                  {initials(person.full_name)}
-                </span>
-              )}
-              <div className="min-w-0">
-                <p className="break-words text-2xl font-medium text-foreground">{person.full_name}</p>
-                <p className="mt-0.5 text-lg capitalize text-muted-foreground">
-                  {person.relation || (person.role === "owner" ? "Family" : "Someone close")}
-                </p>
-              </div>
-            </li>
+            <PersonCard key={person.id} person={person} />
           ))}
         </ul>
       ) : (

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { ChevronDown, Loader2, ShieldOff } from "lucide-react";
+import { ChevronDown, Loader2, Mic, ShieldOff } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Image } from "@/components/ui/image";
 import { initials } from "@/lib/datetime";
 import { compressImage } from "@/lib/imageCompression";
-import { setMemberPhoto, updateMemberGrants } from "@/lib/fns/access";
+import { setMemberPhoto, setMemberVoice, updateMemberGrants } from "@/lib/fns/access";
 import { cn } from "@/lib/utils";
 
 const toValue = (grants) => {
@@ -25,6 +25,7 @@ const ROLE_LABEL = { owner: "Owner", caregiver: "Caregiver", contributor: "Contr
 export default function MemberCard({ member, isOwner, onRevoke }) {
   const queryClient = useQueryClient();
   const fileInput = useRef(null);
+  const voiceInput = useRef(null);
   const initial = useMemo(() => toValue(member.grants), [member.grants]);
   const [value, setValue] = useState(initial);
   const [open, setOpen] = useState(false);
@@ -62,6 +63,29 @@ export default function MemberCard({ member, isOwner, onRevoke }) {
     },
     onError: (error) => toast.error(error?.message || "That photograph could not be saved."),
   });
+
+  const voice = useMutation({
+    mutationFn: (file_uri) => setMemberVoice({ data: { member_id: member.id, file_uri } }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["members"] });
+      queryClient.invalidateQueries({ queryKey: ["circle"] });
+      toast.success("Voice note saved");
+    },
+    onError: (error) => toast.error(error?.message || "That voice note could not be saved."),
+  });
+
+  const handleVoice = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      await voice.mutateAsync(file_uri);
+    } catch (error) {
+      toast.error(error?.message || "That voice note could not be uploaded.");
+    } finally {
+      if (voiceInput.current) voiceInput.current.value = "";
+    }
+  };
 
   const handlePhoto = async (event) => {
     const file = event.target.files?.[0];
@@ -102,6 +126,27 @@ export default function MemberCard({ member, isOwner, onRevoke }) {
         </button>
         {canSetPhoto ? (
           <input ref={fileInput} type="file" accept="image/*" className="hidden" onChange={handlePhoto} />
+        ) : null}
+
+        {canSetPhoto ? (
+          <>
+            <input ref={voiceInput} type="file" accept="audio/*" className="hidden" onChange={handleVoice} />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
+              onClick={() => voiceInput.current?.click()}
+              disabled={voice.isPending}
+              aria-label={member.voice_url ? "Replace voice note" : "Add a voice note"}
+            >
+              {voice.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Mic className="h-4 w-4" strokeWidth={1.8} />
+              )}
+            </Button>
+          </>
         ) : null}
 
         <div className="min-w-0 flex-1">

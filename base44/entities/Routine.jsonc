@@ -31,6 +31,9 @@
         }
       }
     },
+    "memory_id": {
+      "type": "string"
+    },
     "active": {
       "type": "boolean",
       "default": true

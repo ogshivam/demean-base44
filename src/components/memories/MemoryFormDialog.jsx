@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import DictateButton from "@/components/voice/DictateButton";
 import { createMemory, draftMemoryText, findSimilarMemories, updateMemory } from "@/lib/fns/memories";
@@ -34,6 +35,7 @@ const emptyForm = {
   era: "",
   place: "",
   people: "",
+  visibility: "patient",
   tags: "",
 };
 
@@ -76,6 +78,7 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
             memory_date: memory.memory_date || "",
             era: memory.era || "",
             place: memory.place || "",
+            visibility: memory.visibility || "patient",
             people: (memory.people || []).join(", "),
             tags: (memory.tags || []).join(", "),
           }
@@ -139,6 +142,7 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
         memory_date: form.memory_date.trim(),
         era: form.era.trim(),
         place: form.place.trim(),
+        visibility: form.visibility === "caregiver" ? "caregiver" : "patient",
         people: toList(form.people),
         tags: toList(form.tags),
         assets: photos.map((photo) => ({ file_uri: photo.file_uri, kind: "image" })),
@@ -205,6 +209,22 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
           <div className="space-y-2">
             <Label htmlFor="memory-title">What is this memory?</Label>
             <Input id="memory-title" value={form.title} onChange={set("title")} placeholder="The bench your father built" maxLength={160} />
+
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-secondary/50 px-4 py-3">
+              <div>
+                <p className="text-sm font-medium text-foreground">Show this to the patient</p>
+                <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
+                  Off keeps it for caregivers only.
+                </p>
+              </div>
+              <Switch
+                checked={form.visibility !== "caregiver"}
+                onCheckedChange={(checked) =>
+                  setForm((current) => ({ ...current, visibility: checked ? "patient" : "caregiver" }))
+                }
+                aria-label="Show this memory to the patient"
+              />
+            </div>
             <DictateButton
               label="Say the name instead"
               onTranscript={(text) =>

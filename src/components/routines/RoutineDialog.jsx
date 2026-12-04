@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,12 +13,22 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { WEEKDAYS } from "@/lib/datetime";
+import { listMemories } from "@/lib/fns/memories";
 import { saveRoutine } from "@/lib/fns/routines";
 import { cn } from "@/lib/utils";
 
-const blank = { name: "", description: "", time_of_day: "08:00", days_of_week: [], steps: [], active: true };
+const blank = {
+  name: "",
+  description: "",
+  time_of_day: "08:00",
+  days_of_week: [],
+  steps: [],
+  memory_id: "",
+  active: true,
+};
 
 /** A routine is a familiar sequence, written the way the family would say it. */
 export default function RoutineDialog({ open, onOpenChange, routine = null }) {
@@ -39,6 +49,7 @@ export default function RoutineDialog({ open, onOpenChange, routine = null }) {
             time_of_day: routine.time_of_day || "08:00",
             days_of_week: routine.days_of_week || [],
             steps: routine.steps || [],
+            memory_id: routine.memory_id || "",
             active: routine.active !== false,
           }
         : blank,
@@ -46,6 +57,13 @@ export default function RoutineDialog({ open, onOpenChange, routine = null }) {
   }, [open, routine]);
 
   const set = (key) => (value) => setForm((current) => ({ ...current, [key]: value }));
+
+  const memories = useQuery({
+    queryKey: ["memories", "", ""],
+    queryFn: () => listMemories({ data: {} }),
+    enabled: open,
+    retry: false,
+  });
 
   const toggleDay = (day) =>
     setForm((current) => ({
@@ -72,6 +90,7 @@ export default function RoutineDialog({ open, onOpenChange, routine = null }) {
           time_of_day: form.time_of_day,
           days_of_week: form.days_of_week,
           steps: form.steps,
+          memory_id: form.memory_id || "",
           active: form.active,
         },
       }),
@@ -150,6 +169,29 @@ export default function RoutineDialog({ open, onOpenChange, routine = null }) {
             </div>
             <p className="text-[11px] text-muted-foreground">
               {form.days_of_week.length ? "Only these days." : "No days chosen — shown every day."}
+            </p>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="routine-cue">A familiar picture (optional)</Label>
+            <Select
+              value={form.memory_id || "none"}
+              onValueChange={(value) => set("memory_id")(value === "none" ? "" : value)}
+            >
+              <SelectTrigger id="routine-cue">
+                <SelectValue placeholder="No picture" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">No picture</SelectItem>
+                {(memories.data?.items || []).map((memory) => (
+                  <SelectItem key={memory.id} value={memory.id}>
+                    {memory.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-[11px] text-muted-foreground">
+              Shown beside this routine on Today, with its photograph when it has one.
             </p>
           </div>
 

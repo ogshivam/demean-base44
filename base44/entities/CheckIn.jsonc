@@ -1,0 +1,52 @@
+{
+  "name": "CheckIn",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "member_id": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "created_by_name": {
+      "type": "string"
+    },
+    "on_date": {
+      "type": "string"
+    },
+    "mood": {
+      "type": "string",
+      "enum": [
+        "good",
+        "okay",
+        "hard"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "red"
+      ]
+    },
+    "note": {
+      "type": "string"
+    },
+    "shared": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "care_space_id",
+    "on_date",
+    "mood"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

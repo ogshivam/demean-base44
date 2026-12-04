@@ -17,6 +17,7 @@ const memorySchema = z.object({
   place: z.string().max(120).optional(),
   people: z.array(z.string().max(60)).max(20).optional(),
   tags: z.array(z.string().max(40)).max(20).optional(),
+  visibility: z.enum(["patient", "caregiver"]).optional(),
   assets: z.array(assetSchema).max(12).optional(),
 });
 
@@ -62,6 +63,8 @@ export const listMemories = createServerFn({ method: "POST" })
     const db = base44.asServiceRole.entities;
 
     const filter = { care_space_id: access.space.id, archived: { $ne: true } };
+    // A caregiver-only memory is not part of the patient's world at all.
+    if (access.role === "patient") filter.visibility = { $ne: "caregiver" };
     if (data?.tag) filter.tags = data.tag;
     const query = (data?.query || "").trim();
     if (query) {
@@ -95,6 +98,7 @@ export const listMemories = createServerFn({ method: "POST" })
           memory_date: memory.memory_date || "",
           era: memory.era || "",
           place: memory.place || "",
+          visibility: memory.visibility || "patient",
           people: memory.people || [],
           tags: memory.tags || [],
           cover_asset_id: photos[0]?.id || null,
@@ -116,6 +120,9 @@ export const getMemory = createServerFn({ method: "POST" })
     const db = base44.asServiceRole.entities;
     const memory = await db.Memory.get(data.memory_id).catch(() => null);
     if (!memory || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
+    if (access.role === "patient" && memory.visibility === "caregiver") {
+      throw fail(404, "That memory could not be found.");
+    }
 
     const assets = await db.MemoryAsset.filter(
       { memory_id: memory.id, archived: { $ne: true } },
@@ -134,6 +141,7 @@ export const getMemory = createServerFn({ method: "POST" })
         memory_date: memory.memory_date || "",
         era: memory.era || "",
         place: memory.place || "",
+        visibility: memory.visibility || "patient",
         people: memory.people || [],
         tags: memory.tags || [],
         ai_generated: !!memory.ai_generated,
@@ -166,6 +174,7 @@ export const createMemory = createServerFn({ method: "POST" })
       memory_date: data.memory_date || "",
       era: data.era || "",
       place: data.place || "",
+      visibility: data.visibility === "caregiver" ? "caregiver" : "patient",
       people: data.people || [],
       tags: data.tags || [],
       cover_file_uri: assets[0]?.file_uri || "",
@@ -209,6 +218,7 @@ export const updateMemory = createServerFn({ method: "POST" })
       place: z.string().max(120).optional(),
       people: z.array(z.string().max(60)).max(20).optional(),
       tags: z.array(z.string().max(40)).max(20).optional(),
+      visibility: z.enum(["patient", "caregiver"]).optional(),
       assets: z.array(assetSchema).max(12).optional(),
       removed_asset_ids: z.array(z.string().max(80)).max(20).optional(),
     }),
@@ -258,6 +268,7 @@ export const updateMemory = createServerFn({ method: "POST" })
       memory_date: data.memory_date || "",
       era: data.era || "",
       place: data.place || "",
+      visibility: data.visibility === "caregiver" ? "caregiver" : "patient",
       people: data.people || [],
       tags: data.tags || [],
     });

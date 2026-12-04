@@ -1,0 +1,50 @@
+{
+  "name": "RoutineLog",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "routine_id": {
+      "type": "string"
+    },
+    "on_date": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "done",
+        "snoozed"
+      ],
+      "enumColors": [
+        "green",
+        "yellow"
+      ]
+    },
+    "snoozed_until": {
+      "type": "string"
+    },
+    "done_at": {
+      "type": "string"
+    },
+    "member_id": {
+      "type": "string"
+    },
+    "created_by_name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "care_space_id",
+    "routine_id",
+    "on_date",
+    "status"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

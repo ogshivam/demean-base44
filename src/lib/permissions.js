@@ -26,7 +26,12 @@ export const RESOURCES = {
   routines: {
     label: "Routines",
     description: "The familiar shape of the day, shown on Today",
-    actions: { view: "View", create: "Add", edit: "Edit", delete: "Remove" },
+    actions: { view: "View", create: "Add", edit: "Edit", delete: "Remove", acknowledge: "Mark done" },
+  },
+  checkins: {
+    label: "Daily check-ins",
+    description: "How the day is going, when the patient chooses to share it",
+    actions: { view: "View", create: "Check in" },
   },
   priority: {
     label: "Priority board",
@@ -77,7 +82,8 @@ export const RESOURCE_KEYS = Object.keys(RESOURCES);
 const PATIENT_ACTIONS = {
   memories: ["view", "create"],
   reminders: ["view", "acknowledge"],
-  routines: ["view"],
+  routines: ["view", "acknowledge"],
+  checkins: ["view", "create"],
 };
 
 /**
@@ -94,6 +100,7 @@ export const DEFAULT_CAREGIVER_GRANTS = [
   { resource_type: "memories", allowed_actions: ["view"] },
   { resource_type: "reminders", allowed_actions: ["view"] },
   { resource_type: "stories", allowed_actions: ["view", "review"] },
+  { resource_type: "checkins", allowed_actions: ["view"] },
 ];
 
 /** The only access a contributor ever gets, whatever an invitation says. */

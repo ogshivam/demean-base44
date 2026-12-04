@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Heart, Images, MessageCircle, Sun, Sunrise } from "lucide-react";
+import { Heart, Images, MessageCircle } from "lucide-react";
+import CheckInCard from "@/components/patient/CheckInCard";
+import DayTimeline from "@/components/patient/DayTimeline";
 import LiveStatus from "@/components/patient/LiveStatus";
 import NotificationSetup from "@/components/patient/NotificationSetup";
 import ReminderNudge from "@/components/patient/ReminderNudge";
@@ -9,13 +11,13 @@ import { Button } from "@/components/ui/button";
 import { Image } from "@/components/ui/image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/AuthContext";
-import { formatDateLong, formatTime12 } from "@/lib/datetime";
-import { acknowledgeReminder } from "@/lib/fns/reminders";
+import { formatDateLong } from "@/lib/datetime";
+import { acknowledgeReminder, snoozeReminder } from "@/lib/fns/reminders";
+import { askForHelp, completeRoutine, snoozeRoutine } from "@/lib/fns/routine-log";
 import { getToday } from "@/lib/fns/today";
 import { useCareSpace } from "@/lib/useCareSpace";
 import { useMediaUrls } from "@/lib/useMediaUrls";
 import { useOfflineCopy } from "@/lib/useOfflineCopy";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authed/patient/today")({
   head: () => ({ meta: [{ title: "Today — Demean" }] }),
@@ -33,24 +35,56 @@ function PatientTodayPage() {
     user?.id && bootstrap?.membership ? `${user.id}:${bootstrap.membership.care_space_id}` : null;
   const saved = useOfflineCopy("demean:today", live, scope);
   const data = live || saved?.data || null;
-  const urls = useMediaUrls(data?.memory?.cover_asset_id ? [data.memory.cover_asset_id] : []);
 
-  const [ackNote, setAckNote] = useState("");
-  const [ackFailed, setAckFailed] = useState(null);
+  const coverIds = [
+    data?.memory?.cover_asset_id,
+    ...(data?.routines || []).map((routine) => routine.cue?.cover_asset_id),
+  ].filter(Boolean);
+  const urls = useMediaUrls(coverIds);
+
+  const [note, setNote] = useState("");
+  const [failed, setFailed] = useState(null);
+
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["today"] });
 
   // "Done" only appears once the server has confirmed it, and a failure says so
   // plainly and offers the very same action again.
   const done = useMutation({
-    mutationFn: (reminder) => acknowledgeReminder({ data: { reminder_id: reminder.id } }),
-    onSuccess: (_result, reminder) => {
-      setAckFailed(null);
-      setAckNote(`${reminder.title} is marked as done.`);
-      queryClient.invalidateQueries({ queryKey: ["today"] });
+    mutationFn: (item) =>
+      item.kind === "routine"
+        ? completeRoutine({ data: { routine_id: item.id } })
+        : acknowledgeReminder({ data: { reminder_id: item.id } }),
+    onSuccess: (_result, item) => {
+      setFailed(null);
+      setNote(`${item.title} is marked as done.`);
+      refresh();
     },
-    onError: (_error, reminder) => {
-      setAckNote("");
-      setAckFailed(reminder);
+    onError: (_error, item) => {
+      setNote("");
+      setFailed(item);
     },
+  });
+
+  const snooze = useMutation({
+    mutationFn: (item) =>
+      item.kind === "routine"
+        ? snoozeRoutine({ data: { routine_id: item.id, minutes: 30 } })
+        : snoozeReminder({ data: { reminder_id: item.id, minutes: 30 } }),
+    onSuccess: (_result, item) => {
+      setFailed(null);
+      setNote(`${item.title} will come back in half an hour.`);
+      refresh();
+    },
+    onError: (_error, item) => {
+      setNote("");
+      setFailed(item);
+    },
+  });
+
+  const help = useMutation({
+    mutationFn: (item) => askForHelp({ data: { label: item.title, kind: item.kind } }),
+    onSuccess: () => setNote("Your family has been asked for help."),
+    onError: () => setNote("That didn't reach anyone. Please ask someone nearby."),
   });
 
   if (isLoading && !data) {
@@ -85,6 +119,40 @@ function PatientTodayPage() {
     );
   }
 
+  const now = Date.now();
+  const timeline = [
+    ...data.reminders.map((reminder) => ({
+      key: `reminder-${reminder.id}`,
+      kind: "reminder",
+      id: reminder.id,
+      title: reminder.title,
+      note: reminder.note,
+      time_of_day: reminder.time_of_day,
+      done: reminder.acknowledged_today,
+      actionable: reminder.requires_ack !== false,
+      canAct: !!data.can.acknowledge,
+      snoozed_until: reminder.snoozed_until || "",
+      steps: [],
+      cue: null,
+    })),
+    ...(data.routines || []).map((routine) => ({
+      key: `routine-${routine.id}`,
+      kind: "routine",
+      id: routine.id,
+      title: routine.name,
+      note: routine.description,
+      time_of_day: routine.time_of_day,
+      done: routine.done_today,
+      actionable: true,
+      canAct: !!data.can.routines,
+      snoozed_until: routine.snoozed_until || "",
+      steps: routine.steps,
+      cue: routine.cue,
+    })),
+  ].filter((item) => !item.snoozed_until || new Date(item.snoozed_until).getTime() <= now);
+
+  const busy = done.isPending || snooze.isPending || help.isPending;
+
   return (
     <div className="space-y-8 pt-2">
       {live ? null : (
@@ -102,65 +170,28 @@ function PatientTodayPage() {
         ) : null}
       </header>
 
-      <section aria-labelledby="today-reminders">
-        <h2 id="today-reminders" className="flex items-center gap-2 text-lg font-semibold text-foreground">
-          <Sun className="h-5 w-5 text-accent" strokeWidth={1.8} />
-          Today
+      <section aria-labelledby="today-plan">
+        <h2 id="today-plan" className="text-lg font-semibold text-foreground">
+          Your day
         </h2>
+        <DayTimeline
+          items={timeline}
+          minutes={data.minutes ?? 0}
+          urls={urls}
+          busy={busy}
+          onDone={(item) => done.mutate(item)}
+          onSnooze={(item) => snooze.mutate(item)}
+          onHelp={(item) => help.mutate(item)}
+        />
 
-        {data.reminders.length ? (
-          <ul className="mt-4 space-y-4">
-            {data.reminders.map((reminder) => (
-              <li
-                key={reminder.id}
-                className={cn(
-                  "rounded-3xl border bg-card p-6",
-                  reminder.acknowledged_today ? "border-primary/25 bg-primary/[0.04]" : "border-border",
-                )}
-              >
-                <p className="text-lg font-semibold tabular-nums text-primary">{formatTime12(reminder.time_of_day)}</p>
-                <p className="mt-1 text-2xl font-medium leading-snug text-foreground">{reminder.title}</p>
-                {reminder.note ? <p className="mt-1.5 text-lg leading-relaxed text-muted-foreground">{reminder.note}</p> : null}
-
-                {reminder.requires_ack ? (
-                  reminder.acknowledged_today ? (
-                    <p className="mt-4 flex items-center gap-2 text-lg font-medium text-primary">
-                      <Check className="h-6 w-6" strokeWidth={2.2} />
-                      Done
-                    </p>
-                  ) : data.can.acknowledge ? (
-                    <button
-                      type="button"
-                      onClick={() => done.mutate(reminder)}
-                      disabled={done.isPending}
-                      aria-label={`I have done this: ${reminder.title}`}
-                      className="mt-5 flex min-h-[4rem] w-full items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-xl font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
-                    >
-                      <Check className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
-                      I’ve done this
-                    </button>
-                  ) : null
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-4 rounded-3xl border border-border bg-card px-6 py-8 text-xl leading-relaxed text-muted-foreground">
-            Nothing is planned for today.
-          </p>
-        )}
-
-        {ackFailed ? (
-          <div
-            role="alert"
-            className="mt-4 rounded-2xl border border-destructive/40 bg-destructive/[0.06] px-5 py-4"
-          >
+        {failed ? (
+          <div role="alert" className="mt-4 rounded-2xl border border-destructive/40 bg-destructive/[0.06] px-5 py-4">
             <p className="text-lg font-medium text-foreground">That didn't save</p>
             <p className="mt-1 text-base leading-relaxed text-muted-foreground">
-              “{ackFailed.title}” is still not marked as done. Please try again.
+              “{failed.title}” is still not marked as done. Please try again.
             </p>
             <Button
-              onClick={() => done.mutate(ackFailed)}
+              onClick={() => done.mutate(failed)}
               disabled={done.isPending}
               className="mt-4 min-h-[3.5rem] w-full rounded-2xl text-lg"
             >
@@ -169,38 +200,10 @@ function PatientTodayPage() {
           </div>
         ) : null}
 
-        <LiveStatus>{ackNote}</LiveStatus>
+        <LiveStatus>{note}</LiveStatus>
       </section>
 
-      {data.routines?.length ? (
-        <section aria-labelledby="today-routines">
-          <h2 id="today-routines" className="flex items-center gap-2 text-lg font-semibold text-foreground">
-            <Sunrise className="h-5 w-5 text-accent" strokeWidth={1.8} />
-            Your routine
-          </h2>
-          <div className="mt-4 space-y-4">
-            {data.routines.map((routine) => (
-              <article key={routine.id} className="rounded-3xl border border-border bg-card p-6">
-                <p className="text-lg font-semibold tabular-nums text-primary">{formatTime12(routine.time_of_day)}</p>
-                <p className="mt-1 text-2xl font-medium leading-snug text-foreground">{routine.name}</p>
-                {routine.description ? (
-                  <p className="mt-1.5 text-lg leading-relaxed text-muted-foreground">{routine.description}</p>
-                ) : null}
-                {routine.steps.length ? (
-                  <ol className="mt-4 space-y-2">
-                    {routine.steps.map((step, index) => (
-                      <li key={`${step}-${index}`} className="flex gap-3 text-xl leading-relaxed text-foreground">
-                        <span className="w-6 shrink-0 text-right tabular-nums text-muted-foreground">{index + 1}</span>
-                        <span>{step}</span>
-                      </li>
-                    ))}
-                  </ol>
-                ) : null}
-              </article>
-            ))}
-          </div>
-        </section>
-      ) : null}
+      <CheckInCard />
 
       {data.can.memories ? (
         <section aria-labelledby="today-memory">

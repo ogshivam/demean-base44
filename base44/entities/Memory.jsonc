@@ -35,6 +35,18 @@
     "cover_file_uri": {
       "type": "string"
     },
+    "visibility": {
+      "type": "string",
+      "enum": [
+        "patient",
+        "caregiver"
+      ],
+      "enumColors": [
+        "green",
+        "gray"
+      ],
+      "default": "patient"
+    },
     "ai_generated": {
       "type": "boolean"
     },

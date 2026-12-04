@@ -61,7 +61,7 @@ export const getToday = createServerFn({ method: "POST" })
         : { items: [] },
       canMemories
         ? db.Memory.filter(
-            { care_space_id: access.space.id, archived: { $ne: true } },
+            { care_space_id: access.space.id, archived: { $ne: true }, visibility: { $ne: "caregiver" } },
             { sort: "-created_date", limit: 60 },
           )
         : { items: [] },
@@ -76,6 +76,11 @@ export const getToday = createServerFn({ method: "POST" })
           )
         : { items: [] },
     ]);
+
+    // Today's own record of what has been done, and what was put off for a while.
+    const routineLogs = canRoutines
+      ? await db.RoutineLog.filter({ care_space_id: access.space.id, on_date: now.date })
+      : [];
 
     // Delivery is recorded by the scheduled dispatcher when it sends the push —
     // opening this screen must not mark a reminder as delivered.
@@ -94,6 +99,7 @@ export const getToday = createServerFn({ method: "POST" })
       timezone,
       greeting: greetingFor(now.minutes),
       weekday: now.weekday,
+      minutes: now.minutes,
       patient: {
         preferred_name: profile?.preferred_name || "there",
         daily_note: profile?.daily_note || "",
@@ -122,19 +128,27 @@ export const getToday = createServerFn({ method: "POST" })
         : null,
       routines: (routinePage.items || [])
         .filter((routine) => !routine.days_of_week?.length || routine.days_of_week.includes(now.weekday))
-        .map((routine) => ({
-          id: routine.id,
-          name: routine.name,
-          description: routine.description || "",
-          time_of_day: routine.time_of_day,
-          steps: (routine.steps || []).map((step) => step.label).filter(Boolean),
-        })),
+        .map((routine) => {
+          const log = routineLogs.find((entry) => entry.routine_id === routine.id);
+          const cue = routine.memory_id ? memories.find((memory) => memory.id === routine.memory_id) : null;
+          return {
+            id: routine.id,
+            name: routine.name,
+            description: routine.description || "",
+            time_of_day: routine.time_of_day,
+            steps: (routine.steps || []).map((step) => step.label).filter(Boolean),
+            done_today: log?.status === "done",
+            snoozed_until: log?.status === "snoozed" ? log.snoozed_until || "" : "",
+            cue: cue ? { id: cue.id, title: cue.title, cover_asset_id: coverFor(cue.id, grouped) } : null,
+          };
+        }),
       counts: {
         memories: memoryTotal,
         people: members.filter((member) => member.role !== "patient").length,
       },
       can: {
         acknowledge: access.can("reminders", "acknowledge"),
+        routines: access.can("routines", "acknowledge"),
         memories: canMemories,
       },
     };

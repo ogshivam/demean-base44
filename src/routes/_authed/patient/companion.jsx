@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AlertCircle, Loader2, Sparkles } from "lucide-react";
@@ -10,6 +10,7 @@ import { askCompanion, getCompanion } from "@/lib/fns/companion";
 
 export const Route = createFileRoute("/_authed/patient/companion")({
   head: () => ({ meta: [{ title: "Ask about your life — Demean" }] }),
+  validateSearch: (search) => ({ q: typeof search.q === "string" ? search.q : undefined }),
   component: CompanionPage,
 });
 
@@ -31,6 +32,15 @@ function CompanionPage() {
     if (clean.length < 2 || ask.isPending) return;
     ask.mutate(clean);
   };
+
+  // Arriving from a person's card asks the question once, in their own words.
+  const { q } = Route.useSearch();
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!q || asked.current) return;
+    asked.current = true;
+    submit(q);
+  }, [q]);
 
   if (exchange) {
     return (

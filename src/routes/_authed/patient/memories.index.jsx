@@ -23,6 +23,30 @@ function useDebounced(value, delay = 350) {
   return debounced;
 }
 
+const ERA_ORDER = ["Childhood", "School days", "Work", "Family", "Celebrations", "Places", "Recent"];
+
+/** The shape of a life, in the order it happened rather than the order it was added. */
+function groupByEra(items) {
+  const groups = new Map();
+  items.forEach((memory) => {
+    const key = (memory.era || "").trim() || "Moments";
+    const list = groups.get(key) || [];
+    list.push(memory);
+    groups.set(key, list);
+  });
+
+  return [...groups.entries()].sort(([a], [b]) => {
+    if (a === "Moments") return 1;
+    if (b === "Moments") return -1;
+    const left = ERA_ORDER.indexOf(a);
+    const right = ERA_ORDER.indexOf(b);
+    if (left !== -1 && right !== -1) return left - right;
+    if (left !== -1) return -1;
+    if (right !== -1) return 1;
+    return a.localeCompare(b);
+  });
+}
+
 function PatientMemoriesPage() {
   const [search, setSearch] = useState("");
   const query = useDebounced(search);
@@ -32,6 +56,7 @@ function PatientMemoriesPage() {
     queryFn: () => listMemories({ data: { query: query || undefined } }),
   });
   const urls = useMediaUrls((data?.items || []).map((memory) => memory.cover_asset_id));
+  const groups = groupByEra(data?.items || []);
 
   return (
     <div className="space-y-6 pt-2">
@@ -73,17 +98,24 @@ function PatientMemoriesPage() {
             <Skeleton key={index} className="h-56 rounded-2xl" />
           ))}
         </div>
-      ) : data?.items?.length ? (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          {data.items.map((memory) => (
-            <MemoryTile
-              key={memory.id}
-              memory={memory}
-              url={urls[memory.cover_asset_id]}
-              to="/patient/memories/$memoryId"
-              params={{ memoryId: memory.id }}
-              large
-            />
+      ) : groups.length ? (
+        <div className="space-y-9">
+          {groups.map(([era, memories]) => (
+            <section key={era} aria-label={era}>
+              <h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">{era}</h2>
+              <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                {memories.map((memory) => (
+                  <MemoryTile
+                    key={memory.id}
+                    memory={memory}
+                    url={urls[memory.cover_asset_id]}
+                    to="/patient/memories/$memoryId"
+                    params={{ memoryId: memory.id }}
+                    large
+                  />
+                ))}
+              </div>
+            </section>
           ))}
         </div>
       ) : (

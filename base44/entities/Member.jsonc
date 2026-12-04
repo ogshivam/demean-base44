@@ -17,6 +17,9 @@
     "photo_file_uri": {
       "type": "string"
     },
+    "voice_file_uri": {
+      "type": "string"
+    },
     "relation": {
       "type": "string"
     },

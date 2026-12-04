@@ -304,14 +304,35 @@ export const listCircle = createServerFn({ method: "POST" })
       base44,
       people.filter((member) => member.photo_file_uri).map((member) => ({ key: member.id, uri: member.photo_file_uri })),
     );
-    return people.map((member) => ({
-      id: member.id,
-      full_name: member.full_name || "Family member",
-      relation: member.relation || "",
-      role: member.role,
-      email: access.role === "patient" ? "" : member.email || "",
-      photo_url: photos[member.id] || "",
-    }));
+    const voices = await signFiles(
+      base44,
+      people.filter((member) => member.voice_file_uri).map((member) => ({ key: member.id, uri: member.voice_file_uri })),
+    );
+    // Only memories the patient may see count towards "memories together".
+    const memoryPage = await base44.asServiceRole.entities.Memory.filter(
+      { care_space_id: access.space.id, archived: { $ne: true }, visibility: { $ne: "caregiver" } },
+      { limit: 300 },
+    );
+    const memories = memoryPage.items || [];
+
+    return people.map((member) => {
+      const name = (member.full_name || "").trim().toLowerCase();
+      const together = name
+        ? memories.filter((memory) =>
+            (memory.people || []).some((person) => String(person).trim().toLowerCase().includes(name)),
+          ).length
+        : 0;
+      return {
+        id: member.id,
+        full_name: member.full_name || "Family member",
+        relation: member.relation || "",
+        role: member.role,
+        email: access.role === "patient" ? "" : member.email || "",
+        photo_url: photos[member.id] || "",
+        voice_url: voices[member.id] || "",
+        memory_count: together,
+      };
+    });
   });
 
 export const listMembers = createServerFn({ method: "POST" })
@@ -327,6 +348,10 @@ export const listMembers = createServerFn({ method: "POST" })
       base44,
       rows.filter((member) => member.photo_file_uri).map((member) => ({ key: member.id, uri: member.photo_file_uri })),
     );
+    const voices = await signFiles(
+      base44,
+      rows.filter((member) => member.voice_file_uri).map((member) => ({ key: member.id, uri: member.voice_file_uri })),
+    );
     return {
       isOwner: access.role === "owner",
       members: rows.map((member) => ({
@@ -338,6 +363,7 @@ export const listMembers = createServerFn({ method: "POST" })
         status: member.status,
         joined_at: member.joined_at || "",
         photo_url: photos[member.id] || "",
+        voice_url: voices[member.id] || "",
         grants: grants
           .filter((grant) => grant.member_id === member.id)
           .map((grant) => ({ resource_type: grant.resource_type, allowed_actions: grant.allowed_actions || [] })),
@@ -369,6 +395,34 @@ export const setMemberPhoto = createServerFn({ method: "POST" })
       summary: data.file_uri
         ? `A photograph was added for ${member.full_name || member.email}`
         : `The photograph for ${member.full_name || member.email} was removed`,
+    });
+    return { ok: true };
+  });
+
+/**
+ * A voice cue for someone in the circle — the way a relative actually says their
+ * name. Owner only; the recording stays in private storage.
+ */
+export const setMemberVoice = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ member_id: z.string().min(1).max(80), file_uri: z.string().max(800).optional() }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireOwner(base44, context.user);
+    const db = base44.asServiceRole.entities;
+    const member = await db.Member.get(data.member_id).catch(() => null);
+    if (!member || member.care_space_id !== access.space.id) throw fail(404, "That person is not in this care space.");
+    if (member.role === "patient") throw fail(400, "The patient's own voice belongs in their recordings, not here.");
+
+    await db.Member.update(member.id, { voice_file_uri: data.file_uri || "" });
+
+    await audit(base44, access, {
+      action: data.file_uri ? "member.voice_set" : "member.voice_removed",
+      resource_type: "member",
+      resource_id: member.id,
+      summary: data.file_uri
+        ? `A voice note was added for ${member.full_name || member.email}`
+        : `The voice note for ${member.full_name || member.email} was removed`,
     });
     return { ok: true };
   });
