@@ -125,8 +125,7 @@ export default function PatientVoiceRecorder({ clip, onChange }) {
       {clip && !recording ? (
         <div className="mt-4 space-y-3">
           <p className="text-base font-medium text-foreground">This is your recording</p>
-          {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-          <audio src={clip.url} controls className="w-full" />
+          <audio src={clip.url} controls aria-label="Listen to your recording" className="w-full" />
           <div className="grid gap-2 sm:grid-cols-2">
             <button
               type="button"
