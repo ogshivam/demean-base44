@@ -13,13 +13,15 @@ const SCALE = {
   lg: { mark: "h-12 w-12", name: "text-2xl", tagline: "block" },
 };
 
-function Mark({ className }) {
+function Mark({ className, tone = "default" }) {
+  const blue = tone === "sidebar" ? "hsl(var(--sidebar-foreground))" : "hsl(var(--brand-blue))";
+
   return (
     <svg viewBox="0 0 40 40" fill="none" aria-hidden="true" className={cn("shrink-0", className)}>
       {/* the two bodies, bowing outward and meeting at the base */}
       <path
         d="M15.6 15.1C11 18.5 8.6 23 10.4 27c1.6 3.4 5.6 5.6 9.6 7.2"
-        style={{ stroke: "hsl(var(--brand-blue))" }}
+        style={{ stroke: blue }}
         strokeWidth="3.4"
         strokeLinecap="round"
       />
@@ -30,7 +32,7 @@ function Mark({ className }) {
         strokeLinecap="round"
       />
       {/* the two heads */}
-      <circle cx="12.8" cy="12.4" r="4" style={{ fill: "hsl(var(--brand-blue))" }} />
+      <circle cx="12.8" cy="12.4" r="4" style={{ fill: blue }} />
       <circle cx="27.2" cy="12.4" r="4" style={{ fill: "hsl(var(--brand-warm))" }} />
       {/* what they share */}
       <path
@@ -41,23 +43,27 @@ function Mark({ className }) {
   );
 }
 
-export default function Brand({ to = "/", size = "md", className, asLink = true }) {
+export default function Brand({ to = "/", size = "md", className, asLink = true, tone = "default" }) {
   const scale = SCALE[size] ?? SCALE.md;
 
   const content = (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <Mark className={scale.mark} />
+      <Mark className={scale.mark} tone={tone} />
       <span className="flex flex-col leading-none">
         <span
-          className={cn("font-heading font-semibold tracking-tight", scale.name)}
-          style={{ color: "hsl(var(--brand-blue))" }}
+          className={cn(
+            "font-heading font-semibold tracking-tight",
+            scale.name,
+            tone === "sidebar" ? "text-sidebar-foreground" : "text-primary",
+          )}
         >
           Demean
         </span>
         <span
           aria-hidden="true"
           className={cn(
-            "mt-1 text-[0.5625rem] font-medium uppercase tracking-[0.16em] text-muted-foreground",
+            "mt-1 text-[0.5625rem] font-medium uppercase tracking-[0.16em]",
+            tone === "sidebar" ? "text-sidebar-foreground/75" : "text-muted-foreground",
             scale.tagline,
           )}
         >

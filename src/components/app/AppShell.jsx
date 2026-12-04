@@ -47,8 +47,8 @@ function NavList({ membership, onNavigate }) {
             className={cn(
               "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
               active
-                ? "bg-primary/10 font-medium text-primary"
-                : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
+                ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
             )}
           >
             <item.icon className="h-4 w-4 shrink-0" strokeWidth={1.7} />
@@ -76,29 +76,29 @@ export default function AppShell({ membership, user, spaces = [], children }) {
       >
         Skip to main content
       </a>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border/70 bg-sidebar lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex">
         <div className="px-6 py-6">
-          <Brand size="sm" to="/caregiver/dashboard" />
+          <Brand size="sm" tone="sidebar" to="/caregiver/dashboard" />
         </div>
         <SpaceSwitcher membership={membership} spaces={spaces} />
         <div className="mt-6 flex-1 overflow-y-auto px-3">
           <NavList membership={membership} />
         </div>
-        <div className="border-t border-border/70 p-4">
+        <div className="border-t border-sidebar-border p-4">
           <div className="mb-3 px-1">
-            <p className="truncate text-sm font-medium text-foreground">{user.full_name || "Signed in"}</p>
-            <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+            <p className="truncate text-sm font-medium text-sidebar-foreground">{user.full_name || "Signed in"}</p>
+            <p className="truncate text-xs text-sidebar-foreground/75">{user.email}</p>
           </div>
           <Link
             to="/patient/today"
-            className="mb-1 flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
+            className="mb-1 flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
           >
             <Eye className="h-4 w-4" strokeWidth={1.7} />
             Preview their view
           </Link>
           <Button
             variant="ghost"
-            className="w-full justify-start gap-2 rounded-xl px-3 text-sm text-muted-foreground hover:text-foreground"
+            className="w-full justify-start gap-2 rounded-xl px-3 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             onClick={signOut}
           >
             <LogOut className="h-4 w-4" strokeWidth={1.7} />
@@ -116,19 +116,19 @@ export default function AppShell({ membership, user, spaces = [], children }) {
                 <Menu className="h-5 w-5" strokeWidth={1.7} />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-72 bg-sidebar p-0">
+            <SheetContent side="left" className="w-72 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground">
               <SheetTitle className="sr-only">Navigation</SheetTitle>
               <div className="px-6 py-6">
-                <Brand size="sm" to="/caregiver/dashboard" />
+                <Brand size="sm" tone="sidebar" to="/caregiver/dashboard" />
               </div>
               <SpaceSwitcher membership={membership} spaces={spaces} />
               <div className="mt-6 px-3">
                 <NavList membership={membership} onNavigate={() => setMenuOpen(false)} />
               </div>
-              <div className="mt-8 border-t border-border/70 p-4">
+              <div className="mt-8 border-t border-sidebar-border p-4">
                 <Button
                   variant="ghost"
-                  className="w-full justify-start gap-2 rounded-xl px-3 text-sm text-muted-foreground"
+                  className="w-full justify-start gap-2 rounded-xl px-3 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                   onClick={signOut}
                 >
                   <LogOut className="h-4 w-4" strokeWidth={1.7} />
