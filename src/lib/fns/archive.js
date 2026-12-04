@@ -16,9 +16,11 @@ export const listArchived = createServerFn({ method: "POST" })
     const access = await requireOwner(base44, context.user);
     const db = base44.asServiceRole.entities;
 
-    const [memories, reminders] = await Promise.all([
+    const [memories, reminders, routines, priorities] = await Promise.all([
       db.Memory.filter({ care_space_id: access.space.id, archived: true }, { sort: "-archived_at", limit: 100 }),
       db.Reminder.filter({ care_space_id: access.space.id, archived: true }, { sort: "-archived_at", limit: 100 }),
+      db.Routine.filter({ care_space_id: access.space.id, archived: true }, { sort: "-archived_at", limit: 100 }),
+      db.PriorityItem.filter({ care_space_id: access.space.id, archived: true }, { sort: "-archived_at", limit: 100 }),
     ]);
 
     return {
@@ -40,6 +42,26 @@ export const listArchived = createServerFn({ method: "POST" })
         archive_reason: reminder.archive_reason || "",
         created_by_name: reminder.created_by_name || "",
         created_date: reminder.created_date || "",
+      })),
+      routines: (routines.items || []).map((routine) => ({
+        id: routine.id,
+        title: routine.name,
+        time_of_day: routine.time_of_day || "",
+        archived_at: routine.archived_at || "",
+        archived_by_name: routine.archived_by_name || "",
+        archive_reason: routine.archive_reason || "",
+        created_by_name: routine.created_by_name || "",
+        created_date: routine.created_date || "",
+      })),
+      priorities: (priorities.items || []).map((item) => ({
+        id: item.id,
+        title: item.title,
+        time_of_day: "",
+        archived_at: item.archived_at || "",
+        archived_by_name: item.archived_by_name || "",
+        archive_reason: item.archive_reason || "",
+        created_by_name: item.created_by_name || "",
+        created_date: item.created_date || "",
       })),
     };
   });
@@ -91,6 +113,46 @@ export const restoreReminder = createServerFn({ method: "POST" })
       resource_type: "reminder",
       resource_id: reminder.id,
       summary: `Reminder restored: ${reminder.title}`,
+    });
+    return { ok: true };
+  });
+
+export const restoreRoutine = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ routine_id: z.string().min(1).max(80) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireOwner(base44, context.user);
+    const db = base44.asServiceRole.entities;
+    const routine = await db.Routine.get(data.routine_id).catch(() => null);
+    if (!routine || routine.care_space_id !== access.space.id) throw fail(404, "That routine could not be found.");
+
+    await db.Routine.update(routine.id, { archived: false, active: true });
+    await audit(base44, access, {
+      action: "routine.restored",
+      resource_type: "routine",
+      resource_id: routine.id,
+      summary: `Routine restored: ${routine.name}`,
+    });
+    return { ok: true };
+  });
+
+export const restorePriority = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ item_id: z.string().min(1).max(80) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireOwner(base44, context.user);
+    const db = base44.asServiceRole.entities;
+    const item = await db.PriorityItem.get(data.item_id).catch(() => null);
+    if (!item || item.care_space_id !== access.space.id) throw fail(404, "That item could not be found.");
+
+    await db.PriorityItem.update(item.id, { archived: false });
+    await audit(base44, access, {
+      action: "priority.restored",
+      resource_type: "priority",
+      resource_id: item.id,
+      summary: `Priority item restored: ${item.title}`,
     });
     return { ok: true };
   });

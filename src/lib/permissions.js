@@ -14,6 +14,16 @@ export const RESOURCES = {
     description: "Daily routines and one-off reminders",
     actions: { view: "View", create: "Create", edit: "Edit", delete: "Delete", acknowledge: "Mark done" },
   },
+  routines: {
+    label: "Routines",
+    description: "The familiar shape of the day, shown on Today",
+    actions: { view: "View", create: "Add", edit: "Edit", delete: "Remove" },
+  },
+  priority: {
+    label: "Priority board",
+    description: "What needs a caregiver's attention next",
+    actions: { view: "View", create: "Add", edit: "Edit", delete: "Remove" },
+  },
   activity: {
     label: "Recent activity",
     description: "A short, readable feed of what has changed",
@@ -42,6 +52,7 @@ export const RESOURCE_KEYS = Object.keys(RESOURCES);
 const PATIENT_ACTIONS = {
   memories: ["view"],
   reminders: ["view", "acknowledge"],
+  routines: ["view"],
 };
 
 /** A sensible starting set for a new caregiver — view-only, nothing destructive. */

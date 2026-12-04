@@ -6,7 +6,14 @@ import PageHeader from "@/components/app/PageHeader";
 import EmptyState from "@/components/common/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { listArchived, restoreMemory, restoreReminder } from "@/lib/fns/archive";
+import ArchivedRow from "@/components/archive/ArchivedRow";
+import {
+  listArchived,
+  restoreMemory,
+  restorePriority,
+  restoreReminder,
+  restoreRoutine,
+} from "@/lib/fns/archive";
 import { formatDateTime } from "@/lib/datetime";
 
 export const Route = createFileRoute("/_authed/caregiver/archived")({
@@ -43,6 +50,26 @@ function ArchivedPage() {
     onError: (error) => toast.error(error?.message || "That could not be restored."),
   });
 
+  const restoreRout = useMutation({
+    mutationFn: (id) => restoreRoutine({ data: { routine_id: id } }),
+    onSuccess: () => {
+      refresh();
+      queryClient.invalidateQueries({ queryKey: ["routines"] });
+      toast.success("Routine restored");
+    },
+    onError: (error) => toast.error(error?.message || "That could not be restored."),
+  });
+
+  const restorePrio = useMutation({
+    mutationFn: (id) => restorePriority({ data: { item_id: id } }),
+    onSuccess: () => {
+      refresh();
+      queryClient.invalidateQueries({ queryKey: ["priority"] });
+      toast.success("Item restored");
+    },
+    onError: (error) => toast.error(error?.message || "That could not be restored."),
+  });
+
   if (isLoading || !data) {
     return (
       <div className="space-y-6">
@@ -52,7 +79,8 @@ function ArchivedPage() {
     );
   }
 
-  const nothing = !data.memories.length && !data.reminders.length;
+  const nothing =
+    !data.memories.length && !data.reminders.length && !data.routines.length && !data.priorities.length;
 
   return (
     <div className="space-y-8">
@@ -133,6 +161,38 @@ function ArchivedPage() {
                   </Button>
                 </div>
               </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {data.routines.length ? (
+        <section className="space-y-3">
+          <h2 className="font-display text-2xl">Routines</h2>
+          <ul className="space-y-3">
+            {data.routines.map((routine) => (
+              <ArchivedRow
+                key={routine.id}
+                record={routine}
+                onRestore={(id) => restoreRout.mutate(id)}
+                pending={restoreRout.isPending}
+              />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {data.priorities.length ? (
+        <section className="space-y-3">
+          <h2 className="font-display text-2xl">Priority board</h2>
+          <ul className="space-y-3">
+            {data.priorities.map((item) => (
+              <ArchivedRow
+                key={item.id}
+                record={item}
+                onRestore={(id) => restorePrio.mutate(id)}
+                pending={restorePrio.isPending}
+              />
             ))}
           </ul>
         </section>

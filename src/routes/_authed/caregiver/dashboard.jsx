@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BellRing, Check, Images, Plus, Sparkles, Users, X } from "lucide-react";
 import PageHeader from "@/components/app/PageHeader";
 import EmptyState from "@/components/common/EmptyState";
+import BriefingCard from "@/components/insights/BriefingCard";
 import MemoryFormDialog from "@/components/memories/MemoryFormDialog";
 import ReminderDialog from "@/components/reminders/ReminderDialog";
 import { Button } from "@/components/ui/button";
@@ -110,6 +111,8 @@ function DashboardPage() {
           </div>
         </div>
       ) : null}
+
+      <BriefingCard />
 
       <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
         <section className="rounded-3xl border border-border/70 bg-card p-6">

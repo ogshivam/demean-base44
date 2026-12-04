@@ -56,8 +56,9 @@ export const getToday = createServerFn({ method: "POST" })
 
     const canReminders = access.can("reminders", "view");
     const canMemories = access.can("memories", "view");
+    const canRoutines = access.can("routines", "view");
 
-    const [reminderPage, memoryPage, profiles, members, grouped, memoryTotal] = await Promise.all([
+    const [reminderPage, memoryPage, profiles, members, grouped, memoryTotal, routinePage] = await Promise.all([
       canReminders
         ? db.Reminder.filter(
             { care_space_id: access.space.id, active: true, archived: { $ne: true } },
@@ -74,6 +75,12 @@ export const getToday = createServerFn({ method: "POST" })
       db.Member.filter({ care_space_id: access.space.id, status: "active" }),
       groupAssets(db, access.space.id),
       canMemories ? db.Memory.count({ care_space_id: access.space.id }) : 0,
+      canRoutines
+        ? db.Routine.filter(
+            { care_space_id: access.space.id, active: true, archived: { $ne: true } },
+            { sort: "time_of_day", limit: 20 },
+          )
+        : { items: [] },
     ]);
 
     // Delivery is recorded by the scheduled dispatcher when it sends the push —
@@ -114,6 +121,15 @@ export const getToday = createServerFn({ method: "POST" })
             cover_asset_id: coverFor(ofDay.id, grouped),
           }
         : null,
+      routines: (routinePage.items || [])
+        .filter((routine) => !routine.days_of_week?.length || routine.days_of_week.includes(now.weekday))
+        .map((routine) => ({
+          id: routine.id,
+          name: routine.name,
+          description: routine.description || "",
+          time_of_day: routine.time_of_day,
+          steps: (routine.steps || []).map((step) => step.label).filter(Boolean),
+        })),
       counts: {
         memories: memoryTotal,
         people: members.filter((member) => member.role !== "patient").length,

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Heart, Images, MessageCircle, Sun } from "lucide-react";
+import { Check, Heart, Images, MessageCircle, Sun, Sunrise } from "lucide-react";
 import NotificationSetup from "@/components/patient/NotificationSetup";
 import ReminderNudge from "@/components/patient/ReminderNudge";
 import { Button } from "@/components/ui/button";
@@ -127,6 +127,36 @@ function PatientTodayPage() {
           </p>
         )}
       </section>
+
+      {data.routines?.length ? (
+        <section aria-labelledby="today-routines">
+          <h2 id="today-routines" className="flex items-center gap-2 text-lg font-semibold text-foreground">
+            <Sunrise className="h-5 w-5 text-accent" strokeWidth={1.8} />
+            Your routine
+          </h2>
+          <div className="mt-4 space-y-4">
+            {data.routines.map((routine) => (
+              <article key={routine.id} className="rounded-3xl border border-border bg-card p-6">
+                <p className="text-lg font-semibold tabular-nums text-primary">{formatTime12(routine.time_of_day)}</p>
+                <p className="mt-1 text-2xl font-medium leading-snug text-foreground">{routine.name}</p>
+                {routine.description ? (
+                  <p className="mt-1.5 text-lg leading-relaxed text-muted-foreground">{routine.description}</p>
+                ) : null}
+                {routine.steps.length ? (
+                  <ol className="mt-4 space-y-2">
+                    {routine.steps.map((step, index) => (
+                      <li key={`${step}-${index}`} className="flex gap-3 text-xl leading-relaxed text-foreground">
+                        <span className="w-6 shrink-0 text-right tabular-nums text-muted-foreground">{index + 1}</span>
+                        <span>{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                ) : null}
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {data.can.memories ? (
         <section aria-labelledby="today-memory">

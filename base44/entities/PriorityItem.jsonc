@@ -1,0 +1,92 @@
+{
+  "name": "PriorityItem",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "detail": {
+      "type": "string"
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "low",
+        "normal",
+        "high",
+        "urgent"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "yellow",
+        "red"
+      ],
+      "default": "normal"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "in_progress",
+        "done"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "green"
+      ],
+      "default": "open"
+    },
+    "due_date": {
+      "type": "string"
+    },
+    "owner_member_id": {
+      "type": "string"
+    },
+    "owner_name": {
+      "type": "string"
+    },
+    "related_reminder_id": {
+      "type": "string"
+    },
+    "related_memory_id": {
+      "type": "string"
+    },
+    "created_by_name": {
+      "type": "string"
+    },
+    "completed_at": {
+      "type": "string"
+    },
+    "completed_by_name": {
+      "type": "string"
+    },
+    "archived": {
+      "type": "boolean",
+      "default": false
+    },
+    "archived_at": {
+      "type": "string"
+    },
+    "archived_by_name": {
+      "type": "string"
+    },
+    "archive_reason": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "care_space_id",
+    "title"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}
