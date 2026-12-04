@@ -488,3 +488,87 @@ export const draftMemoryText = createServerFn({ method: "POST" })
 
     return { draft: String(draft || "").trim().slice(0, 2000) };
   });
+
+const STOPWORDS = new Set([
+  "the", "and", "for", "with", "that", "this", "was", "were", "his", "her", "hers", "our", "ours",
+  "their", "them", "they", "she", "him", "you", "your", "from", "into", "about", "when", "then",
+  "than", "there", "here", "have", "had", "has", "not", "but", "all", "one", "two", "day", "did",
+  "does", "doing", "been", "being", "would", "could", "should", "very", "just", "also", "still",
+]);
+
+function words(text) {
+  return new Set(
+    String(text || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, " ")
+      .split(/\s+/)
+      .filter((word) => word.length > 2 && !STOPWORDS.has(word)),
+  );
+}
+
+/** How much of the shorter set the two share — symmetric and cheap. */
+function overlap(left, right) {
+  if (!left.size || !right.size) return 0;
+  let shared = 0;
+  left.forEach((word) => {
+    if (right.has(word)) shared += 1;
+  });
+  return shared / Math.min(left.size, right.size);
+}
+
+/**
+ * Looks for memories that already say something similar before a new one is
+ * written. This reads the care space's own text and compares words — it makes
+ * no AI call and writes nothing. The result is a question for the person, never
+ * a block, and nothing is ever merged or removed automatically.
+ */
+export const findSimilarMemories = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      title: z.string().min(1).max(160),
+      body: z.string().max(2000).optional(),
+      exclude_id: z.string().max(80).optional(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "memories", "view");
+    const db = base44.asServiceRole.entities;
+
+    const mine = words(`${data.title} ${data.body || ""}`);
+    const myTitle = words(data.title);
+    if (!mine.size) return { items: [] };
+
+    const page = await db.Memory.filter(
+      { care_space_id: access.space.id, archived: { $ne: true } },
+      { sort: "-created_date", limit: 200 },
+    );
+
+    const items = (page.items || [])
+      .filter((memory) => memory.id !== data.exclude_id)
+      .map((memory) => {
+        const theirs = words(
+          [
+            memory.title,
+            memory.body,
+            memory.place,
+            (memory.people || []).join(" "),
+            (memory.tags || []).join(" "),
+          ].join(" "),
+        );
+        const score = Math.min(1, overlap(mine, theirs) * 0.7 + overlap(myTitle, words(memory.title)) * 0.3);
+        return {
+          id: memory.id,
+          title: memory.title,
+          excerpt: (memory.body || "").slice(0, 140),
+          memory_date: memory.memory_date || "",
+          score: Math.round(score * 100),
+        };
+      })
+      .filter((memory) => memory.score >= 42)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3);
+
+    return { items };
+  });

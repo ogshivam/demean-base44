@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BellRing, Pencil, Plus, Trash2 } from "lucide-react";
+import { BellRing, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/app/PageHeader";
 import EmptyState from "@/components/common/EmptyState";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
+import NaturalReminderDialog from "@/components/reminders/NaturalReminderDialog";
 import ReminderDialog from "@/components/reminders/ReminderDialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -30,6 +31,7 @@ function RemindersPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [describeOpen, setDescribeOpen] = useState(false);
 
   const { data, isLoading } = useQuery({ queryKey: ["reminders"], queryFn: () => listReminders() });
 
@@ -100,10 +102,16 @@ function RemindersPage() {
         description="Routines for the day. They appear on the Today screen at their time — a reminder is never treated as proof that something was done."
         actions={
           data.can_create ? (
-            <Button className="rounded-full" onClick={openNew}>
-              <Plus className="mr-2 h-4 w-4" strokeWidth={1.9} />
-              New reminder
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" className="rounded-full" onClick={() => setDescribeOpen(true)}>
+                <Sparkles className="mr-2 h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                Describe it
+              </Button>
+              <Button className="rounded-full" onClick={openNew}>
+                <Plus className="mr-2 h-4 w-4" strokeWidth={1.9} />
+                New reminder
+              </Button>
+            </div>
           ) : null
         }
       />
@@ -145,6 +153,7 @@ function RemindersPage() {
       )}
 
       <ReminderDialog open={dialogOpen} onOpenChange={setDialogOpen} reminder={editing} />
+      <NaturalReminderDialog open={describeOpen} onOpenChange={setDescribeOpen} />
 
       <ConfirmDialog
         open={!!pendingDelete}
