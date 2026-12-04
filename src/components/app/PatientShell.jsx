@@ -24,6 +24,12 @@ export default function PatientShell({ children, role, spaces = [] }) {
   return (
     <PatientDisplayProvider>
       <div className="patient-shell min-h-screen bg-background pb-32">
+        <a
+          href="#patient-main"
+          className="sr-only fixed left-4 top-4 z-50 rounded-2xl bg-primary px-5 py-3 text-base font-semibold text-primary-foreground focus:not-sr-only focus:outline-none focus:ring-4 focus:ring-ring"
+        >
+          Skip to today’s content
+        </a>
         <header className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 px-5 pb-2 pt-6">
           <Brand size="sm" to="/patient/today" />
           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -46,7 +52,7 @@ export default function PatientShell({ children, role, spaces = [] }) {
           </div>
         </header>
 
-        <main id="patient-main" className="mx-auto w-full max-w-3xl px-5 pb-6 pt-2">
+        <main id="patient-main" tabIndex="-1" className="mx-auto w-full max-w-3xl px-5 pb-6 pt-2">
           {children}
         </main>
 

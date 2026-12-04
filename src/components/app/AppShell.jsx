@@ -35,7 +35,7 @@ function NavList({ membership, onNavigate }) {
   const items = navItemsFor(membership);
 
   return (
-    <nav className="space-y-1">
+    <nav aria-label="Care space sections" className="space-y-1">
       {items.map((item) => {
         const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
         return (
@@ -43,6 +43,7 @@ function NavList({ membership, onNavigate }) {
             key={item.to}
             to={item.to}
             onClick={onNavigate}
+            aria-current={active ? "page" : undefined}
             className={cn(
               "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
               active
@@ -69,6 +70,12 @@ export default function AppShell({ membership, user, spaces = [], children }) {
 
   return (
     <div className="min-h-screen bg-background">
+      <a
+        href="#caregiver-main"
+        className="sr-only fixed left-4 top-4 z-50 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground focus:not-sr-only focus:outline-none focus:ring-4 focus:ring-ring"
+      >
+        Skip to main content
+      </a>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border/70 bg-sidebar lg:flex">
         <div className="px-6 py-6">
           <Brand size="sm" to="/caregiver/dashboard" />
@@ -132,7 +139,9 @@ export default function AppShell({ membership, user, spaces = [], children }) {
           </Sheet>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 sm:py-10">{children}</main>
+        <main id="caregiver-main" tabIndex="-1" className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 sm:py-10">
+          {children}
+        </main>
       </div>
     </div>
   );
