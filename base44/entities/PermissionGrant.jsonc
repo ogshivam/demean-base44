@@ -19,7 +19,10 @@
         "activity",
         "audit",
         "invitations",
-        "consent"
+        "consent",
+        "routines",
+        "priority",
+        "export"
       ],
       "enumColors": [
         "blue",
@@ -27,7 +30,10 @@
         "yellow",
         "purple",
         "pink",
-        "gray"
+        "gray",
+        "green",
+        "blue",
+        "blue"
       ]
     },
     "allowed_actions": {

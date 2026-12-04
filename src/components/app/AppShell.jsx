@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Archive, BellRing, Eye, History, Images, LayoutDashboard, ListChecks, LogOut, Mail, Menu, Settings, Sunrise, Users } from "lucide-react";
+import { Archive, BellRing, Download, Eye, History, Images, LayoutDashboard, ListChecks, LogOut, Mail, Menu, Settings, Sunrise, Users } from "lucide-react";
 import Brand from "@/components/Brand";
 import SpaceSwitcher from "@/components/app/SpaceSwitcher";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,7 @@ function navItemsFor(membership) {
     },
     { to: "/caregiver/archived", label: "Archived", icon: Archive, show: membership?.role === "owner" },
     { to: "/caregiver/settings", label: "Care space", icon: Settings, show: true },
+    { to: "/data", label: "Your data", icon: Download, show: true },
   ].filter((item) => item.show);
 }
 

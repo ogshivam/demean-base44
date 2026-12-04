@@ -1,0 +1,82 @@
+{
+  "name": "ExportRequest",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "requested_by_user_id": {
+      "type": "string"
+    },
+    "requested_by_name": {
+      "type": "string"
+    },
+    "requested_by_email": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "preparing",
+        "ready",
+        "failed"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "red"
+      ],
+      "default": "preparing"
+    },
+    "file_uri": {
+      "type": "string"
+    },
+    "file_name": {
+      "type": "string"
+    },
+    "byte_size": {
+      "type": "number"
+    },
+    "memory_count": {
+      "type": "number"
+    },
+    "media_count": {
+      "type": "number"
+    },
+    "media_bytes": {
+      "type": "number"
+    },
+    "media_skipped": {
+      "type": "number"
+    },
+    "warnings": {
+      "type": "string"
+    },
+    "error": {
+      "type": "string"
+    },
+    "started_at": {
+      "type": "string"
+    },
+    "completed_at": {
+      "type": "string"
+    },
+    "downloaded_at": {
+      "type": "string"
+    },
+    "download_count": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "care_space_id",
+    "requested_by_user_id",
+    "status"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

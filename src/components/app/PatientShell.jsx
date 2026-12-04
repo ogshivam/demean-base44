@@ -28,6 +28,12 @@ export default function PatientShell({ children, role, spaces = [] }) {
           <Brand size="sm" to="/patient/today" />
           <div className="flex flex-wrap items-center justify-end gap-2">
             <PatientSpaceSwitcher spaces={spaces} />
+            <Link
+              to="/data"
+              className="flex min-h-[3rem] items-center px-1 text-base font-medium text-muted-foreground hover:text-foreground"
+            >
+              Your data
+            </Link>
             <PatientDisplaySettings />
             {isCaregiverPreview ? (
               <Link

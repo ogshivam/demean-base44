@@ -1,0 +1,129 @@
+{
+  "name": "ErasureRequest",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "member_id": {
+      "type": "string"
+    },
+    "requester_user_id": {
+      "type": "string"
+    },
+    "requester_name": {
+      "type": "string"
+    },
+    "requester_email": {
+      "type": "string"
+    },
+    "requester_role": {
+      "type": "string",
+      "enum": [
+        "owner",
+        "caregiver",
+        "patient"
+      ],
+      "enumColors": [
+        "purple",
+        "blue",
+        "green"
+      ]
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "account",
+        "care_space"
+      ],
+      "enumColors": [
+        "blue",
+        "red"
+      ]
+    },
+    "subject_name": {
+      "type": "string"
+    },
+    "authority": {
+      "type": "string",
+      "enum": [
+        "self",
+        "subject",
+        "owner",
+        "unclear"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "purple",
+        "yellow"
+      ]
+    },
+    "reason": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "submitted",
+        "under_review",
+        "awaiting_verification",
+        "approved",
+        "in_progress",
+        "completed",
+        "rejected",
+        "cancelled"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "yellow",
+        "purple",
+        "blue",
+        "green",
+        "red",
+        "gray"
+      ],
+      "default": "submitted"
+    },
+    "status_note": {
+      "type": "string"
+    },
+    "reviewer_user_id": {
+      "type": "string"
+    },
+    "reviewer_name": {
+      "type": "string"
+    },
+    "reviewed_at": {
+      "type": "string"
+    },
+    "verified_at": {
+      "type": "string"
+    },
+    "decided_at": {
+      "type": "string"
+    },
+    "completed_at": {
+      "type": "string"
+    },
+    "outcome_summary": {
+      "type": "string"
+    },
+    "deletion_report": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "care_space_id",
+    "requester_user_id",
+    "scope",
+    "status"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

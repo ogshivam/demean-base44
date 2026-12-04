@@ -75,7 +75,14 @@ function SettingsPage() {
           <div className="rounded-3xl border border-border/70 bg-card p-6">
             <h2 className="font-display text-lg text-foreground">Leave this care space</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              You will lose access immediately. The owner can invite you again later.
+              You will lose access immediately. The owner can invite you again later. The memories,
+              photographs and reminders in this care space stay where they are — they belong to
+              everyone in it.
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              If you also want your own name and email removed from this care space, ask for that
+              first from <span className="font-medium text-foreground">Your data</span>: once you
+              leave, that page is no longer open to you.
             </p>
             <Button
               variant="outline"

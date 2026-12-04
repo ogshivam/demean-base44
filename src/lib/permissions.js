@@ -44,6 +44,15 @@ export const RESOURCES = {
     description: "Who agreed to what, and when",
     actions: { view: "View", manage: "Record" },
   },
+  /**
+   * Taking a copy of the care space out of Demean is a permission of its own.
+   * Viewing memories never implies it, and it is never granted by default.
+   */
+  export: {
+    label: "Data export",
+    description: "Download a copy of this care space — memories, photographs, recordings and reminders",
+    actions: { create: "Export" },
+  },
 };
 
 export const RESOURCE_KEYS = Object.keys(RESOURCES);

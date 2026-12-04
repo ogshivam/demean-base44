@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
-import { History, LayoutGrid, LogOut, UserPlus, Users } from "lucide-react";
+import { History, LayoutGrid, LogOut, ShieldAlert, UserPlus, Users } from "lucide-react";
 import Brand from "@/components/Brand";
 import LoadingScreen from "@/components/app/LoadingScreen";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ const NAV = [
   { to: "/admin/users", label: "Accounts", icon: Users },
   { to: "/admin/provisioning", label: "Provisioning", icon: UserPlus },
   { to: "/admin/activity", label: "Activity", icon: History },
+  { to: "/admin/erasure", label: "Erasure", icon: ShieldAlert },
 ];
 
 function AdminLayout() {
