@@ -38,6 +38,10 @@
       "type": "boolean",
       "default": false
     },
+    "archived_with_parent": {
+      "type": "boolean",
+      "default": false
+    },
     "archived_at": {
       "type": "string"
     },

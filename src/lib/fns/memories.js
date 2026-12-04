@@ -286,9 +286,17 @@ export const deleteMemory = createServerFn({ method: "POST" })
       archived_by_name: access.member.full_name || access.member.email || "",
       archive_reason: data.reason || "",
     };
-    const assets = await db.MemoryAsset.filter({ memory_id: memory.id }, { limit: 100 });
+    // Only assets that are still active are carried down with the parent, and
+    // they are marked so restore brings back exactly these — never one that was
+    // removed on its own earlier.
+    const assets = await db.MemoryAsset.filter(
+      { memory_id: memory.id, archived: { $ne: true } },
+      { limit: 100 },
+    );
     if ((assets.items || []).length) {
-      await db.MemoryAsset.bulkUpdate((assets.items || []).map((asset) => ({ id: asset.id, ...stamp })));
+      await db.MemoryAsset.bulkUpdate(
+        (assets.items || []).map((asset) => ({ id: asset.id, ...stamp, archived_with_parent: true })),
+      );
     }
     await db.Memory.update(memory.id, stamp);
     await audit(base44, access, {

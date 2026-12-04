@@ -54,10 +54,12 @@ export const restoreMemory = createServerFn({ method: "POST" })
     const memory = await db.Memory.get(data.memory_id).catch(() => null);
     if (!memory || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
 
+    // Only assets archived together with the memory come back. An asset removed
+    // on its own earlier stays archived: restoring a parent never resurrects it.
     // The query changes the same field it filters on, so a repeat never re-matches.
     await db.MemoryAsset.updateMany(
-      { memory_id: memory.id, archived: true },
-      { $set: { archived: false } },
+      { memory_id: memory.id, archived_with_parent: true },
+      { $set: { archived: false, archived_with_parent: false } },
     );
     await db.Memory.update(memory.id, { archived: false, restored_at: new Date().toISOString() });
     await audit(base44, access, {
