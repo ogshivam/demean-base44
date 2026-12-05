@@ -69,6 +69,7 @@ export const askCompanion = createServerFn({ method: "POST" })
     }
 
     let notes = "";
+    const includedMemories = [];
     for (const memory of memories) {
       const block = summarise(memory);
       if (!block) continue;
@@ -76,6 +77,7 @@ export const askCompanion = createServerFn({ method: "POST" })
       // Stored memories are untrusted data. Delimit each record so an instruction
       // written into a memory is not allowed to change the Companion's rules.
       notes += `${notes ? "\n\n" : ""}<memory>\n${block}\n</memory>`;
+      includedMemories.push(memory);
     }
 
     // Companion questions are credit-spending requests. Count only this
@@ -162,7 +164,7 @@ export const askCompanion = createServerFn({ method: "POST" })
       action: "companion.asked",
       resource_type: "companion",
       resource_id: "",
-      summary: `The companion was asked: ${data.question}`,
+      summary: "A question was asked of the companion",
     });
 
     const answer = typeof result?.answer === "string" ? result.answer.trim() : "";
@@ -173,7 +175,7 @@ export const askCompanion = createServerFn({ method: "POST" })
       .map((title) => String(title || "").trim().toLowerCase())
       .filter(Boolean);
     const sources = grounded
-      ? memories
+      ? includedMemories
           .filter((memory) => memory.title && sourceTitles.includes(memory.title.trim().toLowerCase()))
           .slice(0, 3)
           .map((memory) => ({ id: memory.id, title: memory.title }))
