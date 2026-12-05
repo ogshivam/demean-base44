@@ -64,6 +64,10 @@ export const Route = createFileRoute("/api/companion/context")({
           people: (memberPage.items || [])
             .filter((member) => member.full_name)
             .map((member) => ({ name: trim(member.full_name, 60), relation: trim(member.relation, 40) })),
+          reminders: (reminderPage.items || [])
+            .filter((item) => item.archived !== true && occursOn(item, zonedNow(timeZone).date) && item.dismissed_on !== zonedNow(timeZone).date)
+            .slice(0, 12)
+            .map((item) => ({ title: trim(item.title, 80), time: trim(item.time_of_day, 5), done: item.last_acknowledged_on === zonedNow(timeZone).date })),
           routines: (routinePage.items || [])
             .sort((a, b) => String(a.time_of_day || "").localeCompare(String(b.time_of_day || "")))
             .map((routine) => ({ title: trim(routine.name, 80), time: trim(routine.time_of_day, 5) })),
