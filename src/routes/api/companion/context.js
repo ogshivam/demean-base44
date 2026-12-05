@@ -40,10 +40,12 @@ export const Route = createFileRoute("/api/companion/context")({
             },
             { sort: "-created_date", limit: MEMORY_LIMIT },
           ),
-          db.Routine.filter(
-            { care_space_id: access.space.id, archived: { $ne: true }, active: { $ne: false } },
-            { limit: ROUTINE_LIMIT },
-          ),
+          access.can("routines", "view")
+            ? db.Routine.filter(
+                { care_space_id: access.space.id, archived: { $ne: true }, active: { $ne: false } },
+                { limit: ROUTINE_LIMIT },
+              )
+            : { items: [] },
           db.Member.filter(
             { care_space_id: access.space.id, status: "active" },
             { limit: PEOPLE_LIMIT },
