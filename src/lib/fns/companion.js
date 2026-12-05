@@ -30,7 +30,7 @@ export const getCompanion = createServerFn({ method: "GET" })
     const base44 = context.getBase44();
     const access = await requireMember(base44, context.user, "memories", "view");
     const page = await base44.asServiceRole.entities.Memory.filter(
-      { care_space_id: access.space.id, archived: { $ne: true } },
+      { care_space_id: access.space.id, archived: { $ne: true }, ...(access.role === "patient" ? { visibility: { $ne: "caregiver" } } : {}) },
       { sort: "-created_date", limit: 24 },
     );
     const memories = page.items || [];
@@ -57,7 +57,7 @@ export const askCompanion = createServerFn({ method: "POST" })
 
     // Archived memories are never grounding material, even if they still exist.
     const page = await db.Memory.filter(
-      { care_space_id: access.space.id, archived: { $ne: true } },
+      { care_space_id: access.space.id, archived: { $ne: true }, ...(access.role === "patient" ? { visibility: { $ne: "caregiver" } } : {}) },
       { sort: "-created_date", limit: MEMORY_LIMIT },
     );
     const memories = page.items || [];
