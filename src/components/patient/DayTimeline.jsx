@@ -2,6 +2,7 @@ import { BellRing, Check, HandHeart, Sunrise, Timer } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { formatTime12 } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 const toMinutes = (value) => {
   const [hours, minutes] = String(value || "09:00").split(":").map(Number);
@@ -35,6 +36,7 @@ const SECTIONS = [
 ];
 
 function DayItem({ item, url, busy, onDone, onSnooze, onHelp }) {
+  const { t } = useLanguage();
   return (
     <li
       className={cn(
@@ -78,7 +80,7 @@ function DayItem({ item, url, busy, onDone, onSnooze, onHelp }) {
       {item.done ? (
         <p className="mt-4 flex items-center gap-2 text-lg font-medium text-primary">
           <Check className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
-          Done
+          {t("done")}
         </p>
       ) : item.canAct === false ? null : (
         <>
@@ -87,11 +89,11 @@ function DayItem({ item, url, busy, onDone, onSnooze, onHelp }) {
               type="button"
               onClick={() => onDone(item)}
               disabled={busy}
-              aria-label={`I have done this: ${item.title}`}
+              aria-label={`${t("doneAction")}: ${item.title}`}
               className="mt-5 flex min-h-[4rem] w-full items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-xl font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
             >
               <Check className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
-              I’ve done this
+              {t("doneAction")}
             </button>
           )}
           <div className="mt-2 grid grid-cols-2 gap-2">
@@ -102,7 +104,7 @@ function DayItem({ item, url, busy, onDone, onSnooze, onHelp }) {
               className="flex min-h-[3.25rem] items-center justify-center gap-2 rounded-2xl border border-border px-4 text-base font-medium text-foreground transition-colors hover:border-primary/40 disabled:opacity-60"
             >
               <Timer className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-              Remind me later
+              {t("remindLater")}
             </button>
             <button
               type="button"
@@ -111,7 +113,7 @@ function DayItem({ item, url, busy, onDone, onSnooze, onHelp }) {
               className="flex min-h-[3.25rem] items-center justify-center gap-2 rounded-2xl border border-border px-4 text-base font-medium text-foreground transition-colors hover:border-primary/40 disabled:opacity-60"
             >
               <HandHeart className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-              Ask for help
+              {t("askHelp")}
             </button>
           </div>
         </>
@@ -121,10 +123,11 @@ function DayItem({ item, url, busy, onDone, onSnooze, onHelp }) {
 }
 
 export default function DayTimeline({ items, minutes, urls = {}, busy = false, onDone, onSnooze, onHelp }) {
+  const { t } = useLanguage();
   if (!items.length) {
     return (
       <p className="mt-4 rounded-3xl border border-border bg-card px-6 py-8 text-xl leading-relaxed text-muted-foreground">
-        Nothing is planned for today.
+        {t("nothingPlanned")}
       </p>
     );
   }
@@ -137,9 +140,9 @@ export default function DayTimeline({ items, minutes, urls = {}, busy = false, o
         const entries = buckets[section.key];
         if (!entries.length) return null;
         return (
-          <section key={section.key} aria-label={section.label}>
+          <section key={section.key} aria-label={t(section.key)}>
             <h3 className="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-              {section.label}
+              {t(section.key)}
             </h3>
             <ul className="mt-3 space-y-4">
               {entries.map((item) => (

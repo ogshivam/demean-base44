@@ -5,6 +5,7 @@ import PatientDisplaySettings from "@/components/patient/PatientDisplaySettings"
 import PatientSpaceSwitcher from "@/components/patient/PatientSpaceSwitcher";
 import { PatientDisplayProvider } from "@/lib/PatientDisplayContext";
 import { cn } from "@/lib/utils";
+import { LanguageSelect, useLanguage } from "@/lib/language";
 
 const DESTINATIONS = [
   { to: "/patient/today", label: "Today", icon: Sun },
@@ -19,6 +20,7 @@ const DESTINATIONS = [
  */
 export default function PatientShell({ children, role, spaces = [] }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { t } = useLanguage();
   const isCaregiverPreview = role && role !== "patient";
 
   return (
@@ -38,15 +40,16 @@ export default function PatientShell({ children, role, spaces = [] }) {
               to="/data"
               className="flex min-h-[3rem] items-center px-1 text-base font-medium text-muted-foreground hover:text-foreground"
             >
-              Your data
+              {t("data")}
             </Link>
             <PatientDisplaySettings />
+            <LanguageSelect />
             {isCaregiverPreview ? (
               <Link
                 to="/caregiver/dashboard"
                 className="flex min-h-[3rem] items-center px-1 text-base font-medium text-muted-foreground hover:text-foreground"
               >
-                Back to care space
+                {t("backCare")}
               </Link>
             ) : null}
           </div>
@@ -72,7 +75,7 @@ export default function PatientShell({ children, role, spaces = [] }) {
                 >
                   <item.icon className="h-7 w-7" strokeWidth={1.7} aria-hidden="true" />
                   <span className={cn("text-center leading-tight", active ? "font-semibold" : "font-medium")}>
-                    {item.label}
+                    {t(item.to.endsWith("today") ? "today" : item.to.endsWith("memories") ? "memories" : "people")}
                   </span>
                   <span
                     aria-hidden="true"

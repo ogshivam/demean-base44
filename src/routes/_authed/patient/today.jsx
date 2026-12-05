@@ -19,6 +19,7 @@ import { getToday } from "@/lib/fns/today";
 import { useCareSpace } from "@/lib/useCareSpace";
 import { useMediaUrls } from "@/lib/useMediaUrls";
 import { useOfflineCopy } from "@/lib/useOfflineCopy";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/patient/today")({
   head: () => ({ meta: [{ title: "Today — Demean" }] }),
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/_authed/patient/today")({
 });
 
 function PatientTodayPage() {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const { data: bootstrap } = useCareSpace();
@@ -62,7 +64,7 @@ function PatientTodayPage() {
     },
     onError: (_error, item) => {
       setNote("");
-      setFailed(item);
+      setFailed({ item, action: "done" });
     },
   });
 
@@ -78,7 +80,7 @@ function PatientTodayPage() {
     },
     onError: (_error, item) => {
       setNote("");
-      setFailed(item);
+      setFailed({ item, action: "snooze" });
     },
   });
 
@@ -173,7 +175,7 @@ function PatientTodayPage() {
 
       <section aria-labelledby="today-plan">
         <h2 id="today-plan" className="text-lg font-semibold text-foreground">
-          Your day
+          {t("yourDay")}
         </h2>
         <DayTimeline
           items={timeline}
@@ -189,11 +191,11 @@ function PatientTodayPage() {
           <div role="alert" className="mt-4 rounded-2xl border border-destructive/40 bg-destructive/[0.06] px-5 py-4">
             <p className="text-lg font-medium text-foreground">That didn't save</p>
             <p className="mt-1 text-base leading-relaxed text-muted-foreground">
-              “{failed.title}” is still not marked as done. Please try again.
+              “{failed.item.title}” was not {failed.action === "snooze" ? "snoozed" : "marked as done"}. Please try again.
             </p>
             <Button
-              onClick={() => done.mutate(failed)}
-              disabled={done.isPending}
+              onClick={() => failed.action === "snooze" ? snooze.mutate(failed.item) : done.mutate(failed.item)}
+              disabled={done.isPending || snooze.isPending}
               className="mt-4 min-h-[3.5rem] w-full rounded-2xl text-lg"
             >
               Try again
@@ -209,7 +211,7 @@ function PatientTodayPage() {
       {data.can.memories ? (
         <section aria-labelledby="today-memory">
           <h2 id="today-memory" className="text-lg font-semibold text-foreground">
-            A memory for today
+            {t("memoryToday")}
           </h2>
           {data.memory ? (
             <Link
@@ -247,7 +249,7 @@ function PatientTodayPage() {
           className="flex min-h-[5.5rem] items-center gap-4 rounded-3xl border border-border bg-card px-6 py-5 text-xl font-medium text-foreground transition-colors hover:border-primary/30"
         >
           <Images className="h-7 w-7 text-primary" strokeWidth={1.6} />
-          My memories
+          {t("memories")}
           <span className="ml-auto text-lg text-muted-foreground">{data.counts.memories}</span>
         </Link>
         <Link
@@ -255,7 +257,7 @@ function PatientTodayPage() {
           className="flex min-h-[5.5rem] items-center gap-4 rounded-3xl border border-border bg-card px-6 py-5 text-xl font-medium text-foreground transition-colors hover:border-primary/30"
         >
           <Heart className="h-7 w-7 text-accent" strokeWidth={1.6} />
-          My people
+          {t("people")}
           <span className="ml-auto text-lg text-muted-foreground">{data.counts.people}</span>
         </Link>
         <Link

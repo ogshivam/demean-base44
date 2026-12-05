@@ -10,16 +10,16 @@ const HERO_IMAGE =
  */
 export default function WelcomeHero() {
   return (
-    <div className="relative">
+    <div className="relative [perspective:1200px]">
       <div className="absolute -inset-6 -z-10 rounded-[3rem] bg-gradient-to-br from-accent/15 via-transparent to-primary/10 blur-2xl" />
-      <figure className="relative overflow-hidden rounded-[2rem] border border-border/70 bg-card shadow-lift">
+      <figure className="relative overflow-hidden rounded-[2rem] border border-border/70 bg-card shadow-lift motion-safe:transition-transform motion-safe:duration-500 lg:[transform:rotateY(-7deg)_rotateX(3deg)] lg:hover:[transform:rotateY(0deg)_rotateX(0deg)]">
         <Image
           src={HERO_IMAGE}
           alt="An open family photo album on a linen-covered table in morning light"
           className="aspect-[4/5] w-full sm:aspect-[5/6]"
         />
         <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/45 via-black/10 to-transparent px-6 pb-6 pt-16 text-[13px] font-medium text-white/95">
-          Summer in the garden, 1978 — kept for Margaret
+          Family stories, kept close for the days ahead
         </figcaption>
       </figure>
 
@@ -30,13 +30,13 @@ export default function WelcomeHero() {
             <CalendarHeart className="h-4 w-4" strokeWidth={1.6} />
           </span>
           <div className="leading-tight">
-            <p className="text-sm font-medium text-foreground">Morning tablets</p>
-            <p className="text-xs text-muted-foreground">8:00 — after breakfast</p>
+            <p className="text-sm font-medium text-foreground">Morning chai</p>
+            <p className="text-xs text-muted-foreground">8:00 — a familiar start</p>
           </div>
         </div>
         <div className="mt-3 flex items-start gap-2 border-t border-border/70 pt-3 text-xs leading-relaxed text-muted-foreground">
           <Quote className="mt-0.5 h-3 w-3 shrink-0 text-accent" strokeWidth={2} />
-          <span>“That was the summer your father built the bench.”</span>
+          <span>“Do you remember our family gathering?”</span>
         </div>
       </div>
     </div>

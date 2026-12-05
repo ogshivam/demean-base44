@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { getCheckIn, saveCheckIn } from "@/lib/fns/checkins";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 const MOODS = [
   { value: "good", label: "Good", icon: Sun },
@@ -19,6 +20,7 @@ const MOODS = [
  * or inferred — it is simply a few words their family can read.
  */
 export default function CheckInCard() {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const { data } = useQuery({ queryKey: ["checkin"], queryFn: () => getCheckIn() });
   const [mood, setMood] = useState("");
@@ -38,10 +40,10 @@ export default function CheckInCard() {
     onSuccess: (_result, _variables) => {
       queryClient.invalidateQueries({ queryKey: ["checkin"] });
       queryClient.invalidateQueries({ queryKey: ["checkins"] });
-      setStatus(shared ? "Saved. Your family can see this." : "Saved. Only you can see this.");
-      toast.success("Saved");
+      setStatus(t(shared ? "savedFamily" : "savedPrivate"));
+      toast.success(t("save"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be saved."),
+    onError: (error) => toast.error(error?.message || t("saveError")),
   });
 
   if (!data?.can_check_in) return null;
@@ -49,7 +51,7 @@ export default function CheckInCard() {
   return (
     <section aria-labelledby="checkin-heading" className="rounded-3xl border border-border bg-card p-6">
       <h2 id="checkin-heading" className="font-display text-2xl leading-snug text-foreground">
-        How are you today?
+        {t("howToday")}
       </h2>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -67,14 +69,14 @@ export default function CheckInCard() {
             )}
           >
             <option.icon className="h-7 w-7" strokeWidth={1.6} aria-hidden="true" />
-            {option.label}
+            {t(option.value)}
           </button>
         ))}
       </div>
 
       <div className="mt-4">
         <label htmlFor="checkin-note" className="text-lg font-medium text-foreground">
-          Anything you would like to say?
+          {t("sayAnything")}
         </label>
         <Textarea
           id="checkin-note"
@@ -82,7 +84,7 @@ export default function CheckInCard() {
           onChange={(event) => setNote(event.target.value)}
           rows={3}
           maxLength={600}
-          placeholder="A short note, if you feel like it"
+          placeholder={t("notePlaceholder")}
           className="mt-2 text-lg"
         />
       </div>
@@ -95,9 +97,9 @@ export default function CheckInCard() {
           className="mt-1 h-5 w-5 rounded border-border"
         />
         <span className="text-base leading-relaxed text-foreground">
-          Share this with my family
+          {t("shareFamily")}
           <span className="mt-0.5 block text-sm text-muted-foreground">
-            If you leave this unticked, nobody else can see it.
+            {t("privateHelp")}
           </span>
         </span>
       </label>
@@ -108,13 +110,13 @@ export default function CheckInCard() {
         onClick={() => save.mutate()}
       >
         <Check className="mr-2 h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
-        {save.isPending ? "Saving…" : "Save"}
+        {save.isPending ? t("saving") : t("save")}
       </Button>
 
       {status ? (
         <p className="mt-3 text-base text-muted-foreground">{status}</p>
       ) : data?.entry ? (
-        <p className="mt-3 text-base text-muted-foreground">You already checked in today.</p>
+        <p className="mt-3 text-base text-muted-foreground">{t("alreadyChecked")}</p>
       ) : null}
 
       <LiveStatus>{status}</LiveStatus>

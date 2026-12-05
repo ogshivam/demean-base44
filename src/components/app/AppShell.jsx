@@ -8,6 +8,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { useSignOut } from "@/lib/useSignOut";
 import { can } from "@/lib/useCareSpace";
 import { cn } from "@/lib/utils";
+import { LanguageSelect, useLanguage } from "@/lib/language";
 
 function navItemsFor(membership) {
   return [
@@ -35,6 +36,8 @@ function navItemsFor(membership) {
 }
 
 function NavList({ membership, onNavigate }) {
+  const { t } = useLanguage();
+  const labels = { Overview: "overview", Memories: "memories", "Stories to review": "stories", Reminders: "reminders", Routines: "routines", "Priority board": "priority", "Check-ins": "checkins", "Check-in chats": "chats", "Care engagement": "engagement", "People & access": "access", Invitations: "invitations", Activity: "activity", Archived: "archived", "Care space": "space", "Your data": "data" };
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const items = navItemsFor(membership);
 
@@ -56,7 +59,7 @@ function NavList({ membership, onNavigate }) {
             )}
           >
             <item.icon className="h-4 w-4 shrink-0" strokeWidth={1.7} />
-            {item.label}
+            {t(labels[item.label])}
           </Link>
         );
       })}
@@ -89,6 +92,7 @@ export default function AppShell({ membership, user, spaces = [], children }) {
           <NavList membership={membership} />
         </div>
         <div className="border-t border-sidebar-border p-4">
+          <LanguageSelect sidebar />
           <div className="mb-3 px-1">
             <p className="truncate text-sm font-medium text-sidebar-foreground">{user.full_name || "Signed in"}</p>
             <p className="truncate text-xs text-sidebar-foreground/75">{user.email}</p>
@@ -120,7 +124,7 @@ export default function AppShell({ membership, user, spaces = [], children }) {
                 <Menu className="h-5 w-5" strokeWidth={1.7} />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-72 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground">
+            <SheetContent side="left" className="flex w-72 flex-col overflow-y-auto border-sidebar-border bg-sidebar p-0 text-sidebar-foreground">
               <SheetTitle className="sr-only">Navigation</SheetTitle>
               <div className="px-6 py-6">
                 <Brand size="sm" tone="sidebar" to="/caregiver/dashboard" />
@@ -130,6 +134,7 @@ export default function AppShell({ membership, user, spaces = [], children }) {
                 <NavList membership={membership} onNavigate={() => setMenuOpen(false)} />
               </div>
               <div className="mt-8 border-t border-sidebar-border p-4">
+                <LanguageSelect sidebar />
                 <Button
                   variant="ghost"
                   className="w-full justify-start gap-2 rounded-xl px-3 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"

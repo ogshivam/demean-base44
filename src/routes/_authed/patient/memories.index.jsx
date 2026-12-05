@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listMemories } from "@/lib/fns/memories";
 import { useMediaUrls } from "@/lib/useMediaUrls";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/patient/memories/")({
   head: () => ({ meta: [{ title: "My memories — Demean" }] }),
@@ -48,10 +49,11 @@ function groupByEra(items) {
 }
 
 function PatientMemoriesPage() {
+  const { t } = useLanguage();
   const [search, setSearch] = useState("");
   const query = useDebounced(search);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["memories", query, ""],
     queryFn: () => listMemories({ data: { query: query || undefined } }),
   });
@@ -60,7 +62,7 @@ function PatientMemoriesPage() {
 
   return (
     <div className="space-y-6 pt-2">
-      <h1 className="font-display text-4xl leading-tight text-foreground">My memories</h1>
+      <h1 className="font-display text-4xl leading-tight text-foreground">{t("memories")}</h1>
 
       {data?.can_create ? (
         <Link
@@ -68,13 +70,13 @@ function PatientMemoriesPage() {
           className="flex min-h-[4.5rem] w-full items-center justify-center gap-3 rounded-2xl bg-primary px-6 text-xl font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         >
           <Plus className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
-          Add a memory
+          {t("addMemory")}
         </Link>
       ) : null}
 
       <div className="relative">
         <label htmlFor="patient-memory-search" className="sr-only">
-          Look for a name or a place
+          {t("searchMemory")}
         </label>
         <Search
           className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
@@ -85,7 +87,7 @@ function PatientMemoriesPage() {
           id="patient-memory-search"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Look for a name or a place"
+          placeholder={t("searchMemory")}
           className="h-14 rounded-2xl text-lg"
           style={{ paddingLeft: "3.25rem" }}
           maxLength={120}
@@ -98,6 +100,8 @@ function PatientMemoriesPage() {
             <Skeleton key={index} className="h-56 rounded-2xl" />
           ))}
         </div>
+      ) : isError ? (
+        <div role="alert" className="rounded-3xl border border-border bg-card px-6 py-8 text-center"><p className="text-lg text-foreground">{t("loadError")}</p><button type="button" onClick={() => refetch()} className="mt-4 min-h-12 rounded-xl bg-primary px-6 text-primary-foreground">{t("retry")}</button></div>
       ) : groups.length ? (
         <div className="space-y-9">
           {groups.map(([era, memories]) => (
@@ -122,19 +126,20 @@ function PatientMemoriesPage() {
         <div className="rounded-3xl border border-border bg-card px-6 py-12 text-center">
           <Images className="mx-auto h-8 w-8 text-muted-foreground/50" strokeWidth={1.4} aria-hidden="true" />
           <p className="mt-4 text-xl leading-relaxed text-muted-foreground">
-            {query ? "Nothing matches that. Try another word." : "There are no memories here yet."}
+            {t(query ? "noMatches" : "noMemories")}
           </p>
         </div>
       )}
 
       <LiveStatus>
         {isLoading
-          ? "Looking for memories."
+          ? t("loadingMemories")
+          : isError ? t("loadError")
           : data?.items?.length
             ? ""
             : query
-              ? "Nothing matches that. Try another word."
-              : "There are no memories here yet."}
+              ? t("noMatches")
+              : t("noMemories")}
       </LiveStatus>
     </div>
   );

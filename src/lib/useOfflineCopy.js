@@ -45,11 +45,13 @@ export function useOfflineCopy(key, data, scope) {
     }
     try {
       const raw = window.localStorage.getItem(storageKey);
-      setSaved(raw ? JSON.parse(raw) : null);
+      setSaved(raw ? { key: storageKey, value: JSON.parse(raw) } : null);
     } catch {
       setSaved(null);
     }
   }, [storageKey, data]);
 
-  return saved;
+  // Effects run after rendering: never return the previous care space's copy
+  // during the render in which the active scope changes.
+  return saved?.key === storageKey ? saved.value : null;
 }

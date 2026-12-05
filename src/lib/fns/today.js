@@ -68,7 +68,7 @@ export const getToday = createServerFn({ method: "POST" })
       db.PatientProfile.filter({ care_space_id: access.space.id }),
       db.Member.filter({ care_space_id: access.space.id, status: "active" }),
       groupAssets(db, access.space.id),
-      canMemories ? db.Memory.count({ care_space_id: access.space.id }) : 0,
+      canMemories ? db.Memory.count({ care_space_id: access.space.id, archived: { $ne: true }, visibility: { $ne: "caregiver" } }) : 0,
       canRoutines
         ? db.Routine.filter(
             { care_space_id: access.space.id, active: true, archived: { $ne: true } },

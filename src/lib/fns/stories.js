@@ -39,7 +39,7 @@ export const listStories = createServerFn({ method: "POST" })
     const rows = (await db.Story.filter(query, { sort: "-created_date", limit: 100 })).items || [];
     const ids = rows.map((row) => row.id);
     const assets = ids.length
-      ? await db.StoryAsset.filter({ care_space_id: access.space.id, story_id: { $in: ids } })
+      ? (await db.StoryAsset.filter({ care_space_id: access.space.id, story_id: { $in: ids } }, { limit: 800 })).items || []
       : [];
     const urls = await signFiles(
       base44,
@@ -228,7 +228,7 @@ export const reviewStory = createServerFn({ method: "POST" })
     const people = edits.people || story.people || [];
     const place = edits.place ?? story.place ?? "";
 
-    const assets = await db.StoryAsset.filter({ care_space_id: access.space.id, story_id: story.id });
+    const assets = (await db.StoryAsset.filter({ care_space_id: access.space.id, story_id: story.id }, { limit: 8 })).items || [];
     const cover = assets.find((asset) => asset.kind !== "audio");
 
     const memory = await db.Memory.create({

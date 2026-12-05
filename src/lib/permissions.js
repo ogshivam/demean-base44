@@ -31,7 +31,7 @@ export const RESOURCES = {
   checkins: {
     label: "Daily check-ins",
     description: "How the day is going, when the patient chooses to share it",
-    actions: { view: "View", create: "Check in" },
+    actions: { view: "View", create: "Check in", update: "Manage check-ins" },
   },
   priority: {
     label: "Priority board",

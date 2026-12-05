@@ -48,7 +48,7 @@ export async function notifyPerson(base44, { careSpaceId, timeZone, userId, kind
       if (pref.patient_paused === true) return { sent: 0, reason: "Notifications are paused." };
       if (inQuietHours(pref, timeZone)) return { sent: 0, reason: "Quiet hours." };
       const types = pref.types || [];
-      if (kind && types.length && !types.includes(kind)) return { sent: 0, reason: "That kind is switched off." };
+      if (kind && Array.isArray(pref.types) && !types.includes(kind)) return { sent: 0, reason: "That kind is switched off." };
     }
 
     await db.Notification.create({

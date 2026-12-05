@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Loader2, Pause, Play, RotateCcw, Square, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,10 @@ export default function MemoryNarrator({ memoryId, title }) {
   const [message, setMessage] = useState("");
   const [showWords, setShowWords] = useState(false);
 
+  useEffect(() => () => {
+    window.speechSynthesis?.cancel();
+  }, []);
+
   const speakOnDevice = (script) => {
     const synth = typeof window !== "undefined" ? window.speechSynthesis : null;
     if (!synth || typeof SpeechSynthesisUtterance === "undefined") {
@@ -29,6 +33,7 @@ export default function MemoryNarrator({ memoryId, title }) {
     const utterance = new SpeechSynthesisUtterance(script);
     utterance.rate = rate;
     utterance.onend = () => setPlaying(false);
+    utterance.onerror = () => setPlaying(false);
     synth.cancel();
     synth.speak(utterance);
     setPlaying(true);
@@ -53,8 +58,10 @@ export default function MemoryNarrator({ memoryId, title }) {
 
   const start = () => {
     if (url) {
-      audioRef.current?.play().catch(() => setMessage("Press play once more to hear it."));
-      setPlaying(true);
+      audioRef.current?.play().then(() => setPlaying(true)).catch(() => {
+        setPlaying(false);
+        setMessage("Press play once more to hear it.");
+      });
       return;
     }
     load.mutate();
@@ -66,8 +73,7 @@ export default function MemoryNarrator({ memoryId, title }) {
         audioRef.current?.pause();
         setPlaying(false);
       } else {
-        audioRef.current?.play().catch(() => setPlaying(false));
-        setPlaying(true);
+        audioRef.current?.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
       }
       return;
     }

@@ -15,7 +15,14 @@ export const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thurs
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MS = 86400000;
 
-export const isDateString = (value) => ISO_DATE.test(String(value || ""));
+export const isDateString = (value) => {
+  const date = String(value || "");
+  if (!ISO_DATE.test(date)) return false;
+  const [year, month, day] = date.split("-").map(Number);
+  const parsed = new Date(`${date}T00:00:00Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
+};
 
 const pad = (value) => String(value).padStart(2, "0");
 const stamp = (milliseconds) => {

@@ -26,7 +26,7 @@ export const getNotificationPreferences = createServerFn({ method: "POST" })
     return {
       role: access.role,
       enabled: row ? row.enabled !== false : defaults.enabled,
-      types: row?.types?.length ? row.types : defaults.types,
+      types: Array.isArray(row?.types) ? row.types : defaults.types,
       quiet_start: row?.quiet_start || defaults.quiet_start,
       quiet_end: row?.quiet_end || defaults.quiet_end,
       patient_paused: row?.patient_paused === true,
