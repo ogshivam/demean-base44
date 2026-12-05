@@ -51,6 +51,9 @@ export const Route = createFileRoute("/api/companion/context")({
             { care_space_id: access.space.id, status: "active" },
             { limit: PEOPLE_LIMIT },
           ),
+          access.can("reminders", "view")
+            ? db.Reminder.filter({ care_space_id: access.space.id, active: true }, { sort: "time_of_day", limit: 100 })
+            : { items: [] },
         ]);
 
         const profile = profilePage.items?.[0] || {};
