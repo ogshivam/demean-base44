@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { requireUserRoute } from "@/lib/auth-middleware";
 import { requireMember, zonedNow } from "@/lib/server/access.server";
+import { occursOn } from "@/lib/recurrence";
 
 // The one tool the spoken companion may call. It returns the bounded set of
 // facts this person is already allowed to see, and nothing else: no caregiver-
