@@ -30,7 +30,7 @@ export const Route = createFileRoute("/api/companion/context")({
         const db = base44.asServiceRole.entities;
         const timeZone = access.space.timezone || "UTC";
 
-        const [profilePage, memoryPage, routinePage, memberPage] = await Promise.all([
+        const [profilePage, memoryPage, routinePage, memberPage, reminderPage] = await Promise.all([
           db.PatientProfile.filter({ care_space_id: access.space.id }, { limit: 1 }),
           db.Memory.filter(
             {
