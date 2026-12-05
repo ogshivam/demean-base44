@@ -39,7 +39,7 @@ export const VOICE_INSTRUCTIONS = [
 
 /** How the voice model should use the tool it is given. */
 export const AGENT_INSTRUCTIONS = [
-  "Call companion_context before answering any question about the person's memories, family, routines or today's plan. It returns only what this person may already see.",
+  "Call companion_context before answering any question about the person's memories, family, routines, reminders or today's plan. It returns only what this person may already see.",
   "Answer only from what the tool returns. Never add facts of your own, never guess a name, place or date, and never use general knowledge about the world.",
   "Keep every spoken answer to two or three short sentences, in plain words, with no lists or formatting.",
   "If the tool returns nothing on the topic, say warmly that you don't know that one and suggest asking their family.",
