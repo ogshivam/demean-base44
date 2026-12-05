@@ -9,6 +9,10 @@
       "type": "boolean",
       "default": false
     },
+    "voice_enabled": {
+      "type": "boolean",
+      "default": false
+    },
     "time_of_day": {
       "type": "string"
     },

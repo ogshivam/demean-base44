@@ -1,0 +1,63 @@
+{
+  "profiles": [
+    {
+      "id": "7b3c9e41a2d84f60b1c5e9d2",
+      "name": "Companion voice",
+      "description": "Tool set for Ada, the spoken companion on the patient's Today screen. She may read only the bounded context this person is already allowed to see (memories shared with the patient, people, today's routines) through companion_context. No entity tools, no agents, no writes: saving a check-in is always the person's own action in the app, never the voice's.",
+      "tools": {
+        "excluded_agents": [],
+        "entity_overrides": {
+          "AgentSession": { "operations": [] },
+          "AIInsight": { "operations": [] },
+          "AIJob": { "operations": [] },
+          "AISuggestion": { "operations": [] },
+          "AuditLog": { "operations": [] },
+          "CareSpace": { "operations": [] },
+          "CheckIn": { "operations": [] },
+          "CheckInSchedule": { "operations": [] },
+          "ConsentRecord": { "operations": [] },
+          "EngagementObservation": { "operations": [] },
+          "ErasureRequest": { "operations": [] },
+          "ExportRequest": { "operations": [] },
+          "Invitation": { "operations": [] },
+          "Member": { "operations": [] },
+          "Memory": { "operations": [] },
+          "MemoryAsset": { "operations": [] },
+          "Notification": { "operations": [] },
+          "NotificationPreference": { "operations": [] },
+          "PatientProfile": { "operations": [] },
+          "PermissionGrant": { "operations": [] },
+          "PriorityItem": { "operations": [] },
+          "PushConfig": { "operations": [] },
+          "PushSubscription": { "operations": [] },
+          "Reminder": { "operations": [] },
+          "Routine": { "operations": [] },
+          "RoutineLog": { "operations": [] },
+          "Story": { "operations": [] },
+          "StoryAsset": { "operations": [] },
+          "Tag": { "operations": [] },
+          "User": { "operations": [] },
+          "VoiceCheckIn": { "operations": [] }
+        },
+        "functions": [
+          {
+            "name": "companion_context",
+            "title": "Companion context",
+            "description": "Everything Ada may know about this person: their preferred name, the people in their care space, today's routines with times, and up to eight memories their family has shared with them. Call it before answering any question about the person's life. Returns only what this signed-in person may already see; an empty list means the family has not written it down.",
+            "input_schema": {
+              "type": "object",
+              "properties": {}
+            },
+            "handler": "/api/companion/context",
+            "method": "get",
+            "annotations": {
+              "read_only_hint": true,
+              "destructive_hint": false,
+              "idempotent_hint": true
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

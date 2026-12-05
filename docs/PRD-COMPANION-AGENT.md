@@ -190,3 +190,28 @@ Outbound telephone calls, voice cloning of relatives, retained audio, clinical
 scores or risk prediction, automatic escalation to emergency services, WhatsApp or
 Telegram channels for the patient agent, and any agent access from a caregiver's
 account into the patient's conversation.
+
+## 12. What shipped in this build
+
+Slices 1 and 2 of §10 are in the app. Everything below was reviewed in code and
+bundles cleanly; nothing here claims a device or billing test that was not run.
+
+| Piece | State | Notes |
+|---|---|---|
+| One persona for both doors | Built | `src/lib/companion-persona.js` holds the name, the truth rules, the spoken persona and the agent's tool rules. The written answer (`askCompanion`) now builds its prompt from the same rules, so the voice and the text cannot drift into two helpers. |
+| Live voice profile | Built | `base44/mcp/config.json` holds one profile, "Companion voice": every entity is excluded and the only tool is `companion_context`. Saving a check-in is never a voice action. |
+| Companion context tool | Built, exercised | `GET /api/companion/context` returns the preferred name, active people, today's routines and up to eight patient-visible memories for the caller's own care space. Verified against live data: it answered with that space's routines and memories. |
+| Session record | Built | `AgentSession` (mode, start, end, duration, saved check-in, error). No transcript and no audio are stored on it. |
+| Tap to talk | Built, needs a real device test | `CompanionCallCard` on Today opens `CompanionCallPanel`: consent screen, connecting, live captions from the session's transcript events, mute, finish, and "Keep it / Don't keep it". The audio element stays mounted for the whole call so the voice is not lost when the screen changes. |
+| Consent gate | Built | `CheckInSchedule.voice_enabled` is the family's consent, set from the caregiver's care-space settings. The card only appears when it is on, the person has not opted out, and the platform's voice session is actually available. |
+| Save to review | Built | `saveCompanionConversation` writes a `VoiceCheckIn` with `source: live_call`, which lands in the existing caregiver review queue. |
+| Typed fallback | Built | "Ask in writing" stays available from the call screen and the Today card. |
+
+**Blocked or not yet verified.** The call itself needs a real microphone and a
+device test; voice minutes and the agent's model usage bill to the workspace
+credits; the profile is published with the app, so the live app serves it after the
+next publish while the preview serves the draft.
+
+**Still open from §10:** slice 3 (the invitation push and memory moments) and
+slice 4 (the family's trend view), plus the full Hindi and Marathi sweep, unified
+search, and reviewed suggestions for people, places and dates.

@@ -1,0 +1,233 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireUser } from "@/lib/auth-middleware";
+import { audit, requireActiveMember, zonedNow } from "@/lib/server/access.server";
+import { endVoiceSession, startVoiceSession } from "@/lib/voice.server";
+
+// The spoken companion. A call is only opened when the family has agreed to it
+// and the person has not turned it away; every call is recorded as a session so
+// the cost and the outcome are visible, and nothing spoken is stored unless the
+// person chooses to keep it.
+
+const scheduleDefaults = {
+  enabled: false,
+  voice_enabled: false,
+  time_of_day: "10:00",
+  days_of_week: [0, 1, 2, 3, 4, 5, 6],
+  quiet_start: "21:00",
+  quiet_end: "07:00",
+  patient_opt_out: false,
+};
+
+const denied = (message, status = 403) => Object.assign(new Error(message), { status });
+
+async function scheduleFor(base44, careSpaceId) {
+  const rows = await base44.asServiceRole.entities.CheckInSchedule.filter(
+    { care_space_id: careSpaceId },
+    { limit: 1 },
+  );
+  return { ...scheduleDefaults, ...(rows.items?.[0] || {}) };
+}
+
+async function preferredName(base44, careSpaceId) {
+  const rows = await base44.asServiceRole.entities.PatientProfile.filter(
+    { care_space_id: careSpaceId },
+    { limit: 1 },
+  );
+  const profile = rows.items?.[0] || {};
+  return (profile.preferred_name || profile.full_name || "").trim();
+}
+
+/** What the Today screen needs to decide whether to offer the card at all. */
+export const getCompanionVoiceSetup = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    const base44 = context.getBase44();
+    const access = await requireActiveMember(base44, context.user);
+    const [schedule, name] = await Promise.all([
+      scheduleFor(base44, access.space.id),
+      preferredName(base44, access.space.id),
+    ]);
+    const voice = base44.asServiceRole?.voice;
+    return {
+      caregiver_enabled: schedule.voice_enabled === true,
+      patient_opt_out: schedule.patient_opt_out === true,
+      enabled: schedule.voice_enabled === true && schedule.patient_opt_out !== true,
+      patient_name: name,
+      can_manage: access.member.role === "owner" || access.member.role === "caregiver",
+      available: typeof voice?.createSession === "function",
+    };
+  });
+
+/** The family's consent for spoken conversations. Owner or caregiver only. */
+export const setCompanionVoiceEnabled = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ enabled: z.boolean() }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireActiveMember(base44, context.user);
+    if (access.member.role !== "owner" && access.member.role !== "caregiver") {
+      throw denied("Only the owner or a caregiver can change this.");
+    }
+
+    const db = base44.asServiceRole.entities;
+    const record = {
+      voice_enabled: data.enabled,
+      updated_by_name: access.member.full_name || context.user.full_name || "",
+    };
+    const rows = await db.CheckInSchedule.filter({ care_space_id: access.space.id }, { limit: 1 });
+    const existing = rows.items?.[0];
+    if (existing) await db.CheckInSchedule.update(existing.id, record);
+    else await db.CheckInSchedule.create({ ...scheduleDefaults, care_space_id: access.space.id, ...record });
+
+    await audit(base44, access, {
+      action: "companion_voice_updated",
+      resource_type: "consent",
+      resource_id: "",
+      summary: data.enabled ? "Spoken companion turned on" : "Spoken companion turned off",
+    });
+
+    return { enabled: data.enabled };
+  });
+
+/** Opens one spoken conversation. */
+export const startCompanionCall = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ sdp: z.string().min(20).max(20000) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireActiveMember(base44, context.user);
+    const db = base44.asServiceRole.entities;
+    const timeZone = access.space.timezone || "UTC";
+
+    const schedule = await scheduleFor(base44, access.space.id);
+    if (!schedule.voice_enabled) throw denied("The spoken companion has not been turned on for this care space.");
+    if (schedule.patient_opt_out) throw denied("They have asked not to be prompted to talk.");
+
+    const name = await preferredName(base44, access.space.id);
+    const session = await db.AgentSession.create({
+      care_space_id: access.space.id,
+      member_id: access.member.id,
+      user_id: context.user.id,
+      created_by_name: access.member.full_name || context.user.full_name || "",
+      mode: "voice",
+      status: "in_progress",
+      started_at: new Date().toISOString(),
+    });
+
+    // Facts the agent needs to open the conversation. Never built from request text.
+    const openingContext = [
+      `The person you are speaking with prefers to be called ${name || "the person you care for"}.`,
+      `Today is ${zonedNow(timeZone).date} in their care space, which is called ${access.space.name}.`,
+      "They are in Demean right now and chose to talk with you.",
+    ].join(" ");
+
+    let call;
+    try {
+      call = await startVoiceSession(base44, { sdp: data.sdp, openingContext });
+    } catch (error) {
+      await db.AgentSession.update(session.id, {
+        status: "failed",
+        ended_at: new Date().toISOString(),
+        error: String(error?.message || "The call could not start.").slice(0, 200),
+      }).catch(() => {});
+      throw error;
+    }
+
+    await audit(base44, access, {
+      action: "companion_call_started",
+      resource_type: "companion",
+      resource_id: session.id,
+      summary: "A spoken conversation with the companion started",
+    });
+
+    return {
+      session_id: call?.sessionId || "",
+      sdp: call?.sdp || "",
+      expires_at: call?.expiresAt || "",
+      session_row_id: session.id,
+    };
+  });
+
+/** Closes a conversation and records how long it lasted. */
+export const endCompanionCall = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      session_row_id: z.string().min(1),
+      session_id: z.string().optional(),
+      duration_seconds: z.number().min(0).max(7200).optional(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireActiveMember(base44, context.user);
+    const db = base44.asServiceRole.entities;
+
+    const row = await db.AgentSession.get(data.session_row_id).catch(() => null);
+    if (!row || row.care_space_id !== access.space.id || row.user_id !== context.user.id) {
+      throw denied("That conversation is not yours to close.");
+    }
+
+    const started = row.started_at ? new Date(row.started_at).getTime() : Date.now();
+    const duration = data.duration_seconds ?? Math.max(0, Math.round((Date.now() - started) / 1000));
+
+    await db.AgentSession.update(row.id, {
+      status: "completed",
+      ended_at: new Date().toISOString(),
+      duration_seconds: duration,
+    });
+    await endVoiceSession(base44, data.session_id);
+
+    return { ok: true };
+  });
+
+/** The person chooses to keep what was talked about. Nothing is stored otherwise. */
+export const saveCompanionConversation = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      transcript: z.string().min(2).max(6000),
+      session_row_id: z.string().optional(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireActiveMember(base44, context.user);
+    const db = base44.asServiceRole.entities;
+    const timeZone = access.space.timezone || "UTC";
+
+    const transcript = data.transcript.trim().slice(0, 4000);
+    if (transcript.length < 2) throw denied("There was nothing to keep.", 400);
+
+    const saved = await db.VoiceCheckIn.create({
+      care_space_id: access.space.id,
+      member_id: access.member.id,
+      user_id: context.user.id,
+      created_by_name: access.member.full_name || context.user.full_name || "",
+      on_date: zonedNow(timeZone).date,
+      status: "completed",
+      source: "live_call",
+      answers: [],
+      transcript,
+      summary_approved: false,
+      // The person's own choice decides who may read it.
+      followup_requested: false,
+    });
+
+    if (data.session_row_id) {
+      const row = await db.AgentSession.get(data.session_row_id).catch(() => null);
+      if (row && row.care_space_id === access.space.id && row.user_id === context.user.id) {
+        await db.AgentSession.update(row.id, { saved_check_in_id: saved.id });
+      }
+    }
+
+    await audit(base44, access, {
+      action: "companion_conversation_saved",
+      resource_type: "check_in",
+      resource_id: saved.id,
+      summary: "A spoken conversation was kept as a check-in",
+    });
+
+    return { ok: true, id: saved.id };
+  });

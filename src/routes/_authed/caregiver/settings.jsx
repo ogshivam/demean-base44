@@ -7,6 +7,7 @@ import PatientLoginCard from "@/components/access/PatientLoginCard";
 import PageHeader from "@/components/app/PageHeader";
 import EmptyState from "@/components/common/EmptyState";
 import CareSpaceSettings from "@/components/settings/CareSpaceSettings";
+import CompanionVoiceCard from "@/components/settings/CompanionVoiceCard";
 import { Button } from "@/components/ui/button";
 import { leaveCareSpace } from "@/lib/fns/access";
 import { useSignOut } from "@/lib/useSignOut";
@@ -49,6 +50,8 @@ function SettingsPage() {
             : "What this care space contains. Only the owner can change these details."
         }
       />
+
+      <CompanionVoiceCard />
 
       {isOwner ? (
         <>

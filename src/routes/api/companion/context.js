@@ -1,0 +1,75 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { requireUserRoute } from "@/lib/auth-middleware";
+import { requireMember, zonedNow } from "@/lib/server/access.server";
+
+// The one tool the spoken companion may call. It returns the bounded set of
+// facts this person is already allowed to see, and nothing else: no caregiver-
+// only memories, no other care space, no transcripts, no free text from a
+// request. The answer is small on purpose — it is spoken, not read.
+const MEMORY_LIMIT = 8;
+const MEMORY_BODY_LIMIT = 400;
+const PEOPLE_LIMIT = 12;
+const ROUTINE_LIMIT = 12;
+
+const trim = (value, limit) => (typeof value === "string" ? value.trim().slice(0, limit) : "");
+
+export const Route = createFileRoute("/api/companion/context")({
+  server: {
+    middleware: [requireUserRoute],
+    handlers: {
+      GET: async ({ context }) => {
+        const base44 = context.getBase44();
+        let access;
+        try {
+          access = await requireMember(base44, context.user, "memories", "view");
+        } catch (error) {
+          return Response.json({ error: "not_allowed" }, { status: error?.status === 401 ? 401 : 403 });
+        }
+
+        const db = base44.asServiceRole.entities;
+        const timeZone = access.space.timezone || "UTC";
+
+        const [profilePage, memoryPage, routinePage, memberPage] = await Promise.all([
+          db.PatientProfile.filter({ care_space_id: access.space.id }, { limit: 1 }),
+          db.Memory.filter(
+            {
+              care_space_id: access.space.id,
+              archived: { $ne: true },
+              // Caregiver-only memories are never spoken to the patient.
+              visibility: { $ne: "caregiver" },
+            },
+            { sort: "-created_date", limit: MEMORY_LIMIT },
+          ),
+          db.Routine.filter(
+            { care_space_id: access.space.id, archived: { $ne: true }, active: { $ne: false } },
+            { limit: ROUTINE_LIMIT },
+          ),
+          db.Member.filter(
+            { care_space_id: access.space.id, status: "active" },
+            { limit: PEOPLE_LIMIT },
+          ),
+        ]);
+
+        const profile = profilePage.items?.[0] || {};
+
+        return Response.json({
+          today: zonedNow(timeZone).date,
+          patient_name: trim(profile.preferred_name || profile.full_name, 60),
+          people: (memberPage.items || [])
+            .filter((member) => member.full_name)
+            .map((member) => ({ name: trim(member.full_name, 60), relation: trim(member.relation, 40) })),
+          routines: (routinePage.items || [])
+            .sort((a, b) => String(a.time_of_day || "").localeCompare(String(b.time_of_day || "")))
+            .map((routine) => ({ title: trim(routine.name, 80), time: trim(routine.time_of_day, 5) })),
+          memories: (memoryPage.items || []).map((memory) => ({
+            title: trim(memory.title, 120),
+            when: trim(memory.memory_date, 40),
+            place: trim(memory.place, 80),
+            people: (memory.people || []).slice(0, 5).map((person) => trim(person, 60)),
+            story: trim(memory.body, MEMORY_BODY_LIMIT),
+          })),
+        });
+      },
+    },
+  },
+});

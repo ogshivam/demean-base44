@@ -29,6 +29,18 @@
       ],
       "default": "completed"
     },
+    "source": {
+      "type": "string",
+      "enum": [
+        "typed",
+        "live_call"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ],
+      "default": "typed"
+    },
     "answers": {
       "type": "array",
       "items": {
