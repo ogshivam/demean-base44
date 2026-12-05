@@ -13,6 +13,7 @@ import {
   requireOwner,
   signFiles,
 } from "@/lib/server/access.server";
+import { notifyPerson } from "@/lib/server/notify.server";
 import { randomToken, sha256Hex } from "@/lib/server/tokens.server";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -605,6 +606,24 @@ export const createInvitation = createServerFn({ method: "POST" })
     });
 
     await inviteToApp(base44, email);
+
+    // An invitation is an event, not a schedule: the person hears about it as
+    // soon as it is sent. Nothing about the care space or the patient is in the
+    // message, and the invite link itself is never carried in a notification.
+    const known = await db.User.list().catch(() => []);
+    const invitee = (known || []).find((row) => String(row.email || "").toLowerCase() === email);
+    if (invitee?.id) {
+      await notifyPerson(base44, {
+        careSpaceId: access.space.id,
+        timeZone: access.space.timezone || "UTC",
+        userId: invitee.id,
+        kind: "invitation",
+        title: "You have an invitation on Demean",
+        body: `${access.member.full_name || "Someone"} invited you to a care space. Open Demean to accept it.`,
+        url: "/accept-invitation",
+        relatedId: email,
+      });
+    }
 
     await audit(base44, access, {
       action: "invitation.created",

@@ -40,6 +40,18 @@
         "type": "string"
       }
     },
+    "suggested_people": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "suggested_place": {
+      "type": "string"
+    },
+    "suggested_date": {
+      "type": "string"
+    },
     "suggested_reminder_title": {
       "type": "string"
     },

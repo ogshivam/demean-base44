@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Image } from "@/components/ui/image";
+import { useLanguage } from "@/lib/language";
 
 const ADVANCE_MS = 9000;
 
@@ -12,6 +13,7 @@ const ADVANCE_MS = 9000;
  * control press stops the timer so the page is never chasing them.
  */
 export default function MomentSlideshow({ items, urls }) {
+  const { t } = useLanguage();
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const total = items.length;
@@ -36,7 +38,7 @@ export default function MomentSlideshow({ items, urls }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-lg font-medium text-muted-foreground">
-          {index + 1} of {total}
+          {index + 1} {t("of")} {total}
         </p>
         <Button
           variant="outline"
@@ -49,7 +51,7 @@ export default function MomentSlideshow({ items, urls }) {
           ) : (
             <Play className="mr-2 h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
           )}
-          {playing ? "Pause" : "Play slowly"}
+          {playing ? t("pause") : t("playSlowly")}
         </Button>
       </div>
 
@@ -66,12 +68,12 @@ export default function MomentSlideshow({ items, urls }) {
           <div className="flex flex-wrap items-center gap-2">
             {current.on_this_day ? (
               <span className="rounded-full bg-warm/25 px-3 py-1 text-sm font-medium text-foreground">
-                This day, years ago
+                {t("thisDayYears")}
               </span>
             ) : null}
             {current.pinned ? (
               <span className="rounded-full bg-secondary px-3 py-1 text-sm text-muted-foreground">
-                Chosen by your family
+                {t("chosenByFamily")}
               </span>
             ) : null}
           </div>
@@ -83,7 +85,7 @@ export default function MomentSlideshow({ items, urls }) {
             params={{ memoryId: current.id }}
             className="inline-flex min-h-[2.75rem] items-center text-lg font-medium text-primary underline-offset-4 hover:underline"
           >
-            Open this memory
+            {t("openMemory")}
           </Link>
         </figcaption>
       </figure>
@@ -91,10 +93,10 @@ export default function MomentSlideshow({ items, urls }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <Button variant="outline" onClick={() => step(-1)} className="min-h-[3.5rem] rounded-2xl text-lg">
           <ArrowLeft className="mr-2 h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-          Before this
+          {t("beforeThis")}
         </Button>
         <Button onClick={() => step(1)} className="min-h-[3.5rem] rounded-2xl text-lg">
-          Next memory
+          {t("nextMemory")}
           <ArrowRight className="ml-2 h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
         </Button>
       </div>

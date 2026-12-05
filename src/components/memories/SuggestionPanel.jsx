@@ -66,7 +66,7 @@ export default function SuggestionPanel({ memoryId, canEdit }) {
           disabled={ask.isPending}
         >
           <Sparkles className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.8} />
-          {ask.isPending ? "Thinking…" : items.length ? "Suggest again" : "Suggest tags"}
+          {ask.isPending ? "Thinking…" : items.length ? "Suggest again" : "Suggest details"}
         </Button>
       </div>
 
@@ -89,6 +89,24 @@ export default function SuggestionPanel({ memoryId, canEdit }) {
                     </span>
                   ))}
                 </div>
+              ) : null}
+
+              {item.people.length ? (
+                <p className="mt-2 text-sm leading-relaxed text-foreground">
+                  People named in it: <span className="font-medium">{item.people.join(", ")}</span>
+                </p>
+              ) : null}
+
+              {item.place ? (
+                <p className="mt-2 text-sm leading-relaxed text-foreground">
+                  Place: <span className="font-medium">{item.place}</span>
+                </p>
+              ) : null}
+
+              {item.date ? (
+                <p className="mt-2 text-sm leading-relaxed text-foreground">
+                  Date: <span className="font-medium tabular-nums">{item.date}</span>
+                </p>
               ) : null}
 
               {item.reminder ? (
@@ -125,8 +143,8 @@ export default function SuggestionPanel({ memoryId, canEdit }) {
         </ul>
       ) : (
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Demean can read this memory and suggest tags, or a routine worth remembering. Nothing is saved until you accept
-          it.
+          Demean can read this memory and suggest tags, the people and place it names, a date it states, or a routine
+          worth remembering. Nothing is saved until you accept it.
         </p>
       )}
     </section>

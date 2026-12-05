@@ -26,10 +26,8 @@ function PatientMomentsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-3xl leading-tight text-foreground">Moments</h1>
-        <p className="mt-2 text-lg leading-relaxed text-muted-foreground">
-          A few of your own memories, one at a time.
-        </p>
+        <h1 className="font-display text-3xl leading-tight text-foreground">{t("moments")}</h1>
+        <p className="mt-2 text-lg leading-relaxed text-muted-foreground">{t("momentsIntro")}</p>
       </div>
 
       {isLoading ? (
@@ -49,8 +47,8 @@ function PatientMomentsPage() {
       ) : (
         <EmptyState
           icon={Sparkles}
-          title="No moments yet"
-          body="When your family adds memories with a photograph, a few of them will appear here."
+          title={t("noMoments")}
+          body={t("noMomentsBody")}
         />
       )}
     </div>

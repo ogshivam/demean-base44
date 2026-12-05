@@ -1,0 +1,93 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireUser } from "@/lib/auth-middleware";
+import { escapeRegex, requireActiveMember } from "@/lib/server/access.server";
+
+const LIMIT = 8;
+
+/**
+ * One search box for the whole care space. Each group is returned only when the
+ * caller may view that resource, and every result carries the id its screen
+ * needs. A patient's search never reaches a caregiver-only memory.
+ */
+export const searchEverything = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ query: z.string().trim().min(2).max(120) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireActiveMember(base44, context.user);
+    const db = base44.asServiceRole.entities;
+    const text = { $regex: escapeRegex(data.query), $options: "i" };
+    const space = access.space.id;
+    const groups = [];
+
+    if (access.can("memories", "view")) {
+      const filter = {
+        care_space_id: space,
+        archived: { $ne: true },
+        $or: [{ title: text }, { body: text }, { place: text }, { people: text }, { tags: text }],
+      };
+      if (access.role === "patient") filter.visibility = { $ne: "caregiver" };
+      const page = await db.Memory.filter(filter, { sort: "-created_date", limit: LIMIT });
+      groups.push({
+        key: "memories",
+        label: "Memories",
+        items: (page.items || []).map((memory) => ({
+          id: memory.id,
+          title: memory.title,
+          detail: [memory.place, memory.memory_date].filter(Boolean).join(" · ") || "No date recorded",
+        })),
+      });
+    }
+
+    if (access.can("reminders", "view")) {
+      const page = await db.Reminder.filter(
+        { care_space_id: space, archived: { $ne: true }, $or: [{ title: text }, { note: text }] },
+        { limit: LIMIT },
+      );
+      groups.push({
+        key: "reminders",
+        label: "Reminders",
+        items: (page.items || []).map((reminder) => ({
+          id: reminder.id,
+          title: reminder.title,
+          detail: [reminder.time_of_day, reminder.recurrence].filter(Boolean).join(" · "),
+        })),
+      });
+    }
+
+    if (access.can("routines", "view")) {
+      const page = await db.Routine.filter(
+        { care_space_id: space, archived: { $ne: true }, $or: [{ name: text }, { description: text }] },
+        { limit: LIMIT },
+      );
+      groups.push({
+        key: "routines",
+        label: "Routines",
+        items: (page.items || []).map((routine) => ({
+          id: routine.id,
+          title: routine.name,
+          detail: routine.time_of_day || "",
+        })),
+      });
+    }
+
+    if (access.role !== "patient" && access.role !== "contributor") {
+      const page = await db.Member.filter(
+        { care_space_id: space, status: "active", $or: [{ full_name: text }, { relation: text }] },
+        { limit: LIMIT },
+      );
+      groups.push({
+        key: "people",
+        label: "People",
+        items: (page.items || []).map((member) => ({
+          id: member.id,
+          title: member.full_name || member.email || "A member",
+          detail: member.relation || member.role || "",
+        })),
+      });
+    }
+
+    const total = groups.reduce((sum, group) => sum + group.items.length, 0);
+    return { query: data.query, groups: groups.filter((group) => group.items.length), total };
+  });

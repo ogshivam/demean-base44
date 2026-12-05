@@ -5,4 +5,5 @@ export const NOTIFICATION_TYPES = [
   { key: "memory_prompt", label: "A memory for you" },
   { key: "followup", label: "When someone asks for help" },
   { key: "story_review", label: "A family story waiting to be read" },
+  { key: "invitation", label: "An invitation to a care space" },
 ];

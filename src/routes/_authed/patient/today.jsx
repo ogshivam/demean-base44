@@ -60,7 +60,7 @@ function PatientTodayPage() {
         : acknowledgeReminder({ data: { reminder_id: item.id } }),
     onSuccess: (_result, item) => {
       setFailed(null);
-      setNote(`${item.title} is marked as done.`);
+      setNote(`${item.title} — ${t("markedDone")}`);
       refresh();
     },
     onError: (_error, item) => {
@@ -76,7 +76,7 @@ function PatientTodayPage() {
         : snoozeReminder({ data: { reminder_id: item.id, minutes: 30 } }),
     onSuccess: (_result, item) => {
       setFailed(null);
-      setNote(`${item.title} will come back in half an hour.`);
+      setNote(`${item.title} — ${t("backInHalfHour")}`);
       refresh();
     },
     onError: (_error, item) => {
@@ -87,14 +87,14 @@ function PatientTodayPage() {
 
   const help = useMutation({
     mutationFn: (item) => askForHelp({ data: { label: item.title, kind: item.kind } }),
-    onSuccess: () => setNote("Your family has been asked for help."),
-    onError: () => setNote("That didn't reach anyone. Please ask someone nearby."),
+    onSuccess: () => setNote(t("helpAsked")),
+    onError: () => setNote(t("helpFailed")),
   });
 
   if (isLoading && !data) {
     return (
       <div className="space-y-5 pt-2" aria-busy="true">
-        <LiveStatus>Opening today.</LiveStatus>
+        <LiveStatus>{t("opening")}</LiveStatus>
         <Skeleton className="h-12 w-64 rounded-xl" />
         <Skeleton className="h-40 rounded-3xl" />
         <Skeleton className="h-72 rounded-3xl" />
@@ -105,18 +105,16 @@ function PatientTodayPage() {
   if (!data) {
     return (
       <div className="space-y-6 pt-2">
-        <h1 className="font-display text-4xl leading-tight text-foreground">Today</h1>
+        <h1 className="font-display text-4xl leading-tight text-foreground">{t("today")}</h1>
         <p className="rounded-3xl border border-border bg-card px-6 py-8 text-xl leading-relaxed text-muted-foreground">
-          {isError
-            ? "Today couldn't be reached. Check the connection, then try again."
-            : "There is nothing here yet."}
+          {isError ? t("todayUnreachable") : t("nothingHere")}
         </p>
         {isError ? (
           <Button
             className="min-h-[3.5rem] w-full rounded-2xl text-lg"
             onClick={() => queryClient.invalidateQueries({ queryKey: ["today"] })}
           >
-            Try again
+            {t("retry")}
           </Button>
         ) : null}
       </div>
@@ -161,7 +159,7 @@ function PatientTodayPage() {
     <div className="space-y-8 pt-2">
       {live ? null : (
         <p className="rounded-2xl border border-accent/40 bg-accent/[0.08] px-5 py-3 text-base leading-relaxed text-foreground/80">
-          Showing what was saved on this device earlier. It may be out of date.
+          {t("offlineNotice")}
         </p>
       )}
       <header>
@@ -190,16 +188,16 @@ function PatientTodayPage() {
 
         {failed ? (
           <div role="alert" className="mt-4 rounded-2xl border border-destructive/40 bg-destructive/[0.06] px-5 py-4">
-            <p className="text-lg font-medium text-foreground">That didn't save</p>
+            <p className="text-lg font-medium text-foreground">{t("notSaved")}</p>
             <p className="mt-1 text-base leading-relaxed text-muted-foreground">
-              “{failed.item.title}” was not {failed.action === "snooze" ? "snoozed" : "marked as done"}. Please try again.
+              “{failed.item.title}” {t(failed.action === "snooze" ? "notSnoozed" : "notDone")}
             </p>
             <Button
               onClick={() => failed.action === "snooze" ? snooze.mutate(failed.item) : done.mutate(failed.item)}
               disabled={done.isPending || snooze.isPending}
               className="mt-4 min-h-[3.5rem] w-full rounded-2xl text-lg"
             >
-              Try again
+              {t("retry")}
             </Button>
           </div>
         ) : null}
@@ -234,13 +232,13 @@ function PatientTodayPage() {
               <div className="px-6 py-5">
                 <p className="font-display text-2xl leading-snug text-foreground">{data.memory.title}</p>
                 <p className="mt-1.5 text-lg text-muted-foreground">
-                  {[data.memory.place, data.memory.era].filter(Boolean).join(" · ") || "Tap to look again"}
+                  {[data.memory.place, data.memory.era].filter(Boolean).join(" · ") || t("tapToLook")}
                 </p>
               </div>
             </Link>
           ) : (
             <p className="mt-4 rounded-3xl border border-border bg-card px-6 py-8 text-xl leading-relaxed text-muted-foreground">
-              No memories have been added yet.
+              {t("noMemories")}
             </p>
           )}
         </section>
@@ -268,14 +266,14 @@ function PatientTodayPage() {
           className="flex min-h-[5.5rem] items-center gap-4 rounded-3xl border border-border bg-card px-6 py-5 text-xl font-medium text-foreground transition-colors hover:border-primary/30 sm:col-span-2"
         >
           <MessageCircle className="h-7 w-7 text-primary" strokeWidth={1.6} />
-          Ask about your life
+          {t("askLife")}
         </Link>
         <Link
           to="/patient/voice-checkin"
           className="flex min-h-[5.5rem] items-center gap-4 rounded-3xl border border-border bg-card px-6 py-5 text-xl font-medium text-foreground transition-colors hover:border-primary/30 sm:col-span-2"
         >
           <Mic className="h-7 w-7 text-accent" strokeWidth={1.6} />
-          A short chat
+          {t("shortChat")}
         </Link>
       </section>
 

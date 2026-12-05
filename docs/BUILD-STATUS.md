@@ -32,17 +32,18 @@ in `docs/PRD-COMPANION-AGENT.md`.
 | Admin | Built | Users, activity, platform status, provisioning, erasure review. |
 | Security & isolation | Built | Server-side access helpers, care-space scoping on every function, RLS on entities closed (all access via server functions), audit log, private file signing. |
 | Accessibility | Built | Large targets, focus rings, high-contrast and text-size modes, reduced-motion, text labels beside every state. |
-| Localisation | Partial | English everywhere; Hindi and Marathi cover navigation and the patient strings. |
+| Unified search | Built | One box across memories, reminders, routines and people, permission-aware per resource; a patient's search never reaches a caregiver-only memory. |
+| Suggestions | Built | Tags, the people and place a memory names, a date it states, or a routine — each proposed, never applied without a caregiver's confirmation. |
+| Localisation | Partial | `en`, `hi`, `mr` cover navigation, Today and Moments; the remaining patient screens and every caregiver screen are still English. |
 | Offline | Partial | Read-only cached copy and push service worker; no write reconciliation. |
 
 ## B. What is not built, or not finished
 
 | Gap | Why it is not done | Blocked by |
 |---|---|---|
-| Scheduled delivery (reminders, check-in prompts, invitations) | Recurring scheduled jobs need the scheduler | Plan / platform configuration |
+| Scheduled delivery (reminders, check-in prompts) | Recurring scheduled jobs need the scheduler. Invitations are not affected: they are sent the moment they are created. | Plan / platform configuration |
 | Push on a real device | Cannot be verified from the build environment | A phone test |
-| Unified search across reminders and notes | Memory search only | Design decision |
-| Suggested people / places / dates from memory text | Only tag + reminder suggestions exist | Design decision |
+
 | Outbound telephone check-ins | Design only, no provider, no consent policy | `docs/TELEPHONY.md` |
 | Relative voice cloning | Deliberately not built | Consent & cloning policy |
 | Retained audio of check-ins | Only the transcript is kept | Retention policy |

@@ -4,7 +4,25 @@ import { requireUser } from "@/lib/auth-middleware";
 import { audit, fail, requireMember } from "@/lib/server/access.server";
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const DATE_RE = /^\d{4}(-\d{2}-\d{2})?$/;
 const MAX_TAGS = 6;
+const MAX_PEOPLE = 4;
+
+/** Names the text itself uses, never a guess, and never one already recorded. */
+function cleanNames(values, existing) {
+  const seen = new Set((existing || []).map((name) => String(name).toLowerCase()));
+  const out = [];
+  for (const raw of values || []) {
+    const name = String(raw || "").trim().replace(/\s+/g, " ").slice(0, 40);
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(name);
+    if (out.length >= MAX_PEOPLE) break;
+  }
+  return out;
+}
 
 /** Suggestions may only add tags; anything already there is left alone. */
 function cleanTags(values, existing) {
@@ -26,6 +44,9 @@ function shape(row) {
   return {
     id: row.id,
     tags: row.suggested_tags || [],
+    people: row.suggested_people || [],
+    place: row.suggested_place || "",
+    date: row.suggested_date || "",
     reminder: row.suggested_reminder_title
       ? {
           title: row.suggested_reminder_title,
@@ -104,6 +125,9 @@ export const suggestForMemory = createServerFn({ method: "POST" })
         "2. Decide whether the text describes something that happens every day at a particular time.",
         "   Only then give a short reminder title (max 60 characters), a 24-hour time such as 09:00,",
         "   and one short sentence of detail. Otherwise return empty strings for all three.",
+        "3. If the text names people, list up to four of those names exactly as written.",
+        "   If it names a place, give that place. If it states a date or a year, give it as",
+        "   YYYY-MM-DD or YYYY. Never guess any of these: when the text does not say it, leave it empty.",
         "",
         "Return only the JSON.",
         "",
@@ -113,6 +137,9 @@ export const suggestForMemory = createServerFn({ method: "POST" })
         type: "object",
         properties: {
           tags: { type: "array", items: { type: "string" } },
+          people: { type: "array", items: { type: "string" } },
+          place: { type: "string" },
+          date: { type: "string" },
           reminder: {
             type: "object",
             properties: {
@@ -123,7 +150,7 @@ export const suggestForMemory = createServerFn({ method: "POST" })
             required: ["title", "time_of_day", "note"],
           },
         },
-        required: ["tags", "reminder"],
+        required: ["tags", "people", "place", "date", "reminder"],
       },
     });
 
@@ -131,8 +158,15 @@ export const suggestForMemory = createServerFn({ method: "POST" })
     const reminderTitle = String(result?.reminder?.title || "").trim().slice(0, 120);
     const reminderTime = String(result?.reminder?.time_of_day || "").trim();
     const hasReminder = !!reminderTitle && TIME_RE.test(reminderTime);
+    const people = cleanNames(result?.people, memory.people);
+    const place = String(result?.place || "").trim().slice(0, 120);
+    const date = String(result?.date || "").trim();
+    // A place or a date is only proposed where the memory has none — an
+    // existing one is never overwritten by a suggestion.
+    const hasPlace = !!place && !memory.place;
+    const hasDate = DATE_RE.test(date) && !memory.memory_date;
 
-    if (!tags.length && !hasReminder) {
+    if (!tags.length && !hasReminder && !people.length && !hasPlace && !hasDate) {
       throw fail(400, "There was nothing new to suggest for this memory.");
     }
 
@@ -149,6 +183,9 @@ export const suggestForMemory = createServerFn({ method: "POST" })
       job_type: "organisation",
       status: "proposed",
       suggested_tags: tags,
+      suggested_people: people,
+      suggested_place: hasPlace ? place : "",
+      suggested_date: hasDate ? date : "",
       suggested_reminder_title: hasReminder ? reminderTitle : "",
       suggested_reminder_time: hasReminder ? reminderTime : "",
       suggested_reminder_note: hasReminder ? String(result?.reminder?.note || "").trim().slice(0, 300) : "",
@@ -179,11 +216,33 @@ export const applySuggestion = createServerFn({ method: "POST" })
     const memory = await ownedMemory(db, access, suggestion.memory_id);
     const applied = [];
 
+    const patch = {};
+
     const tags = cleanTags(suggestion.suggested_tags, memory.tags);
     if (tags.length) {
-      await db.Memory.update(memory.id, { tags: [...(memory.tags || []), ...tags] });
+      patch.tags = [...(memory.tags || []), ...tags];
       applied.push(`${tags.length} ${tags.length === 1 ? "tag" : "tags"}`);
     }
+
+    const people = cleanNames(suggestion.suggested_people, memory.people);
+    if (people.length) {
+      patch.people = [...(memory.people || []), ...people];
+      applied.push(`${people.length} ${people.length === 1 ? "person" : "people"}`);
+    }
+
+    const place = String(suggestion.suggested_place || "").trim();
+    if (place && !memory.place) {
+      patch.place = place.slice(0, 120);
+      applied.push("a place");
+    }
+
+    const date = String(suggestion.suggested_date || "").trim();
+    if (DATE_RE.test(date) && !memory.memory_date) {
+      patch.memory_date = date;
+      applied.push("a date");
+    }
+
+    if (Object.keys(patch).length) await db.Memory.update(memory.id, patch);
 
     const reminderTitle = String(suggestion.suggested_reminder_title || "").trim();
     const reminderTime = String(suggestion.suggested_reminder_time || "").trim();

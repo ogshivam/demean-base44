@@ -234,6 +234,26 @@ checked rather than trusted. Shared-only check-ins are counted, unshared ones ar
 not. The existing briefing prompt already refuses medical, diagnostic and
 treatment advice, so no wording change was needed there.
 
-**Still open from §10:** the invitation push (scheduler), plus the full Hindi and
-Marathi sweep, unified search, and reviewed suggestions for people, places and
-dates.
+### Closing the open list
+
+- **Invitation notification.** An invitation is an event, so it does not need the
+  scheduler: the moment one is created, the invitee (when they already have an
+  account here) gets a quiet notification through the existing `notifyPerson`
+  path, honouring their own preferences and quiet hours. The message carries no
+  care-space detail and never the invite token. A new `invitation` kind was added
+  to the preference list so it can be switched off.
+- **Unified search.** `/caregiver/search` searches memories, reminders, routines
+  and people in one box, eight results per group, and each group is returned only
+  when the caller may view that resource. A patient's search keeps the same
+  `visibility: { $ne: "caregiver" }` guard the memory library uses.
+- **People, places and dates.** The memory suggestion now proposes the names the
+  text itself uses, a place and a date, alongside tags and a possible routine. A
+  place or date is only proposed where the memory has none, so accepting one can
+  never overwrite what a caregiver wrote.
+- **Localisation.** Navigation, Today (including the day timeline, the check-in
+  card and every status message) and Moments now read in English, Hindi and
+  Marathi. The remaining patient screens (memories, people, check-in chat,
+  companion) and the caregiver screens still need the same pass.
+
+**Still open:** the full Hindi and Marathi sweep, the reminder scheduler, and a
+device test for push and the voice session.
