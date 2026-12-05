@@ -212,6 +212,28 @@ device test; voice minutes and the agent's model usage bill to the workspace
 credits; the profile is published with the app, so the live app serves it after the
 next publish while the preview serves the draft.
 
-**Still open from §10:** slice 3 (the invitation push and memory moments) and
-slice 4 (the family's trend view), plus the full Hindi and Marathi sweep, unified
-search, and reviewed suggestions for people, places and dates.
+### Slice 3 — memory moments
+
+The patient's **Moments** screen (`/patient/moments`) shows up to twelve of their
+own memories one at a time: pinned first, then anything that happened on this date
+years ago, then the rest newest-first. Photographs are signed per view; a memory
+without a photograph shows its title and story instead of a hole. Nothing moves
+until the person presses "Play slowly" (nine seconds a slide), and any control
+press stops the timer. On the caregiver's memory page, **In their Moments** offers
+three plain choices — in the rotation, pin to the top, keep out — audited as
+`memory.moments`. Caregiver-only memories and anything kept out never reach the
+screen. The invitation push still waits on the scheduler (§B of `BUILD-STATUS.md`).
+
+### Slice 4 — the family view
+
+`getCareTrends` returns six contiguous weeks of four counts for the caller's own
+care space: routines marked done, daily check-ins, check-in chats and memories
+added. The caregiver page `/caregiver/trends` draws them as plain bars (no target,
+no score) and lists every week with the records behind it, so a number can be
+checked rather than trusted. Shared-only check-ins are counted, unshared ones are
+not. The existing briefing prompt already refuses medical, diagnostic and
+treatment advice, so no wording change was needed there.
+
+**Still open from §10:** the invitation push (scheduler), plus the full Hindi and
+Marathi sweep, unified search, and reviewed suggestions for people, places and
+dates.

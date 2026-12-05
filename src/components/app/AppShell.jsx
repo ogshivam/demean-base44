@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Activity, Archive, BellRing, Download, Eye, Heart, History, Images, Inbox, LayoutDashboard, ListChecks, LogOut, Mail, Menu, Mic, Settings, Sunrise, Users } from "lucide-react";
+import { Activity, Archive, BellRing, Download, Eye, Heart, History, Images, Inbox, LayoutDashboard, ListChecks, LogOut, Mail, Menu, Mic, Settings, Sunrise, TrendingUp, Users } from "lucide-react";
 import Brand from "@/components/Brand";
 import SpaceSwitcher from "@/components/app/SpaceSwitcher";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ function navItemsFor(membership) {
     { to: "/caregiver/checkins", label: "Check-ins", icon: Heart, show: can(membership, "checkins", "view") },
     { to: "/caregiver/voice-checkins", label: "Check-in chats", icon: Mic, show: can(membership, "checkins", "view") },
     { to: "/caregiver/engagement", label: "Care engagement", icon: Activity, show: can(membership, "checkins", "view") },
+    { to: "/caregiver/trends", label: "Care trends", icon: TrendingUp, show: can(membership, "checkins", "view") },
     { to: "/caregiver/permissions", label: "People & access", icon: Users, show: can(membership, "invitations", "view") },
     { to: "/caregiver/invitations", label: "Invitations", icon: Mail, show: can(membership, "invitations", "view") },
     {
@@ -37,7 +38,7 @@ function navItemsFor(membership) {
 
 function NavList({ membership, onNavigate }) {
   const { t } = useLanguage();
-  const labels = { Overview: "overview", Memories: "memories", "Stories to review": "stories", Reminders: "reminders", Routines: "routines", "Priority board": "priority", "Check-ins": "checkins", "Check-in chats": "chats", "Care engagement": "engagement", "People & access": "access", Invitations: "invitations", Activity: "activity", Archived: "archived", "Care space": "space", "Your data": "data" };
+  const labels = { Overview: "overview", Memories: "memories", "Stories to review": "stories", Reminders: "reminders", Routines: "routines", "Priority board": "priority", "Check-ins": "checkins", "Check-in chats": "chats", "Care engagement": "engagement", "Care trends": "trends", "People & access": "access", Invitations: "invitations", Activity: "activity", Archived: "archived", "Care space": "space", "Your data": "data" };
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const items = navItemsFor(membership);
 

@@ -25,6 +25,9 @@ in `docs/PRD-COMPANION-AGENT.md`.
 | AI | Built | Caregiver daily briefing, routine advice, memory organisation suggestions — all grounded in the space's own records, cached, bounded, no medical claims. |
 | Narration | Built | "Listen to this memory" with speed, replay, stop, transcript, device-voice fallback. |
 | Care engagement | Built | Factual counts of check-ins, follow-ups, routines not marked, shared check-ins; dismiss and annotate. |
+| Moments (patient) | Built | Pinned, on-this-date and newest memories one at a time; nothing moves until "Play slowly"; caregiver pin / keep-out per memory. |
+| Care trends | Built | Six weeks of routines done, check-ins, chats and memories added, with the records behind every week. |
+| Companion (voice + text) | Built (device test pending) | One persona for the spoken call and the written answer; consent gate, captions, save-to-review, bounded care-space context tool. |
 | Data rights | Built (untested end to end) | Export (JSON + media zip) and erasure request → review → wipe, with audit. Real storage not exercised. |
 | Admin | Built | Users, activity, platform status, provisioning, erasure review. |
 | Security & isolation | Built | Server-side access helpers, care-space scoping on every function, RLS on entities closed (all access via server functions), audit log, private file signing. |
@@ -38,9 +41,6 @@ in `docs/PRD-COMPANION-AGENT.md`.
 |---|---|---|
 | Scheduled delivery (reminders, check-in prompts, invitations) | Recurring scheduled jobs need the scheduler | Plan / platform configuration |
 | Push on a real device | Cannot be verified from the build environment | A phone test |
-| **One companion agent (voice + text + AI)** | This phase | Nothing — next up |
-| Memory moments ("this day", slideshow) | This phase | Nothing — next up |
-| Caregiver trends (now vs previous weeks) | Engagement shows counts, not trends | Nothing — next up |
 | Unified search across reminders and notes | Memory search only | Design decision |
 | Suggested people / places / dates from memory text | Only tag + reminder suggestions exist | Design decision |
 | Outbound telephone check-ins | Design only, no provider, no consent policy | `docs/TELEPHONY.md` |

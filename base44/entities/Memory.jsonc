@@ -47,6 +47,14 @@
       ],
       "default": "patient"
     },
+    "moment_pinned": {
+      "type": "boolean",
+      "default": false
+    },
+    "moment_excluded": {
+      "type": "boolean",
+      "default": false
+    },
     "ai_generated": {
       "type": "boolean"
     },

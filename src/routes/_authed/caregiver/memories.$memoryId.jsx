@@ -5,6 +5,7 @@ import { ArrowLeft, MapPin, Mic, Pencil, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import MemoryFormDialog from "@/components/memories/MemoryFormDialog";
+import MomentToggle from "@/components/memories/MomentToggle";
 import VoiceNotePlayer from "@/components/memories/VoiceNotePlayer";
 import VoiceNoteRecorder from "@/components/memories/VoiceNoteRecorder";
 import { Button } from "@/components/ui/button";
@@ -174,6 +175,14 @@ function MemoryDetailPage() {
                 </span>
               ))}
             </div>
+          ) : null}
+
+          {data.can_edit ? (
+            <MomentToggle
+              memoryId={memoryId}
+              pinned={memory.moment_pinned === true}
+              excluded={memory.moment_excluded === true}
+            />
           ) : null}
 
           <SuggestionPanel memoryId={memoryId} canEdit={data.can_edit} />

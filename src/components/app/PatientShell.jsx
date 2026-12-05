@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Heart, Images, Sun } from "lucide-react";
+import { Heart, Images, Sparkles, Sun } from "lucide-react";
 import Brand from "@/components/Brand";
 import PatientDisplaySettings from "@/components/patient/PatientDisplaySettings";
 import PatientSpaceSwitcher from "@/components/patient/PatientSpaceSwitcher";
@@ -8,9 +8,10 @@ import { cn } from "@/lib/utils";
 import { LanguageSelect, useLanguage } from "@/lib/language";
 
 const DESTINATIONS = [
-  { to: "/patient/today", label: "Today", icon: Sun },
-  { to: "/patient/memories", label: "My memories", icon: Images },
-  { to: "/patient/people", label: "My people", icon: Heart },
+  { to: "/patient/today", label: "today", icon: Sun },
+  { to: "/patient/memories", label: "memories", icon: Images },
+  { to: "/patient/moments", label: "moments", icon: Sparkles },
+  { to: "/patient/people", label: "people", icon: Heart },
 ];
 
 /**
@@ -75,7 +76,7 @@ export default function PatientShell({ children, role, spaces = [] }) {
                 >
                   <item.icon className="h-7 w-7" strokeWidth={1.7} aria-hidden="true" />
                   <span className={cn("text-center leading-tight", active ? "font-semibold" : "font-medium")}>
-                    {t(item.to.endsWith("today") ? "today" : item.to.endsWith("memories") ? "memories" : "people")}
+                    {t(item.label)}
                   </span>
                   <span
                     aria-hidden="true"
