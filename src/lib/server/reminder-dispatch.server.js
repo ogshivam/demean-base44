@@ -21,9 +21,11 @@ export async function dispatchDueReminders(base44) {
       const token = crypto.randomUUID();
       const claimedAt = new Date().toISOString();
       const stale = new Date(Date.now() - 180000).toISOString();
-      const update = { $set: { delivery_claim_on: now.date, delivery_claim_at: claimedAt, delivery_claim_token: token } };
-      let claim = await db.Reminder.updateMany({ id: reminder.id, last_delivered_on: { $ne: now.date }, delivery_claim_on: { $ne: now.date } }, update);
-      if (!claim?.updated) claim = await db.Reminder.updateMany({ id: reminder.id, last_delivered_on: { $ne: now.date }, delivery_claim_on: now.date, delivery_claim_at: { $lt: stale } }, update);
+      const occurrence = reminder.snoozed_until ? `${now.date}:${reminder.snoozed_until}` : now.date;
+      const eligibility = reminder.snoozed_until ? { snoozed_until: reminder.snoozed_until } : { last_delivered_on: { $ne: now.date } };
+      const update = { $set: { delivery_claim_on: occurrence, delivery_claim_at: claimedAt, delivery_claim_token: token } };
+      let claim = await db.Reminder.updateMany({ id: reminder.id, ...eligibility, delivery_claim_on: { $ne: occurrence } }, update);
+      if (!claim?.updated) claim = await db.Reminder.updateMany({ id: reminder.id, ...eligibility, delivery_claim_on: occurrence, delivery_claim_at: { $lt: stale } }, update);
       if (!claim?.updated) continue;
       try {
         const current = await db.Reminder.get(reminder.id);
