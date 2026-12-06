@@ -1,0 +1,35 @@
+{
+  "name": "Deliver due reminders",
+  "description": "Deliver due reminders in each care space's time zone.",
+  "trigger": {
+    "config": {
+      "trigger_type": "scheduled",
+      "cron_expression": "*/5 * * * *",
+      "timezone": "UTC"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "deliver_due_reminders",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "deliver": {
+          "call": "invoke_server_route",
+          "with": {
+            "path": "/api/reminders/dispatch-workflow",
+            "method": "POST",
+            "body": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Deliver due reminders"
+          }
+        }
+      }
+    ]
+  }
+}
