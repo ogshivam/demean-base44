@@ -11,6 +11,7 @@ import ReminderRequests from "@/components/reminders/ReminderRequests";
 import CompanionReminderDraftCard from "@/components/patient/CompanionReminderDraftCard";
 import { askCompanion, getCompanion } from "@/lib/fns/companion";
 import { useLanguage } from "@/lib/language";
+import { sendReminderRequest } from "@/lib/fns/reminder-requests";
 
 export const Route = createFileRoute("/_authed/patient/companion")({
   head: () => ({ meta: [{ title: "Ask about your life — Demean" }] }),
@@ -33,6 +34,11 @@ function CompanionPage() {
       setExchange({ question: text, ...result });
       setQuestion("");
     },
+  });
+
+  const requestReminder = useMutation({
+    mutationFn: (wording) => sendReminderRequest({ data: { wording } }),
+    onSuccess: (result, wording) => { setExchange({ question: wording, answer: result.duplicate ? "That request is already waiting for your family." : "Your request is waiting for family review. The reminder is not saved yet.", grounded: true }); setQuestion(""); },
   });
 
   const submit = (text) => {
