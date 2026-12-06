@@ -56,10 +56,11 @@ export const Route = createFileRoute("/api/companion/context")({
 
         return Response.json({
           today: bundle.today,
-          patient_name: trim(profile.preferred_name || profile.full_name, 60),
+          patient_name: access.can("contacts", "view") && profile.profile_reviewed_at ? trim(profile.preferred_name || profile.full_name, 60) : "",
           // Only records a caregiver checked and chose to share appear below.
           home_address: bundle.facts.address?.address || "",
           home_address_checked: bundle.facts.address?.reviewed_at || "",
+          addresses: bundle.facts.addresses || [],
           contacts: bundle.facts.contacts || [],
           health: bundle.facts.health || [],
           people: bundle.facts.people || [],
