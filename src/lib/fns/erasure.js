@@ -190,7 +190,7 @@ async function eraseCareSpace(base44, request) {
       leftovers.length
         ? `Still present and needing manual follow-up: ${listOf(Object.fromEntries(leftovers))}.`
         : "Verified afterwards: no memories, photographs, recordings, reminders, routines, notes, members or consent records remain in this care space.",
-      "Kept: the record of this erasure request, and the audit entries describing erasure steps. Nothing else from the care space.",
+      "Kept: the record of this erasure request and the audit entries describing erasure steps. Any remaining records listed above require operator follow-up.",
       "Not automatically deleted: the original media files in storage, and any backups taken by the platform. The app cannot remove files from storage or from backups, so those need the operator.",
       "Not deleted: the members' Demean sign-in accounts. Those are held by the platform and are handled separately.",
     ].join("\n"),
