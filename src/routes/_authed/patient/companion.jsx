@@ -38,7 +38,7 @@ function CompanionPage() {
 
   const requestReminder = useMutation({
     mutationFn: (wording) => sendReminderRequest({ data: { wording } }),
-    onSuccess: (result, wording) => { setExchange({ question: wording, answer: result.duplicate ? "That request is already waiting for your family." : "Your request is waiting for family review. The reminder is not saved yet.", grounded: true }); setQuestion(""); },
+    onSuccess: (result, wording) => { setExchange({ question: wording, answer: result.duplicate ? "That request is already waiting for your family." : result.notified ? "Your request is waiting for family review. The reminder is not saved yet." : "Your request was saved, but I could not notify your family. Please tell them directly.", grounded: true }); setQuestion(""); },
   });
 
   const submit = (text) => {
