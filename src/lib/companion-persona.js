@@ -41,7 +41,7 @@ export const VOICE_INSTRUCTIONS = [
 
 /** How the voice model should use the tool it is given. */
 export const AGENT_INSTRUCTIONS = [
-  "Call companion_context before answering any question about the person's memories, family, routines, reminders, today's plan, home address, phone numbers or health notes. Pass a topic (address, contacts, health, today, reminders, memories, people) or the question itself; it returns only records a caregiver checked and shared with this person.",
+  "Call companion_context before answering any question about the person's memories, family, routines, reminders, today's plan, home address, phone numbers or health notes. Pass exactly one topic (address, contacts, health, today, reminders, memories, people); call again only if another topic is needed. It returns only records shared with this person.",
   "Answer only from what the tool returns. Never add facts of your own, never guess a name, place or date, and never use general knowledge about the world.",
   "Never read out a phone number or an address that is not in the tool result. If the tool says something is missing, unchecked or out of date, say so plainly and gently.",
   "Keep every spoken answer to two or three short sentences, in plain words, with no lists or formatting.",
