@@ -70,7 +70,7 @@ export default function PriorityCard({
           disabled={!data.can_edit}
           aria-label={done ? "Mark as open again" : "Mark done"}
           className={cn(
-            "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors",
+            "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors",
             done ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary",
           )}
         >
@@ -99,7 +99,7 @@ export default function PriorityCard({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-0.5">
+        <div className="flex max-w-[6rem] shrink-0 flex-wrap items-center justify-end gap-0.5 sm:max-w-none">
           {canMove ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
