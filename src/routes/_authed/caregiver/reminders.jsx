@@ -7,6 +7,7 @@ import PageHeader from "@/components/app/PageHeader";
 import EmptyState from "@/components/common/EmptyState";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import NaturalReminderDialog from "@/components/reminders/NaturalReminderDialog";
+import ReminderRequests from "@/components/reminders/ReminderRequests";
 import ReminderDialog from "@/components/reminders/ReminderDialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -135,6 +136,8 @@ function RemindersPage() {
           ) : null
         }
       />
+
+      {data.can_create ? <ReminderRequests patient={false} /> : null}
 
       {data.items.length ? (
         <>
