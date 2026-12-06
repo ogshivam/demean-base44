@@ -34,14 +34,14 @@ export default function ReminderRequests({ patient }) {
       {(requests.data?.items || []).map((request) => <div key={request.id} className="space-y-2 border-t border-border pt-3">
         <p className="whitespace-pre-wrap">{request.wording}</p>
         <p className="text-sm text-muted-foreground">{request.status}</p>
-        {request.status === "pending" ? <div className="flex flex-wrap gap-2">
+        {(request.status === "pending" || (!patient && request.can_resume)) ? <div className="flex flex-wrap gap-2">
           {patient ? <Button variant="outline" disabled={resolve.isPending} onClick={() => resolve.mutate({ id: request.id, outcome: "cancelled" })}>Cancel request</Button> : <>
             <Button disabled={resolve.isPending} onClick={() => setSelected(request)}>Review and save</Button>
-            <Button variant="outline" disabled={resolve.isPending} onClick={() => resolve.mutate({ id: request.id, outcome: "declined" })}>Decline</Button>
+            {request.status === "pending" ? <Button variant="outline" disabled={resolve.isPending} onClick={() => resolve.mutate({ id: request.id, outcome: "declined" })}>Decline</Button> : null}
           </>}
         </div> : null}
       </div>)}
-      {!patient && selected ? <NaturalReminderDialog open={!!selected} initialText={selected.wording} onOpenChange={(open) => { if (!open) setSelected(null); }} onSaved={(saved) => resolve.mutate({ id: selected.id, outcome: "accepted", reminder_id: saved.id })} /> : null}
+      {!patient && selected ? <NaturalReminderDialog open={!!selected} initialText={selected.wording} reminderRequestId={selected.id} onOpenChange={(open) => { if (!open) setSelected(null); }} onSaved={refresh} /> : null}
     </section>
   );
 }
