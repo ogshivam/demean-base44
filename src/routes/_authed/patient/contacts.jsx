@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Heart } from "lucide-react";
+import HealthFacts from "@/components/patient/HealthFacts";
 import HelpContactCard, { HomeAddressCard } from "@/components/patient/HelpContactCard";
 import LiveStatus from "@/components/patient/LiveStatus";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -68,6 +69,8 @@ function PatientContactsPage() {
               </div>
             )}
           </section>
+
+          <HealthFacts />
 
           <p className="text-base leading-relaxed text-muted-foreground">{t("contactsHelp")}</p>
         </>

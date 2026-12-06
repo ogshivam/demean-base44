@@ -70,7 +70,7 @@ export async function buildExport(base44, access) {
   const db = base44.asServiceRole.entities;
   const spaceId = access.space.id;
 
-  const [memoryPage, assetPage, reminderPage, routinePage, priorityPage, tagPage, memberPage, profilePage, consentPage, activityPage, contactPage] =
+  const [memoryPage, assetPage, reminderPage, routinePage, priorityPage, tagPage, memberPage, profilePage, consentPage, activityPage, contactPage, healthPage] =
     await Promise.all([
       db.Memory.filter({ care_space_id: spaceId }, { sort: "created_date", limit: 500 }),
       db.MemoryAsset.filter({ care_space_id: spaceId }, { sort: "position", limit: 800 }),
@@ -83,6 +83,7 @@ export async function buildExport(base44, access) {
       db.ConsentRecord.filter({ care_space_id: spaceId }, { limit: 50 }),
       db.AuditLog.filter({ care_space_id: spaceId }, { sort: "-created_date", limit: 1000 }),
       db.TrustedContact.filter({ care_space_id: spaceId }, { sort: "position", limit: 50 }),
+      db.HealthInfo.filter({ care_space_id: spaceId }, { sort: "position", limit: 60 }),
     ]);
 
   const memories = memoryPage.items || [];
@@ -95,6 +96,7 @@ export async function buildExport(base44, access) {
   const consents = consentPage.items || [];
   const activity = activityPage.items || [];
   const contacts = contactPage.items || [];
+  const health = healthPage.items || [];
 
   const assetsByMemory = new Map();
   (assetPage.items || []).forEach((asset) => {
@@ -284,6 +286,14 @@ export async function buildExport(base44, access) {
           patient_visible: contact.patient_visible !== false,
           reviewed_at: contact.reviewed_at || "",
           archived: !!contact.archived,
+        })),
+        health: health.map((fact) => ({
+          kind: fact.kind || "",
+          title: fact.title || "",
+          detail: fact.detail || "",
+          patient_visible: fact.patient_visible !== false,
+          reviewed_at: fact.reviewed_at || "",
+          archived: !!fact.archived,
         })),
         members: members.map((member) => ({
           name: member.full_name || "",

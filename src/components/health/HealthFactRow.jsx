@@ -1,0 +1,55 @@
+import { Pencil, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { KIND_META } from "@/components/patient/HealthFactCard";
+import { formatDateTime } from "@/lib/datetime";
+
+const KIND_LABEL = { condition: "Condition", allergy: "Allergy", medicine: "Medicine", other: "Other" };
+
+/** One health note as the care team sees it. */
+export default function HealthFactRow({ fact, onEdit, onRemove, canEdit, canRemove }) {
+  const meta = KIND_META[fact.kind] || KIND_META.other;
+  const Icon = meta.icon;
+
+  return (
+    <li className="rounded-2xl border border-border bg-card p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <Icon className={`h-4 w-4 ${meta.tone}`} strokeWidth={1.8} aria-hidden="true" />
+            <p className="font-medium text-foreground">{fact.title}</p>
+            <Badge variant="secondary">{KIND_LABEL[fact.kind] || "Other"}</Badge>
+            {fact.patient_visible ? (
+              <Badge variant="outline">Patient can see this</Badge>
+            ) : (
+              <Badge variant="outline" className="text-muted-foreground">
+                Care team only
+              </Badge>
+            )}
+          </div>
+          {fact.detail ? <p className="mt-1 text-sm text-foreground">{fact.detail}</p> : null}
+          <p className="mt-2 text-xs text-muted-foreground">
+            {fact.reviewed_at
+              ? `Checked ${formatDateTime(fact.reviewed_at)}${fact.reviewed_by_name ? ` by ${fact.reviewed_by_name}` : ""}`
+              : "Not checked yet"}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {canEdit ? (
+            <Button variant="ghost" size="sm" onClick={onEdit}>
+              <Pencil className="h-4 w-4" />
+              Edit
+            </Button>
+          ) : null}
+          {canRemove ? (
+            <Button variant="ghost" size="sm" onClick={onRemove} className="text-destructive">
+              <Trash2 className="h-4 w-4" />
+              Remove
+            </Button>
+          ) : null}
+        </div>
+      </div>
+    </li>
+  );
+}

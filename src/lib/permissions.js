@@ -48,6 +48,16 @@ export const RESOURCES = {
     description: "The home address and the trusted phone numbers the patient may see",
     actions: { view: "View", create: "Add", edit: "Edit", delete: "Remove" },
   },
+  /**
+   * What the family has recorded about the person's health — conditions,
+   * allergies, medicines. A record the care team keeps and checks, never advice,
+   * and a different kind of trust from photographs, so it is granted separately.
+   */
+  health: {
+    label: "Health information",
+    description: "Conditions, allergies and medicines the family keeps, and what the patient may see",
+    actions: { view: "View", create: "Add", edit: "Edit", delete: "Remove" },
+  },
   activity: {
     label: "Recent activity",
     description: "A short, readable feed of what has changed",
@@ -95,6 +105,7 @@ const PATIENT_ACTIONS = {
   routines: ["view", "acknowledge"],
   checkins: ["view", "create"],
   contacts: ["view"],
+  health: ["view"],
 };
 
 /**
@@ -113,6 +124,7 @@ export const DEFAULT_CAREGIVER_GRANTS = [
   { resource_type: "stories", allowed_actions: ["view", "review"] },
   { resource_type: "checkins", allowed_actions: ["view"] },
   { resource_type: "contacts", allowed_actions: ["view"] },
+  { resource_type: "health", allowed_actions: ["view"] },
 ];
 
 /** The only access a contributor ever gets, whatever an invitation says. */

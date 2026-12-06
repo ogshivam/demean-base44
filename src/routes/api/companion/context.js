@@ -30,7 +30,7 @@ export const Route = createFileRoute("/api/companion/context")({
         const db = base44.asServiceRole.entities;
         const timeZone = access.space.timezone || "UTC";
 
-        const [profilePage, memoryPage, routinePage, memberPage, reminderPage, contactPage] = await Promise.all([
+        const [profilePage, memoryPage, routinePage, memberPage, reminderPage, contactPage, healthPage] = await Promise.all([
           db.PatientProfile.filter({ care_space_id: access.space.id }, { limit: 1 }),
           db.Memory.filter(
             {
@@ -66,6 +66,18 @@ export const Route = createFileRoute("/api/companion/context")({
                 { sort: "position", limit: 8 },
               )
             : { items: [] },
+          // Recorded facts only, and only ones a caregiver marked visible.
+          // The companion reads them out; it never interprets them.
+          access.can("health", "view")
+            ? db.HealthInfo.filter(
+                {
+                  care_space_id: access.space.id,
+                  archived: { $ne: true },
+                  patient_visible: { $ne: false },
+                },
+                { sort: "position", limit: 12 },
+              )
+            : { items: [] },
         ]);
 
         const profile = profilePage.items?.[0] || {};
@@ -84,6 +96,13 @@ export const Route = createFileRoute("/api/companion/context")({
                 name: trim(contact.name, 60),
                 relation: trim(contact.relation, 40),
                 phone: trim(contact.phone, 32),
+              }))
+            : [],
+          health: access.can("health", "view")
+            ? (healthPage.items || []).map((fact) => ({
+                kind: trim(fact.kind, 20),
+                note: trim(fact.title, 90),
+                detail: trim(fact.detail, 200),
               }))
             : [],
           people: (memberPage.items || [])
