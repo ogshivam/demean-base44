@@ -184,7 +184,7 @@ export default function useCompanionCall() {
       setStatus("error");
       await teardown();
     }
-  }, [readEvent, startCall, status, teardown]);
+  }, [language, readEvent, startCall, status, teardown]);
 
   useEffect(() => {
     const leave = () => {
