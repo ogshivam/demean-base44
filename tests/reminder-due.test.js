@@ -19,4 +19,6 @@ test("completed, archived, snoozed and previously delivered reminders are skippe
   assert.equal(reminderDue({ ...reminder, last_acknowledged_on: now.date }, now), false);
   assert.equal(reminderDue({ ...reminder, dismissed_on: now.date }, now), false);
   assert.equal(reminderDue({ ...reminder, snoozed_until: "2026-12-06T10:30:00Z" }, now, Date.parse("2026-12-06T10:00:00Z")), false);
+  assert.equal(reminderDue({ ...reminder, last_delivered_on: now.date, snoozed_until: "2026-12-06T10:30:00Z" }, now, Date.parse("2026-12-06T10:32:00Z")), true);
+  assert.equal(reminderDue({ ...reminder, snoozed_until: "2026-12-06T10:30:00Z" }, now, Date.parse("2026-12-06T10:46:00Z")), false);
 });
