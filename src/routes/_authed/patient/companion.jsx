@@ -43,7 +43,11 @@ function CompanionPage() {
 
   const submit = (text) => {
     const clean = text.trim();
-    if (clean.length < 2 || ask.isPending) return;
+    if (clean.length < 2 || ask.isPending || requestReminder.isPending) return;
+    if (data?.role === "patient" && /^(?:please\s+)?(?:remind me to|set (?:a )?reminder to|create (?:a )?reminder to)\b/i.test(clean)) {
+      requestReminder.mutate(clean);
+      return;
+    }
     if (data?.can_create_reminder && /^(?:please\s+)?(?:remind me to|set (?:a )?reminder to|create (?:a )?reminder to)\b/i.test(clean)) {
       setReminderText(clean);
       setReminderOpen(true);
@@ -130,7 +134,8 @@ function CompanionPage() {
 
       <CompanionReminderDraftCard />
 
-      {data && !data.can_create_reminder ? <ReminderRequests patient /> : null}
+      {data?.role === "patient" ? <ReminderRequests patient /> : null}
+      {requestReminder.isError ? <p role="alert">The request could not be sent. Please try again.</p> : null}
 
       {ask.isPending ? (
         <div
