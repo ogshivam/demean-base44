@@ -101,7 +101,7 @@ export const parseReminderRequest = createServerFn({ method: "POST" })
       await recordAiJob(base44, access, {
         job_type: "suggestion",
         status: "failed",
-        input_summary: data.text,
+        input_summary: "Reminder proposal requested",
         error: error?.message,
       });
       throw fail(503, "The reminder helper could not be reached just now. You can still add the reminder by hand.");
@@ -130,8 +130,8 @@ export const parseReminderRequest = createServerFn({ method: "POST" })
     await recordAiJob(base44, access, {
       job_type: "suggestion",
       status: "succeeded",
-      input_summary: data.text,
-      output_summary: complete ? `${title} at ${time}` : "asked for more detail",
+      input_summary: "Reminder proposal requested",
+      output_summary: complete ? "Reminder draft prepared" : "More detail requested",
     });
 
     if (!complete) {
@@ -147,7 +147,7 @@ export const parseReminderRequest = createServerFn({ method: "POST" })
       action: "ai.reminder_proposed",
       resource_type: "reminder",
       resource_id: "",
-      summary: `A reminder was proposed from a sentence: ${title}`,
+      summary: "A reminder was proposed",
     });
 
     return {
