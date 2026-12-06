@@ -145,7 +145,7 @@ export const saveReminder = createServerFn({ method: "POST" })
           resource_id: reminder.id,
           summary: `Reminder created: ${data.title}`,
         });
-        await notifyPerson(base44, {
+        const delivery = await notifyPerson(base44, {
           careSpaceId: access.space.id,
           timeZone: access.space.timezone || "UTC",
           userId: access.space.patient_user_id,
@@ -155,10 +155,11 @@ export const saveReminder = createServerFn({ method: "POST" })
           relatedId: reminder.id,
           url: "/patient/today",
         });
+        if (delivery.failed > 0) throw new Error("Reminder notification delivery failed.");
       },
     });
 
-    return { id: created.id, reused: created.reused };
+    return { id: created.id, reused: created.reused, notice_pending: !created.settled };
   });
 
 export const deleteReminder = createServerFn({ method: "POST" })
