@@ -22,7 +22,7 @@ self.addEventListener("push", function (event) {
   var options = {
     body: payload.body || "",
     tag: payload.tag || "demean",
-    renotify: !payload.tag,
+    renotify: true,
     data: { url: payload.url || "/patient/today" },
   };
   event.waitUntil(self.registration.showNotification(title, options));
