@@ -39,7 +39,7 @@ export const listReminderRequests = createServerFn({ method: "POST" }).middlewar
   });
 
 export const resolveReminderRequest = createServerFn({ method: "POST" }).middleware([requireUser])
-  .validator(z.object({ id: z.string().min(1).max(80), outcome: z.enum(["accepted", "declined", "cancelled"]), reminder_id: z.string().max(80).optional() }))
+  .validator(z.object({ id: z.string().min(1).max(80), outcome: z.enum(["declined", "cancelled"]), reminder_id: z.string().max(80).optional() }))
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
@@ -49,10 +49,6 @@ export const resolveReminderRequest = createServerFn({ method: "POST" }).middlew
     if (data.outcome === "cancelled") {
       if (access.role !== "patient" || row.patient_user_id !== context.user.id) throw fail(403, "You cannot cancel this request.");
     } else if (!access.can("reminders", "create") || access.role === "patient") throw fail(403, "You cannot review this request.");
-    if (data.outcome === "accepted") {
-      const reminder = data.reminder_id ? await db.Reminder.get(data.reminder_id).catch(() => null) : null;
-      if (!reminder || reminder.care_space_id !== access.space.id) throw fail(400, "Save a reminder first.");
-    }
     const result = await db.ReminderRequest.updateMany({ id: row.id, status: "pending" }, { $set: { status: data.outcome, reminder_id: data.reminder_id || "", resolved_at: new Date().toISOString() } });
     if (!result?.updated) throw fail(409, "This request has already been resolved.");
     return { ok: true };
