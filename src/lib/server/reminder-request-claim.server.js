@@ -7,9 +7,9 @@ export async function claimReminderRequest(db, access, user, requestId, idempote
   if (!request || request.care_space_id !== access.space.id) throw fail(404, "Request not found.");
   if (request.status === "accepted" && request.reminder_id) return request.reminder_id;
   if (request.status === "pending") {
-    const claim = await db.ReminderRequest.updateMany({ id: request.id, status: "pending" }, { $set: { status: "reviewing", reviewer_user_id: user.id } });
+    const claim = await db.ReminderRequest.updateMany({ id: request.id, status: "pending" }, { $set: { status: "reviewing", reviewer_user_id: user.id, review_request_id: idempotencyId } });
     if (!claim?.updated) throw fail(409, "This request is no longer pending.");
-  } else if (request.status !== "reviewing" || request.reviewer_user_id !== user.id) {
+  } else if (request.status !== "reviewing" || request.reviewer_user_id !== user.id || request.review_request_id !== idempotencyId) {
     throw fail(409, "This request is no longer available to review.");
   }
   return null;
