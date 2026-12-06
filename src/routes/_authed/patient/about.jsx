@@ -52,7 +52,11 @@ function PatientAboutPage() {
         Back
       </Link>
 
-      <AboutMe profile={data.profile} />
+      {data.has_profile ? <AboutMe profile={data.profile} /> : (
+        <div className="rounded-3xl border border-border bg-card px-6 py-8 text-lg text-foreground">
+          Your family has not reviewed this profile yet.
+        </div>
+      )}
 
       <p className="text-base leading-relaxed text-muted-foreground">
         Your family keeps this page up to date. If something is wrong, tell them.
