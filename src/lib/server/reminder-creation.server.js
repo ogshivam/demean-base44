@@ -136,18 +136,16 @@ export async function createReminderOnce({ db, access, userId, payload, requestI
     return { id: found.id, reused: true, settled, duplicates };
   }
 
-  const result = await db.Reminder.upsert([{ ...base, creation_request_key: requestKey }], {
-    key: "creation_request_key",
-  });
-  const mine = result?.records?.[0];
+  // A create cannot overwrite an earlier request that races with this one.
+  const mine = await db.Reminder.create({ ...base, creation_request_key: requestKey });
   if (!mine?.id) throw error(503, "Could not confirm the reminder. Please check your reminders before trying again.");
 
   const rows = await readRequestRows(db, requestKey);
   const canonical = pickCanonical(rows) || mine;
+  const duplicates = await archiveDuplicates(db, rows, canonical);
   if (canonical.id !== mine.id && !detailsMatch(canonical, payload)) {
     throw error(409, "This request was already used for a different reminder.");
   }
-  const duplicates = await archiveDuplicates(db, rows, canonical);
   const settled = await settle(db, requestKey, canonical, notice);
   return { id: canonical.id, reused: canonical.id !== mine.id, settled, duplicates };
 }
