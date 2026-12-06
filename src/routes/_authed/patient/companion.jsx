@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import LiveStatus from "@/components/patient/LiveStatus";
 import VoiceQuestionInput from "@/components/patient/VoiceQuestionInput";
+import NaturalReminderDialog from "@/components/reminders/NaturalReminderDialog";
 import { askCompanion, getCompanion } from "@/lib/fns/companion";
 
 export const Route = createFileRoute("/_authed/patient/companion")({
@@ -18,6 +19,8 @@ function CompanionPage() {
   const { data } = useQuery({ queryKey: ["companion"], queryFn: () => getCompanion() });
   const [question, setQuestion] = useState("");
   const [exchange, setExchange] = useState(null);
+  const [reminderOpen, setReminderOpen] = useState(false);
+  const [reminderText, setReminderText] = useState("");
   const hasRecords = data?.has_records ?? data?.has_memories;
 
   const ask = useMutation({
