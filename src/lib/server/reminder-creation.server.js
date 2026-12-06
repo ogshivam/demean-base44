@@ -101,14 +101,18 @@ async function settle(db, requestKey, row, notice) {
   // Only the survivor may speak, and only if it is still the survivor now.
   const canonical = pickCanonical(await readRequestRows(db, requestKey));
   if (!canonical || canonical.id !== row.id) {
-    await releaseSettlement(db, row.id, "superseded by an earlier record for the same request");
+    await releaseSettlement(db, row.id, claim, "superseded by an earlier record for the same request");
     return false;
   }
 
   try {
     if (notice) await notice(canonical);
+    await db.Reminder.updateMany(
+      { id: row.id, creation_notice_state: "sending", creation_notice_claim: claim },
+      { $set: { creation_notice_state: "sent" } },
+    );
   } catch (failure) {
-    await releaseSettlement(db, row.id, failure?.message || "The reminder could not be announced.");
+    await releaseSettlement(db, row.id, claim, failure?.message || "The reminder could not be announced.");
     return false;
   }
   return true;
