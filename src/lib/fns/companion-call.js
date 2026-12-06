@@ -35,7 +35,7 @@ async function preferredName(base44, careSpaceId) {
     { limit: 1 },
   );
   const profile = rows.items?.[0] || {};
-  return (profile.preferred_name || profile.full_name || "").trim();
+  return profile.profile_reviewed_at ? (profile.preferred_name || profile.full_name || "").trim() : "";
 }
 
 /** What the Today screen needs to decide whether to offer the card at all. */
@@ -104,7 +104,7 @@ export const startCompanionCall = createServerFn({ method: "POST" })
     if (!schedule.voice_enabled) throw denied("The spoken companion has not been turned on for this care space.");
     if (schedule.patient_opt_out) throw denied("They have asked not to be prompted to talk.");
 
-    const name = await preferredName(base44, access.space.id);
+    const name = access.can("contacts", "view") ? await preferredName(base44, access.space.id) : "";
     const session = await db.AgentSession.create({
       care_space_id: access.space.id,
       member_id: access.member.id,
