@@ -13,6 +13,10 @@
           "AISuggestion": { "operations": [] },
           "AuditLog": { "operations": [] },
           "CareSpace": { "operations": [] },
+          "CareAddress": { "operations": [] },
+          "HealthInfo": { "operations": [] },
+          "TrustedContact": { "operations": [] },
+          "ReminderRequest": { "operations": [] },
           "CheckIn": { "operations": [] },
           "CheckInSchedule": { "operations": [] },
           "ConsentRecord": { "operations": [] },
@@ -63,14 +67,14 @@
           {
             "name": "companion_reminder_draft",
             "title": "Write down a reminder",
-            "description": "When the person asks to be reminded of something, write an editable draft they can check and save themselves. Never saves a reminder. Answers drafted, needs_detail with one question, or caregiver_required when this person may not add reminders.",
+            "description": "When the person asks to be reminded of something, write an editable draft they can check and save themselves. Never saves a reminder. Answers drafted, needs_detail, requested for caregiver review, or caregiver_required.",
             "input_schema": {
               "type": "object",
               "properties": {
                 "title": { "type": "string", "description": "What to be reminded of, at most 60 characters, in the person's own language, with no time or date inside it." },
                 "time_of_day": { "type": "string", "description": "24-hour HH:MM. Omit it when they have not said a time." },
                 "date": { "type": "string", "description": "YYYY-MM-DD for a one-off, or the day a custom repeat starts from. Omit for a plain repeat." },
-                "recurrence": { "type": "string", "enum": ["once", "daily", "weekly", "monthly", "custom"], "description": "How often. Omit for a one-off when a date is given, otherwise daily." },
+                "recurrence": { "type": "string", "enum": ["once", "daily", "weekly", "monthly", "custom"], "description": "How often. Ask the person whether it is once or repeated; never infer a repeat." },
                 "weekday": { "type": "integer", "description": "0 for Sunday to 6 for Saturday, when weekly." },
                 "month_day": { "type": "integer", "description": "1 to 31, when monthly." },
                 "interval_unit": { "type": "string", "enum": ["days", "weeks", "months"], "description": "Unit for a custom repeat." },
