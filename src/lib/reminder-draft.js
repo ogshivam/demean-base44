@@ -7,6 +7,8 @@
  * a question, not a guess. No imports — the rules are tested on their own.
  */
 
+import { isDateString } from "./recurrence.js";
+
 export const SPOKEN_RECURRENCE = ["once", "daily", "weekly", "monthly", "custom"];
 export const SPOKEN_PRIORITY = ["low", "normal", "high"];
 
@@ -29,9 +31,9 @@ export function normalizeSpokenReminder(input) {
   if (!SPOKEN_RECURRENCE.includes(raw.recurrence)) return ask("Should this be once or repeated?");
   const recurrence = raw.recurrence;
   const dated = recurrence === "once" || recurrence === "custom";
-  if (dated && !DATE_RE.test(date)) return ask("Which day should that be?");
+  if (dated && !isDateString(date)) return ask("Which day should that be?");
 
-  const validDate = DATE_RE.test(date);
+  const validDate = DATE_RE.test(date) && isDateString(date);
   const weekdayRaw = Number(raw.weekday);
   const weekday = Number.isInteger(weekdayRaw) && weekdayRaw >= 0 && weekdayRaw <= 6
     ? weekdayRaw
