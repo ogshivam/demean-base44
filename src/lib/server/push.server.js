@@ -104,8 +104,36 @@ async function vapidHeaders(privateJwk, publicKey, audience) {
   return { authorization: `vapid t=${header}.${claims}.${b64urlEncode(signature)}, k=${publicKey}` };
 }
 
+/**
+ * A Web Push endpoint is only ever a browser vendor's push service. Anything
+ * else is not a subscription this app can use, and is never fetched from here —
+ * otherwise a stored endpoint would turn the server into an open request proxy.
+ */
+const PUSH_SERVICE_HOSTS = [
+  "fcm.googleapis.com",
+  "android.googleapis.com",
+  "web.push.apple.com",
+  "push.services.mozilla.com",
+  "notify.windows.com",
+];
+
+export function isAllowedPushEndpoint(endpoint) {
+  let url;
+  try {
+    url = new URL(String(endpoint));
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:") return false;
+  const host = url.hostname.toLowerCase();
+  return PUSH_SERVICE_HOSTS.some((allowed) => host === allowed || host.endsWith(`.${allowed}`));
+}
+
 /** One delivery. Returns what happened so the caller can report it honestly. */
 export async function sendWebPush(config, subscription, payload) {
+  if (!isAllowedPushEndpoint(subscription.endpoint)) {
+    return { ok: false, expired: true, reason: "This device is no longer subscribed." };
+  }
   const audience = new URL(subscription.endpoint).origin;
   const body = await encryptPushPayload(payload, subscription.p256dh, subscription.auth);
   const headers = {
@@ -119,8 +147,8 @@ export async function sendWebPush(config, subscription, payload) {
   const response = await fetch(subscription.endpoint, { method: "POST", headers, body });
   if (response.status >= 200 && response.status < 300) return { ok: true };
   if (response.status === 404 || response.status === 410) return { ok: false, expired: true, reason: "This device is no longer subscribed." };
-  const detail = await response.text().catch(() => "");
-  return { ok: false, reason: `The notification service answered ${response.status}. ${detail.slice(0, 160)}`.trim() };
+  // Only the status is passed on — never the remote service's response text.
+  return { ok: false, reason: `The notification service answered ${response.status}.` };
 }
 
 /** A pasted secret often keeps the quotes it was copied with; unwrap one layer. */
