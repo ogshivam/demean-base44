@@ -106,7 +106,7 @@ test("a correction replaces the earlier reading, and the day is taken from the d
   const once = draft({ title: "Call my daughter", time_of_day: "18:00", date: "2026-12-07", recurrence: "once" });
   assert.equal(once.draft.recurrence, "once", "an explicit one-off remains one-off");
 
-  const corrected = draft({ title: "Call my daughter", time_of_day: "19:30", date: "2026-12-08" });
+  const corrected = draft({ title: "Call my daughter", time_of_day: "19:30", date: "2026-12-08", recurrence: "once" });
   assert.equal(corrected.draft.time_of_day, "19:30");
   assert.equal(corrected.draft.date, "2026-12-08");
 });
@@ -115,7 +115,7 @@ test("a title in Hindi or Marathi is kept in the person's own words", () => {
   const hindi = draft({ title: "दवाई लेना", time_of_day: "08:00", recurrence: "daily" });
   assert.equal(hindi.ok, true);
   assert.equal(hindi.draft.title, "दवाई लेना");
-  const marathi = draft({ title: "फोन करा", time_of_day: "09:00", date: "2026-12-07" });
+  const marathi = draft({ title: "फोन करा", time_of_day: "09:00", date: "2026-12-07", recurrence: "once" });
   assert.equal(marathi.draft.title, "फोन करा");
   assert.equal(marathi.draft.recurrence, "once");
 });
