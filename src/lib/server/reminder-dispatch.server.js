@@ -1,21 +1,20 @@
 import { zonedNow } from "@/lib/server/access.server";
 import { notifyPerson } from "@/lib/server/notify.server";
 import { reminderDue } from "@/lib/reminder-due";
+import { entityPages } from "@/lib/entity-pages";
 
 // A single-record conditional claim limits overlapping scheduler runs.
 // If a worker dies, another can take over after three minutes. Provider
 // delivery can still be repeated if the worker dies after sending.
 export async function dispatchDueReminders(base44) {
   const db = base44.asServiceRole.entities;
-  const spaces = await db.CareSpace.filter({}, { limit: 200 });
   let considered = 0;
   let sent = 0;
   let failed = 0;
-  for (const space of spaces.items || []) {
+  for await (const space of entityPages(db.CareSpace, {})) {
     if (space.status === "archived" || !space.patient_user_id) continue;
     const now = zonedNow(space.timezone || "UTC");
-    const page = await db.Reminder.filter({ care_space_id: space.id, active: true, archived: { $ne: true } }, { limit: 200 });
-    for (const reminder of page.items || []) {
+    for await (const reminder of entityPages(db.Reminder, { care_space_id: space.id, active: true, archived: { $ne: true } })) {
       if (!reminderDue(reminder, now)) continue;
       considered += 1;
       const token = crypto.randomUUID();
@@ -48,5 +47,5 @@ export async function dispatchDueReminders(base44) {
       }
     }
   }
-  return { ok: true, considered, sent, failed, limited: Boolean(spaces.has_more) };
+  return { ok: true, considered, sent, failed };
 }
