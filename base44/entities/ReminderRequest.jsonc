@@ -1,0 +1,42 @@
+{
+  "name": "ReminderRequest",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "patient_user_id": {
+      "type": "string"
+    },
+    "wording": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "accepted",
+        "declined",
+        "cancelled"
+      ]
+    },
+    "reminder_id": {
+      "type": "string"
+    },
+    "resolved_at": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "care_space_id",
+    "patient_user_id",
+    "wording",
+    "status"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}
