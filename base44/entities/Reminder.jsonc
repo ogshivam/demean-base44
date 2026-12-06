@@ -21,6 +21,12 @@
     "creation_notice_state": {
       "type": "string"
     },
+    "last_delivery_outcome": {
+      "type": "string"
+    },
+    "last_delivery_outcome_on": {
+      "type": "string"
+    },
     "delivery_claim_on": {
       "type": "string"
     },
