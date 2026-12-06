@@ -133,8 +133,8 @@ export const saveReminder = createServerFn({ method: "POST" })
       summary: `Reminder created: ${data.title}`,
     });
     await notifyUserDevices(base44, access.space.id, access.space.patient_user_id, {
-      title: data.title,
-      body: `Added for ${data.time_of_day}${data.note ? ` — ${data.note}` : ""}`,
+      title: "Demean",
+      body: "A reminder has been added. Open Demean to see it.",
       tag: `reminder-${reminder.id}`,
       url: "/patient/today",
     });
