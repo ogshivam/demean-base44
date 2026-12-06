@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth-middleware";
 import { audit, fail, notifyMembers, requireMember, zonedNow } from "@/lib/server/access.server";
 import { notifyPerson } from "@/lib/server/notify.server";
 import { createReminderOnce } from "@/lib/server/reminder-creation.server";
+import { claimReminderRequest, completeReminderRequest } from "@/lib/server/reminder-request-claim.server";
 import { isDateString, isSnoozed, reminderState } from "@/lib/recurrence";
 
 const reminderSchema = z.object({
@@ -121,6 +122,8 @@ export const saveReminder = createServerFn({ method: "POST" })
     }
 
     const access = await requireMember(base44, context.user, "reminders", "create");
+    const previousId = await claimReminderRequest(db, access, context.user, data.reminder_request_id, data.request_id);
+    if (previousId) return { id: previousId, reused: true };
 
     // At most one reminder per request id. The telling of it (audit and
     // notification) is claimed separately, so a create that succeeded while
