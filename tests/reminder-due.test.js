@@ -9,6 +9,8 @@ test("an overdue dispatch without a recorded delivery is visible to caregivers",
   assert.equal(reminderDeliveryUnconfirmed({ ...reminder, time_of_day: "09:45" }, now), true);
   assert.equal(reminderDeliveryUnconfirmed({ ...reminder, time_of_day: "09:46" }, now), false);
   assert.equal(reminderDeliveryUnconfirmed({ ...reminder, time_of_day: "09:30", last_delivered_on: now.date }, now), false);
+  assert.equal(reminderDeliveryUnconfirmed({ ...reminder, last_delivered_on: now.date, last_delivery_outcome_on: now.date, last_delivery_outcome: "no_devices" }, now), true);
+  assert.equal(reminderDeliveryUnconfirmed({ ...reminder, last_delivered_on: now.date, last_delivery_outcome_on: now.date, last_delivery_outcome: "suppressed" }, now), false);
   assert.equal(reminderDeliveryUnconfirmed({ ...reminder, time_of_day: "09:30", last_acknowledged_on: now.date }, now), false);
 });
 
