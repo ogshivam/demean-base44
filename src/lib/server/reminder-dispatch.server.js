@@ -39,7 +39,8 @@ export async function dispatchDueReminders(base44) {
           url: "/patient/today", relatedId: reminder.id,
         });
         if (result.failed > 0) throw new Error("Notification delivery failed");
-        await db.Reminder.updateMany({ id: reminder.id, delivery_claim_token: token }, { $set: { last_delivered_on: now.date } });
+        const completedFilter = { id: reminder.id, delivery_claim_token: token, ...(current.snoozed_until ? { snoozed_until: current.snoozed_until } : {}) };
+        await db.Reminder.updateMany(completedFilter, { $set: { last_delivered_on: now.date, ...(current.snoozed_until ? { snoozed_until: "" } : {}) } });
         if (result.sent) sent += 1;
       } catch {
         failed += 1;
