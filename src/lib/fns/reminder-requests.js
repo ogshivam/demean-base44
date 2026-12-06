@@ -35,7 +35,7 @@ export const listReminderRequests = createServerFn({ method: "POST" }).middlewar
     if (!patient && !access.can("reminders", "create")) throw fail(403, "You cannot review reminder requests.");
     const filter = { care_space_id: access.space.id, ...(patient ? { patient_user_id: context.user.id } : {}) };
     const page = await base44.asServiceRole.entities.ReminderRequest.filter(filter, { sort: "-created_date", limit: 30 });
-    return { patient, items: (page.items || []).map((row) => ({ id: row.id, wording: row.wording, status: row.status, can_resume: !patient && row.status === "reviewing" && row.reviewer_user_id === context.user.id })) };
+    return { patient, items: (page.items || []).map((row) => ({ id: row.id, wording: row.wording, status: row.status, can_resume: !patient && row.status === "reviewing" && row.reviewer_user_id === context.user.id, review_request_id: !patient && row.reviewer_user_id === context.user.id ? row.review_request_id || "" : "" })) };
   });
 
 export const resolveReminderRequest = createServerFn({ method: "POST" }).middleware([requireUser])
