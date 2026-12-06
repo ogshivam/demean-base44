@@ -8,7 +8,8 @@ export const Route = createFileRoute("/api/reminders/dispatch-workflow")({
     handlers: {
       POST: async ({ context }) => {
         if (context.user.role !== "admin") return Response.json({ error: "not_allowed" }, { status: 403 });
-        return Response.json(await dispatchDueReminders(context.getBase44()));
+        const result = await dispatchDueReminders(context.getBase44());
+        return Response.json(result, { status: result.failed ? 503 : 200 });
       },
     },
   },
