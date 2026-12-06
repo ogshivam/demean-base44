@@ -23,7 +23,7 @@ import { forgetReminderRequest, reminderRequestId } from "@/lib/reminder-request
  * Describing a reminder in your own words. The sentence is only ever a proposal:
  * nothing is created until the caregiver confirms the details on screen.
  */
-export default function NaturalReminderDialog({ open, onOpenChange, initialText = "" }) {
+export default function NaturalReminderDialog({ open, onOpenChange, initialText = "", onSaved }) {
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   const [result, setResult] = useState(null);
@@ -76,6 +76,7 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
       queryClient.invalidateQueries({ queryKey: ["reminders"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["today"] });
+      onSaved?.(saved);
       if (saved.notice_pending) toast.warning("Reminder added, but the notification could not be confirmed.");
       else toast.success("Reminder added");
       onOpenChange(false);
