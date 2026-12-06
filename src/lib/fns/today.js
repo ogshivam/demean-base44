@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireUser } from "@/lib/auth-middleware";
-import { requireActiveMember, zonedNow } from "@/lib/server/access.server";
+import { fail, requireActiveMember, zonedNow } from "@/lib/server/access.server";
 import { occursOn } from "@/lib/recurrence";
 
 const greetingFor = (minutes) => {
@@ -160,6 +160,7 @@ export const getCaregiverDashboard = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
+    if (!["owner", "caregiver"].includes(access.role)) throw fail(403, "This dashboard is for caregivers.");
     const db = base44.asServiceRole.entities;
     const timezone = access.space.timezone || "UTC";
     const now = zonedNow(timezone);
