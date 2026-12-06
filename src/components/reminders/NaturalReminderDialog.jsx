@@ -23,7 +23,7 @@ import { forgetReminderRequest, reminderRequestId } from "@/lib/reminder-request
  * Describing a reminder in your own words. The sentence is only ever a proposal:
  * nothing is created until the caregiver confirms the details on screen.
  */
-export default function NaturalReminderDialog({ open, onOpenChange, initialText = "", onSaved }) {
+export default function NaturalReminderDialog({ open, onOpenChange, initialText = "", onSaved, reminderRequestId }) {
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   const [result, setResult] = useState(null);
@@ -68,7 +68,7 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
           active: true,
       };
       const { requestId, storageKey } = await reminderRequestId(fields);
-      const saved = await saveReminder({ data: { ...fields, request_id: requestId } });
+      const saved = await saveReminder({ data: { ...fields, request_id: requestId, ...(reminderRequestId ? { reminder_request_id: reminderRequestId } : {}) } });
       forgetReminderRequest(storageKey);
       return saved;
     },
