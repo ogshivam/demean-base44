@@ -93,7 +93,7 @@ export const setCompanionVoiceEnabled = createServerFn({ method: "POST" })
 /** Opens one spoken conversation. */
 export const startCompanionCall = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ sdp: z.string().min(20).max(20000) }))
+  .validator(z.object({ sdp: z.string().min(20).max(20000), language: z.enum(["en", "hi", "mr"]).default("en") }))
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
@@ -124,7 +124,7 @@ export const startCompanionCall = createServerFn({ method: "POST" })
 
     let call;
     try {
-      call = await startVoiceSession(base44, { sdp: data.sdp, openingContext });
+      call = await startVoiceSession(base44, { sdp: data.sdp, openingContext, language: data.language });
     } catch (error) {
       await db.AgentSession.update(session.id, {
         status: "failed",
