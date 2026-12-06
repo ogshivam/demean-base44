@@ -34,7 +34,7 @@ function makeDb() {
 
   return {
     rows,
-    /** Make the next `count` upserts wait for each other, so both create a row. */
+    /** Make the next creates wait for each other to exercise the race. */
     race(count) {
       let waiting = [];
       gate = () => {
@@ -56,6 +56,7 @@ function makeDb() {
         return { items: found.map(clone), has_more: false };
       },
       async create(record) {
+        if (gate && record.creation_request_key) await gate();
         const row = { ...record, id: `row-${++seq}`, created_date: stamp() };
         rows.push(row);
         return clone(row);
