@@ -22,7 +22,7 @@ import { parseReminderRequest } from "@/lib/fns/reminder-ai";
  * Describing a reminder in your own words. The sentence is only ever a proposal:
  * nothing is created until the caregiver confirms the details on screen.
  */
-export default function NaturalReminderDialog({ open, onOpenChange }) {
+export default function NaturalReminderDialog({ open, onOpenChange, initialText = "" }) {
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   const [result, setResult] = useState(null);
@@ -30,12 +30,15 @@ export default function NaturalReminderDialog({ open, onOpenChange }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (open) return;
+    if (open) {
+      setText(initialText);
+      return;
+    }
     setText("");
     setResult(null);
     setProposal(null);
     setError("");
-  }, [open]);
+  }, [open, initialText]);
 
   const parse = useMutation({
     mutationFn: () => parseReminderRequest({ data: { text: text.trim() } }),
