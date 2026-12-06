@@ -1,0 +1,35 @@
+{
+  "name": "Recover reminder notices",
+  "description": "Retry recent interrupted reminder creation notices.",
+  "trigger": {
+    "config": {
+      "trigger_type": "scheduled",
+      "cron_expression": "*/5 * * * *",
+      "timezone": "UTC"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "recover_reminder_notices",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "recover": {
+          "call": "invoke_server_route",
+          "with": {
+            "path": "/api/reminders/recover-notices",
+            "method": "POST",
+            "body": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Recover reminder notices"
+          }
+        }
+      }
+    ]
+  }
+}
