@@ -154,6 +154,7 @@ export const saveReminder = createServerFn({ method: "POST" })
           body: "A reminder has been added. Open Demean to see it.",
           relatedId: reminder.id,
           url: "/patient/today",
+          deduplicate: true,
         });
         if (delivery.failed > 0) throw new Error("Reminder notification delivery failed.");
       },
