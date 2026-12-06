@@ -86,16 +86,17 @@ async function claimSettlement(db, row) {
 }
 
 /** The reminder exists; only the telling of it failed. Let a retry try again. */
-async function releaseSettlement(db, id, message) {
+async function releaseSettlement(db, id, claim, message) {
   await db.Reminder.updateMany(
-    { id, creation_settled: true },
-    { $set: { creation_settled: false, creation_notice_error: String(message || "").slice(0, 200) } },
+    { id, creation_notice_state: "sending", creation_notice_claim: claim },
+    { $set: { creation_settled: false, creation_notice_state: "pending", creation_notice_error: String(message || "").slice(0, 200) } },
   ).catch(() => {});
 }
 
 async function settle(db, requestKey, row, notice) {
-  if (row.creation_settled === true) return true;
-  if (!(await claimSettlement(db, row.id))) return false;
+  if (row.creation_notice_state === "sent" || (row.creation_settled === true && !row.creation_notice_state)) return true;
+  const claim = await claimSettlement(db, row);
+  if (!claim) return false;
 
   // Only the survivor may speak, and only if it is still the survivor now.
   const canonical = pickCanonical(await readRequestRows(db, requestKey));
