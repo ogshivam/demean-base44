@@ -2,7 +2,7 @@ import { occursOn } from "./recurrence.js";
 
 export function reminderDue(reminder, now, instant = Date.now()) {
   if (!reminder || reminder.active === false || reminder.archived === true) return false;
-  if (reminder.last_delivered_on === now.date || reminder.last_acknowledged_on === now.date || reminder.dismissed_on === now.date) return false;
+  if ((!reminder.snoozed_until && reminder.last_delivered_on === now.date) || reminder.last_acknowledged_on === now.date || reminder.dismissed_on === now.date) return false;
   if (!occursOn(reminder, now.date)) return false;
   if (reminder.snoozed_until) {
     const snoozedUntil = new Date(reminder.snoozed_until).getTime();
