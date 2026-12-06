@@ -44,7 +44,7 @@ export async function dispatchDueReminders(base44) {
         if (result.sent) sent += 1;
       } catch {
         failed += 1;
-        await db.Reminder.updateMany({ id: reminder.id, delivery_claim_token: token }, { $set: { delivery_claim_on: "" } }).catch(() => {});
+        await db.Reminder.updateMany({ id: reminder.id, delivery_claim_token: token }, { $set: { delivery_claim_on: "", last_delivery_outcome: "failed", last_delivery_outcome_on: now.date } }).catch(() => {});
       }
     }
   }
