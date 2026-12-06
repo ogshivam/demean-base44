@@ -5,6 +5,7 @@
  */
 
 import { readSecret } from "@/lib/server/secrets.server";
+import { listEnabledPushSubscriptions } from "@/lib/push-subscriptions";
 
 const encoder = new TextEncoder();
 
@@ -192,12 +193,7 @@ export async function sendToSubscriptions(base44, config, subscriptions, payload
 export async function notifyUserDevices(base44, careSpaceId, userId, payload) {
   try {
     if (!userId) return { sent: 0 };
-    const page = await base44.asServiceRole.entities.PushSubscription.filter({
-      care_space_id: careSpaceId,
-      user_id: userId,
-      enabled: true,
-    }, { limit: 200 });
-    const subscriptions = page.items || [];
+    const subscriptions = await listEnabledPushSubscriptions(base44.asServiceRole.entities, careSpaceId, userId);
     if (!subscriptions.length) return { sent: 0, reason: "No registered devices." };
     const config = ensurePushConfig();
     return await sendToSubscriptions(base44, config, subscriptions, payload);
