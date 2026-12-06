@@ -51,6 +51,7 @@ export function normalizeSpokenReminder(input) {
   const intervalRaw = Number(raw.interval_count);
   const intervalCount = Number.isInteger(intervalRaw) && intervalRaw >= 1 && intervalRaw <= 365 ? intervalRaw : null;
   if (recurrence === "custom" && !intervalCount) return ask("How often should that repeat?");
+  if (recurrence === "custom" && !["days", "weeks", "months"].includes(raw.interval_unit)) return ask("Should that repeat in days, weeks or months?");
 
   return {
     ok: true,
