@@ -11,13 +11,12 @@
  *
  *   1. A record already carrying the request key is a retry: return it, and
  *      refuse it if the details differ.
- *   2. Otherwise upsert one (the fast path; it may race).
+ *   2. Otherwise create one without overwriting an existing reminder.
  *   3. Read every row the key produced, keep the earliest, archive the rest.
  *   4. Claim the telling of it on the survivor with one conditional updateMany.
  *   5. Re-read to confirm the survivor is still the earliest before speaking.
  *
- * The outcome: at most one live reminder per request key, and its audit entry
- * and notification are delivered once. This is convergence, not a unique index:
+ * This is best-effort convergence, not a unique index or exactly-once delivery:
  * a losing concurrent write can leave an archived duplicate row behind, and a
  * very narrow interleaving can deliver the notification twice. Nothing here
  * claims exactly-once insertion into the table.
@@ -46,7 +45,8 @@ export function detailsMatch(existing, payload) {
 
 /** The earliest live row for a key wins; a fully archived set falls back to the first. */
 export function pickCanonical(rows) {
-  const list = rows || [];
+  const list = [...(rows || [])].sort((a, b) =>
+    String(a.created_date || "").localeCompare(String(b.created_date || "")) || String(a.id).localeCompare(String(b.id)));
   return list.find((row) => row.archived !== true) || list[0] || null;
 }
 
