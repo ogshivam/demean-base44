@@ -50,8 +50,8 @@ export function cleanTopics(topics) {
 function pickMemories(rows, question) {
   const tokens = String(question || "")
     .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter((word) => word.length >= 4 && !STOP_WORDS.has(word));
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
+    .filter((word) => word.length >= 2 && !STOP_WORDS.has(word));
 
   const scored = rows.map((row) => {
     const haystack = `${row.title || ""} ${row.place || ""} ${(row.people || []).join(" ")} ${row.body || ""}`.toLowerCase();
@@ -151,7 +151,7 @@ export async function buildCompanionFacts(access, db, topics, { question } = {})
     }
   }
 
-  if (wanted.has("reminders")) {
+  if (wantsReminders) {
     const due = (reminderPage?.items || []).filter(
       (item) => item.archived !== true && occursOn(item, now.date) && item.dismissed_on !== now.date,
     );
@@ -163,8 +163,9 @@ export async function buildCompanionFacts(access, db, topics, { question } = {})
     if (!facts.reminders.length) missing.reminders = "none";
   }
 
-  if (wanted.has("routines")) {
+  if (wantsRoutines) {
     facts.routines = (routinePage?.items || [])
+      .filter((routine) => !routine.days_of_week?.length || routine.days_of_week.includes(now.weekday))
       .sort((a, b) => String(a.time_of_day || "").localeCompare(String(b.time_of_day || "")))
       .map((routine) => ({ title: trim(routine.name, 80), time: trim(routine.time_of_day, 5) }));
   }
