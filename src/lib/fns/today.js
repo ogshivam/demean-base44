@@ -66,7 +66,7 @@ export const getToday = createServerFn({ method: "POST" })
             { sort: "-created_date", limit: 60 },
           )
         : { items: [] },
-      db.PatientProfile.filter({ care_space_id: access.space.id }),
+      access.can("contacts", "view") ? db.PatientProfile.filter({ care_space_id: access.space.id }) : [],
       db.Member.filter({ care_space_id: access.space.id, status: "active" }),
       canMemories ? groupAssets(db, access.space.id) : new Map(),
       canMemories ? db.Memory.count({ care_space_id: access.space.id, archived: { $ne: true }, visibility: { $ne: "caregiver" } }) : 0,
