@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireUser } from "@/lib/auth-middleware";
 import { fail, requireActiveMember, zonedNow } from "@/lib/server/access.server";
 import { occursOn } from "@/lib/recurrence";
+import { canOpenCaregiverDashboard, canOpenPatientToday } from "@/lib/permissions";
 
 const greetingFor = (minutes) => {
   const hour = Math.floor(minutes / 60);
@@ -44,7 +45,7 @@ export const getToday = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
-    if (!["patient", "owner", "caregiver"].includes(access.role)) throw fail(403, "This view is not available.");
+    if (!canOpenPatientToday(access.role)) throw fail(403, "This view is not available.");
     const db = base44.asServiceRole.entities;
     const timezone = access.space.timezone || "UTC";
     const now = zonedNow(timezone);
@@ -161,7 +162,7 @@ export const getCaregiverDashboard = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
-    if (!["owner", "caregiver"].includes(access.role)) throw fail(403, "This dashboard is for caregivers.");
+    if (!canOpenCaregiverDashboard(access.role)) throw fail(403, "This dashboard is for caregivers.");
     const db = base44.asServiceRole.entities;
     const timezone = access.space.timezone || "UTC";
     const now = zonedNow(timezone);
