@@ -10,6 +10,14 @@
         "user"
       ]
     },
+    "preferred_language": {
+      "type": "string",
+      "enum": [
+        "en",
+        "hi",
+        "mr"
+      ]
+    },
     "active_care_space_id": {
       "type": "string",
       "description": "The care space this account last opened. Only honoured while the account is still an active member of it."
