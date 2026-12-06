@@ -32,7 +32,7 @@ const PATTERNS = {
 /** The topics one question is about. A question we cannot place reads memories. */
 export function topicsForQuestion(question) {
   const text = String(question || "");
-  const matched = FACT_TOPICS.filter((topic) => PATTERNS[topic].some((pattern) => pattern.test(text)));
+  const matched = FACT_TOPICS.filter((topic) => PATTERNS[topic].some((pattern) => pattern.test(text)) || INDIAN_PATTERNS[topic]?.test(text));
   if (!matched.length) return ["memories"];
   // "Today" already carries the reminders, so asking both would read them twice.
   return matched.includes("today") && matched.includes("reminders")
