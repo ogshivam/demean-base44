@@ -72,11 +72,12 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
       forgetReminderRequest(storageKey);
       return saved;
     },
-    onSuccess: () => {
+    onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ["reminders"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["today"] });
-      toast.success("Reminder added");
+      if (saved.notice_pending) toast.warning("Reminder added, but the notification could not be confirmed.");
+      else toast.success("Reminder added");
       onOpenChange(false);
     },
     onError: (saveError) => setError(saveError?.message || "That reminder could not be saved."),
