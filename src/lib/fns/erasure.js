@@ -64,8 +64,14 @@ async function countContents(db, spaceId) {
     db.StoryAsset.count({ care_space_id: spaceId }),
     db.CheckIn.count({ care_space_id: spaceId }),
     db.RoutineLog.count({ care_space_id: spaceId }),
+    db.VoiceCheckIn.count({ care_space_id: spaceId }),
+    db.AgentSession.count({ care_space_id: spaceId }),
+    db.CheckInSchedule.count({ care_space_id: spaceId }),
+    db.NotificationPreference.count({ care_space_id: spaceId }),
+    db.EngagementObservation.count({ care_space_id: spaceId }),
+    db.AIJob.count({ care_space_id: spaceId }),
   ]);
-  return { memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs };
+  return { memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs };
 }
 
 const listOf = (counts) =>
