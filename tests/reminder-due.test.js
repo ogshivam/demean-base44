@@ -1,9 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { reminderDue } from "../src/lib/reminder-due.js";
+import { reminderDue, reminderDeliveryUnconfirmed } from "../src/lib/reminder-due.js";
 
 const now = { date: "2026-12-06", minutes: 600 };
 const reminder = { active: true, recurrence: "daily", time_of_day: "10:00" };
+
+test("an overdue dispatch without a recorded delivery is visible to caregivers", () => {
+  assert.equal(reminderDeliveryUnconfirmed({ ...reminder, time_of_day: "09:45" }, now), true);
+  assert.equal(reminderDeliveryUnconfirmed({ ...reminder, time_of_day: "09:46" }, now), false);
+  assert.equal(reminderDeliveryUnconfirmed({ ...reminder, time_of_day: "09:30", last_delivered_on: now.date }, now), false);
+  assert.equal(reminderDeliveryUnconfirmed({ ...reminder, time_of_day: "09:30", last_acknowledged_on: now.date }, now), false);
+});
 
 test("only reminders due within the preceding fifteen minutes are eligible", () => {
   assert.equal(reminderDue(reminder, now), true);
