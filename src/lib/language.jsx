@@ -1,4 +1,7 @@
 import { createContext, useContext, useEffect, useId, useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { useAuth } from "@/lib/AuthContext";
+import { toast } from "sonner";
 
 const words = {
   en: { language: "Language", partial: "Navigation translated; other content remains in English.", today: "Today", memories: "My memories", people: "My people", overview: "Overview", reminders: "Reminders", routines: "Routines", priority: "Priority board", access: "People & access", invitations: "Invitations", activity: "Activity", archived: "Archived", space: "Care space", data: "Your data", signout: "Sign out", preview: "Preview their view", stories: "Stories to review", checkins: "Check-ins", chats: "Check-in chats", engagement: "Care engagement", moments: "Moments", trends: "Care trends", search: "Search" },
@@ -36,6 +39,7 @@ const LanguageContext = createContext({ language: "en", setLanguage: () => {}, t
 export const useLanguage = () => useContext(LanguageContext);
 
 export function LanguageProvider({ children }) {
+  const { user } = useAuth();
   const [language, setLanguage] = useState("en");
   useEffect(() => {
     try { const saved = localStorage.getItem("demean-language"); if (words[saved]) setLanguage(saved); } catch { /* Device storage is optional. */ }
