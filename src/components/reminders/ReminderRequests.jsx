@@ -1,0 +1,47 @@
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import NaturalReminderDialog from "@/components/reminders/NaturalReminderDialog";
+import { listReminderRequests, resolveReminderRequest, sendReminderRequest } from "@/lib/fns/reminder-requests";
+
+export default function ReminderRequests({ patient }) {
+  const queryClient = useQueryClient();
+  const [wording, setWording] = useState("");
+  const [selected, setSelected] = useState(null);
+  const requests = useQuery({ queryKey: ["reminder-requests"], queryFn: () => listReminderRequests() });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["reminder-requests"] });
+  const send = useMutation({
+    mutationFn: () => sendReminderRequest({ data: { wording: wording.trim() } }),
+    onSuccess: (result) => { setWording(""); refresh(); toast.success(result.duplicate ? "That request is already waiting." : "Your request is waiting for family review."); },
+    onError: () => toast.error("The request could not be sent. Please try again."),
+  });
+  const resolve = useMutation({
+    mutationFn: (data) => resolveReminderRequest({ data }),
+    onSuccess: refresh,
+    onError: () => { refresh(); toast.error("The request could not be updated. Please refresh and check its status."); },
+  });
+  return (
+    <section className="space-y-3 rounded-2xl border border-border bg-card p-5">
+      <h2 className="text-xl font-semibold">{patient ? "Ask your family for a reminder" : "Reminder requests"}</h2>
+      {patient ? <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); send.mutate(); }}>
+        <label htmlFor="request-reminder" className="text-sm">What would you like to remember?</label>
+        <Textarea id="request-reminder" value={wording} maxLength={300} onChange={(event) => setWording(event.target.value)} />
+        <Button type="submit" disabled={wording.trim().length < 3 || send.isPending}>Ask family</Button>
+      </form> : null}
+      {requests.isError ? <p role="alert">Requests could not be loaded.</p> : null}
+      {(requests.data?.items || []).map((request) => <div key={request.id} className="space-y-2 border-t border-border pt-3">
+        <p className="whitespace-pre-wrap">{request.wording}</p>
+        <p className="text-sm text-muted-foreground">{request.status}</p>
+        {request.status === "pending" ? <div className="flex flex-wrap gap-2">
+          {patient ? <Button variant="outline" disabled={resolve.isPending} onClick={() => resolve.mutate({ id: request.id, outcome: "cancelled" })}>Cancel request</Button> : <>
+            <Button disabled={resolve.isPending} onClick={() => setSelected(request)}>Review and save</Button>
+            <Button variant="outline" disabled={resolve.isPending} onClick={() => resolve.mutate({ id: request.id, outcome: "declined" })}>Decline</Button>
+          </>}
+        </div> : null}
+      </div>)}
+      {!patient && selected ? <NaturalReminderDialog open={!!selected} initialText={selected.wording} onOpenChange={(open) => { if (!open) setSelected(null); }} onSaved={(saved) => resolve.mutate({ id: selected.id, outcome: "accepted", reminder_id: saved.id })} /> : null}
+    </section>
+  );
+}
