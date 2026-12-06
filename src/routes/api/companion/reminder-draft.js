@@ -41,6 +41,11 @@ export const Route = createFileRoute("/api/companion/reminder-draft")({
           return Response.json({ status: "needs_detail", question: parsed.question });
         }
 
+        if (!access.can("reminders", "create") && access.role === "patient") {
+          const wording = [parsed.draft.title, parsed.draft.time_of_day, parsed.draft.recurrence, parsed.draft.date].filter(Boolean).join(" · ");
+          const result = await createPatientReminderRequest(base44, context.user, access, trim(body.said, 300) || wording);
+          return Response.json({ status: "requested", request_id: result.id, message: result.duplicate ? "That request is already waiting for your family." : "Your request is waiting for family review. The reminder is not saved yet." });
+        }
         if (!access.can("reminders", "create")) {
           // Said plainly, so the companion can say it kindly. Nothing is written
           // and no permission is granted on the person's behalf.
