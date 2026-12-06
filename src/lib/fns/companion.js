@@ -146,7 +146,7 @@ export const askCompanion = createServerFn({ method: "POST" })
     } catch (error) {
       await db.AIJob.update(job.id, {
         status: "failed",
-        error: String(error?.message || "The companion could not be reached.").slice(0, 200),
+        error: "The companion could not be reached.",
       }).catch(() => {});
       throw error;
     }
@@ -182,7 +182,7 @@ export const askCompanion = createServerFn({ method: "POST" })
     await db.AIJob.update(job.id, {
       status: "succeeded",
       output_summary: verified ? "Grounded answer returned" : "No verified source returned",
-      source_references: sources.map((source) => ({ memory_id: source.id || "", title: source.title })),
+      source_references: [],
       duration_ms: Date.now() - startedAt,
       tool_calls: 1,
       error: "",
