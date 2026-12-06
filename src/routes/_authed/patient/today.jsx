@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Heart, Images, MessageCircle, Mic } from "lucide-react";
 import CheckInCard from "@/components/patient/CheckInCard";
 import CompanionCallCard from "@/components/patient/CompanionCallCard";
+import CompanionReminderDraftCard from "@/components/patient/CompanionReminderDraftCard";
 import DayTimeline from "@/components/patient/DayTimeline";
 import LiveStatus from "@/components/patient/LiveStatus";
 import NotificationSetup from "@/components/patient/NotificationSetup";
@@ -206,6 +207,8 @@ function PatientTodayPage() {
       </section>
 
       <CompanionCallCard />
+
+      <CompanionReminderDraftCard />
 
       <CheckInCard />
 

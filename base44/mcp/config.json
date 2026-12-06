@@ -3,7 +3,7 @@
     {
       "id": "7b3c9e41a2d84f60b1c5e9d2",
       "name": "Companion voice",
-      "description": "Tool set for Ada, the spoken companion on the patient's Today screen. She may read only the bounded context this person is already allowed to see (memories shared with the patient, people, today's routines) through companion_context. No entity tools, no agents, no writes: saving a check-in is always the person's own action in the app, never the voice's.",
+      "description": "Tool set for Ada, the spoken companion on the patient's Today screen. She may read only the bounded context this person is already allowed to see, one topic per call, through companion_context. She may write one thing: an editable reminder draft for the person to check and save themselves, through companion_reminder_draft. Never a saved reminder, no entity tools, no agents.",
       "tools": {
         "excluded_agents": [],
         "entity_overrides": {
@@ -31,6 +31,7 @@
           "PushConfig": { "operations": [] },
           "PushSubscription": { "operations": [] },
           "Reminder": { "operations": [] },
+          "ReminderDraft": { "operations": [] },
           "Routine": { "operations": [] },
           "RoutineLog": { "operations": [] },
           "Story": { "operations": [] },
@@ -57,6 +58,34 @@
               "read_only_hint": true,
               "destructive_hint": false,
               "idempotent_hint": true
+            }
+          },
+          {
+            "name": "companion_reminder_draft",
+            "title": "Write down a reminder",
+            "description": "When the person asks to be reminded of something, write an editable draft they can check and save themselves. Never saves a reminder. Answers drafted, needs_detail with one question, or caregiver_required when this person may not add reminders.",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "title": { "type": "string", "description": "What to be reminded of, at most 60 characters, in the person's own language, with no time or date inside it." },
+                "time_of_day": { "type": "string", "description": "24-hour HH:MM. Omit it when they have not said a time." },
+                "date": { "type": "string", "description": "YYYY-MM-DD for a one-off, or the day a custom repeat starts from. Omit for a plain repeat." },
+                "recurrence": { "type": "string", "enum": ["once", "daily", "weekly", "monthly", "custom"], "description": "How often. Omit for a one-off when a date is given, otherwise daily." },
+                "weekday": { "type": "integer", "description": "0 for Sunday to 6 for Saturday, when weekly." },
+                "month_day": { "type": "integer", "description": "1 to 31, when monthly." },
+                "interval_unit": { "type": "string", "enum": ["days", "weeks", "months"], "description": "Unit for a custom repeat." },
+                "interval_count": { "type": "integer", "description": "How many of that unit apart, for a custom repeat." },
+                "note": { "type": "string", "description": "Any extra detail they gave, at most 200 characters." },
+                "said": { "type": "string", "description": "What they said, in their own words, so the screen can show it back to them." }
+              },
+              "required": ["title"]
+            },
+            "handler": "/api/companion/reminder-draft",
+            "method": "post",
+            "annotations": {
+              "read_only_hint": false,
+              "destructive_hint": false,
+              "idempotent_hint": false
             }
           }
         ]

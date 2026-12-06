@@ -19,6 +19,21 @@ export const FACT_TOPICS = ["address", "contacts", "health", "today", "reminders
 /** The topics a spoken call receives when the voice tool sends no hint. */
 export const DEFAULT_TOPICS = ["today", "address", "contacts", "health", "memories", "people"];
 
+/**
+ * The one topic a context request asks for.
+ *
+ * The voice tool declares `topic` as required, and the route refuses anything
+ * else: no topic, a topic we do not serve, a list, or an empty string all read
+ * as `null`, so a caller can never fall back to "everything". The value may
+ * arrive as a query parameter (how the platform passes a GET tool's arguments)
+ * or as `{ "topic": "..." }` in a JSON body.
+ */
+export function contextTopicFrom(value) {
+  const raw = typeof value === "string" ? value : value?.topic;
+  const topic = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  return FACT_TOPICS.includes(topic) ? topic : null;
+}
+
 const PATTERNS = {
   address: [/\baddress\b/i, /\bwhere (?:do|does|did) (?:i|he|she|they) live\b/i, /\bmy home\b/i, /\bhome address\b/i],
   contacts: [/\bphone\b/i, /\bnumber\b/i, /\bcall\b/i, /\bring\b/i, /\bcontact\b/i, /\bhelp\b/i],

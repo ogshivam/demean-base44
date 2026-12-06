@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import LiveStatus from "@/components/patient/LiveStatus";
 import VoiceQuestionInput from "@/components/patient/VoiceQuestionInput";
 import NaturalReminderDialog from "@/components/reminders/NaturalReminderDialog";
+import CompanionReminderDraftCard from "@/components/patient/CompanionReminderDraftCard";
 import { askCompanion, getCompanion } from "@/lib/fns/companion";
 
 export const Route = createFileRoute("/_authed/patient/companion")({
@@ -117,6 +118,8 @@ function CompanionPage() {
           <NaturalReminderDialog open={reminderOpen} onOpenChange={setReminderOpen} initialText={reminderText} />
         </>
       ) : null}
+
+      <CompanionReminderDraftCard />
 
       {ask.isPending ? (
         <div

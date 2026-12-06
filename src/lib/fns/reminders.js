@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, fail, notifyMembers, requireMember, zonedNow } from "@/lib/server/access.server";
 import { notifyPerson } from "@/lib/server/notify.server";
+import { createReminderOnce } from "@/lib/server/reminder-creation.server";
 import { isDateString, isSnoozed, reminderState } from "@/lib/recurrence";
 
 const reminderSchema = z.object({
@@ -119,49 +120,45 @@ export const saveReminder = createServerFn({ method: "POST" })
     }
 
     const access = await requireMember(base44, context.user, "reminders", "create");
-    const requestKey = data.request_id ? `${access.space.id}:${context.user.id}:${data.request_id}` : null;
-    if (requestKey) {
-      const previous = await db.Reminder.filter({ creation_request_key: requestKey }, { limit: 1 });
-      const existing = previous.items?.[0];
-      if (existing) {
-        if (Object.keys(payload).some((key) => existing[key] !== payload[key])) {
-          throw fail(409, "This request was already used for a different reminder.");
-        }
-        return { id: existing.id };
-      }
-    }
-    const record = {
-      ...payload,
-      ...(requestKey ? { creation_request_key: requestKey } : {}),
-      care_space_id: access.space.id,
-      created_by_name: access.member.full_name || access.member.email || "",
-      last_delivered_on: "",
-      last_acknowledged_on: "",
-      last_acknowledged_at: "",
-    };
-    const result = requestKey
-      ? await db.Reminder.upsert([record], { key: "creation_request_key" })
-      : null;
-    const reminder = result ? result.records?.[0] : await db.Reminder.create(record);
-    if (!reminder?.id) throw fail(503, "Could not confirm the reminder. Please check your reminders before trying again.");
-    if (result && !result.created) return { id: reminder.id };
-    await audit(base44, access, {
-      action: "reminder.created",
-      resource_type: "reminder",
-      resource_id: reminder.id,
-      summary: `Reminder created: ${data.title}`,
+
+    // At most one reminder per request id. The telling of it (audit and
+    // notification) is claimed separately, so a create that succeeded while
+    // its notification failed is completed by the next attempt instead of
+    // being duplicated. See reminder-creation.server.js for why this is
+    // convergence and not a unique index.
+    const created = await createReminderOnce({
+      db,
+      access,
+      userId: context.user.id,
+      payload,
+      requestId: data.request_id,
+      record: {
+        created_by_name: access.member.full_name || access.member.email || "",
+        last_delivered_on: "",
+        last_acknowledged_on: "",
+        last_acknowledged_at: "",
+      },
+      notice: async (reminder) => {
+        await audit(base44, access, {
+          action: "reminder.created",
+          resource_type: "reminder",
+          resource_id: reminder.id,
+          summary: `Reminder created: ${data.title}`,
+        });
+        await notifyPerson(base44, {
+          careSpaceId: access.space.id,
+          timeZone: access.space.timezone || "UTC",
+          userId: access.space.patient_user_id,
+          kind: "routine",
+          title: "Demean",
+          body: "A reminder has been added. Open Demean to see it.",
+          relatedId: reminder.id,
+          url: "/patient/today",
+        });
+      },
     });
-    await notifyPerson(base44, {
-      careSpaceId: access.space.id,
-      timeZone: access.space.timezone || "UTC",
-      userId: access.space.patient_user_id,
-      kind: "routine",
-      title: "Demean",
-      body: "A reminder has been added. Open Demean to see it.",
-      relatedId: reminder.id,
-      url: "/patient/today",
-    });
-    return { id: reminder.id };
+
+    return { id: created.id, reused: created.reused };
   });
 
 export const deleteReminder = createServerFn({ method: "POST" })

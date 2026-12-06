@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { describeRecurrence } from "@/lib/recurrence";
 import { saveReminder } from "@/lib/fns/reminders";
 import { parseReminderRequest } from "@/lib/fns/reminder-ai";
+import { forgetReminderRequest, reminderRequestId } from "@/lib/reminder-request-id";
 
 /**
  * Describing a reminder in your own words. The sentence is only ever a proposal:
@@ -66,13 +67,9 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
           requires_ack: true,
           active: true,
       };
-      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(fields)));
-      const fingerprint = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-      const storageKey = `demean.reminder.request.${fingerprint}`;
-      const requestId = sessionStorage.getItem(storageKey) || crypto.randomUUID();
-      sessionStorage.setItem(storageKey, requestId);
+      const { requestId, storageKey } = await reminderRequestId(fields);
       const saved = await saveReminder({ data: { ...fields, request_id: requestId } });
-      sessionStorage.removeItem(storageKey);
+      forgetReminderRequest(storageKey);
       return saved;
     },
     onSuccess: () => {

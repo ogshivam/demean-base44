@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { requireUserRoute } from "@/lib/auth-middleware";
 import { requireMember } from "@/lib/server/access.server";
 import { buildCompanionFacts } from "@/lib/server/companion-facts.server";
-import { FACT_TOPICS } from "@/lib/companion-facts";
+import { FACT_TOPICS, contextTopicFrom } from "@/lib/companion-facts";
 
 /**
  * The one tool the spoken companion may call.
@@ -33,8 +33,15 @@ export const Route = createFileRoute("/api/companion/context")({
 
         const db = base44.asServiceRole.entities;
         const url = new URL(request.url);
-        const topic = url.searchParams.get("topic");
-        if (!FACT_TOPICS.includes(topic)) return Response.json({ error: "valid_topic_required" }, { status: 400 });
+        // The platform passes a GET tool's arguments as query parameters; a JSON
+        // body is accepted too, so a client that sends them that way is not
+        // silently refused. Either way exactly one valid topic is required.
+        const queryTopic = url.searchParams.get("topic");
+        const body = queryTopic ? null : await request.json().catch(() => null);
+        const topic = contextTopicFrom(queryTopic ?? body);
+        if (!topic) {
+          return Response.json({ error: "valid_topic_required", topics: FACT_TOPICS }, { status: 400 });
+        }
         const topics = [topic];
 
         let bundle;

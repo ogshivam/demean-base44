@@ -5,6 +5,16 @@
     "creation_request_key": {
       "type": "string"
     },
+    "creation_settled": {
+      "type": "boolean",
+      "default": false
+    },
+    "creation_settled_at": {
+      "type": "string"
+    },
+    "creation_notice_error": {
+      "type": "string"
+    },
     "care_space_id": {
       "type": "string"
     },

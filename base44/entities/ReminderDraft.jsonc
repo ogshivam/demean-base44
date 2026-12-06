@@ -1,0 +1,128 @@
+{
+  "name": "ReminderDraft",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "member_id": {
+      "type": "string"
+    },
+    "created_by_name": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "voice",
+        "text"
+      ],
+      "enumColors": [
+        "purple",
+        "blue"
+      ],
+      "default": "voice"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "proposed",
+        "saved",
+        "dismissed"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "gray"
+      ],
+      "default": "proposed"
+    },
+    "title": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
+    "spoken_text": {
+      "type": "string"
+    },
+    "time_of_day": {
+      "type": "string"
+    },
+    "recurrence": {
+      "type": "string",
+      "enum": [
+        "once",
+        "daily",
+        "weekly",
+        "monthly",
+        "custom"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "blue",
+        "purple",
+        "pink"
+      ]
+    },
+    "weekday": {
+      "type": "number"
+    },
+    "month_day": {
+      "type": "number"
+    },
+    "interval_unit": {
+      "type": "string",
+      "enum": [
+        "days",
+        "weeks",
+        "months"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "purple"
+      ]
+    },
+    "interval_count": {
+      "type": "number"
+    },
+    "date": {
+      "type": "string"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "normal",
+        "high"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "red"
+      ]
+    },
+    "saved_reminder_id": {
+      "type": "string"
+    },
+    "resolved_at": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "care_space_id",
+    "user_id",
+    "title"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}
