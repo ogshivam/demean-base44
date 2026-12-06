@@ -186,9 +186,9 @@ export const getCaregiverDashboard = createServerFn({ method: "POST" })
               { sort: "-created_date", limit: 24 },
             )
           : { items: [] },
-        db.Member.filter({ care_space_id: access.space.id, status: "active" }),
-        groupAssets(db, access.space.id),
-        canMemories ? db.Memory.count({ care_space_id: access.space.id }) : 0,
+        canPeople ? db.Member.filter({ care_space_id: access.space.id, status: "active" }) : [],
+        canMemories ? groupAssets(db, access.space.id) : new Map(),
+        canMemories ? db.Memory.count({ care_space_id: access.space.id, archived: { $ne: true } }) : 0,
         db.Notification.filter({ care_space_id: access.space.id, user_id: context.user.id, read: false }, { limit: 5 }),
         canActivity
           ? db.AuditLog.filter({ care_space_id: access.space.id }, { sort: "-created_date", limit: 14 })
