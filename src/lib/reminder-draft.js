@@ -26,7 +26,8 @@ export function normalizeSpokenReminder(input) {
   if (!TIME_RE.test(time)) return ask("What time should I remind you?");
 
   const date = text(raw.date, 10);
-  const recurrence = SPOKEN_RECURRENCE.includes(raw.recurrence) ? raw.recurrence : date ? "once" : "daily";
+  if (!SPOKEN_RECURRENCE.includes(raw.recurrence)) return ask("Should this be once or repeated?");
+  const recurrence = raw.recurrence;
   const dated = recurrence === "once" || recurrence === "custom";
   if (dated && !DATE_RE.test(date)) return ask("Which day should that be?");
 
