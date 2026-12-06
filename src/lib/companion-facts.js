@@ -41,7 +41,7 @@ const PATTERNS = {
   today: [/\btoday\b/i, /\bplanned\b/i, /\bplan\b/i, /\bdoing\b/i, /\bschedule\b/i, /\bthis morning\b/i, /\bthis afternoon\b/i, /\bthis evening\b/i],
   reminders: [/\bremind/i, /\bdone\b/i, /\btaken\b/i, /\btook\b/i, /\bforgot/i],
   memories: [/\bwho (?:is|was|are)\b/i, /\bremember/i, /\btell me about\b/i, /\bused to\b/i, /\bmemor(?:y|ies)\b/i, /\bwhen did\b/i],
-  people: [/\bfamily\b/i, /\bpeople\b/i, /\bperson\b/i, /\bdaughter\b/i, /\bson\b/i, /\bwife\b/i, /\bhusband\b/i],
+  people: [/\bfamily\b/i, /\bpeople\b/i, /\bperson\b/i, /\bdaughter\b/i, /\bson\b/i, /\bwife\b/i, /\bhusband\b/i, /\b(?:my interests|my background|about me|i enjoy|i like|my name|my routine)\b/i],
 };
 
 const INDIAN_PATTERNS = { address: /पता|पत्ता|घर कहाँ|घर कुठे|कुठे राह/, contacts: /फोन|नंबर|क्रमांक|संपर्क|मदद|मदत/, health: /दवाई|दवा|औषध|एलर्जी|अॅलर्जी|तबीयत|आरोग्य/, today: /आज|आत्ता|सकाळ|सुबह|शाम|संध्याकाळ|दिनचर्या/, reminders: /याद दिल|आठवण करून|अनुस्मारक|स्मरणपत्र/, memories: /यादें|याद|आठवण|कहानी|गोष्ट/, people: /परिवार|कुटुंब|बेटी|बेटा|मुलगी|मुलगा/ };
