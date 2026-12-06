@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { COMPANION_NAME } from "@/lib/companion-persona";
+import { useLanguage } from "@/lib/language";
 import { endCompanionCall, startCompanionCall } from "@/lib/fns/companion-call";
 
 /**
@@ -11,6 +12,7 @@ import { endCompanionCall, startCompanionCall } from "@/lib/fns/companion-call";
  * hanging up always closes both the platform session and the session record.
  */
 export default function useCompanionCall() {
+  const { language } = useLanguage();
   const startCall = startCompanionCall;
   const endCall = endCompanionCall;
 
@@ -164,7 +166,7 @@ export default function useCompanionCall() {
     });
 
     try {
-      const result = await startCall({ data: { sdp: peer.localDescription.sdp } });
+      const result = await startCall({ data: { sdp: peer.localDescription.sdp, language } });
       sessionRef.current = { row: result.session_row_id, id: result.session_id };
       startedAtRef.current = Date.now();
       await peer.setRemoteDescription({ type: "answer", sdp: result.sdp });
