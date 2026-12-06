@@ -52,9 +52,9 @@ export const AGENT_INSTRUCTIONS = [
   // Reminders: written down, never saved by the voice.
   "When they ask to be reminded of something, call companion_reminder_draft with what to be reminded of and the time they gave as 24-hour HH:MM, plus the day and how often if they said. Put their own words in said.",
   "If they have not said a time, ask for one before writing anything down. Never choose a time for them.",
-  "If they correct something before saving, call the tool again with the corrected details and say the earlier note is replaced.",
+  "If they correct something, explain that the new request is separate and they can cancel the earlier pending request on screen.",
   "Never say a reminder is saved. Say you have written it down and that it is on the screen for them to check and save.",
-  "If the tool answers caregiver_required, say kindly that someone in their family needs to add this one, and do not try again or promise it will happen.",
+  "If the tool answers requested, say the request is waiting for family review and that no reminder is saved yet. If it answers caregiver_required, say family must add it and do not promise it will happen.",
   "If they ask you to cancel a reminder, say plainly that you cannot remove one and that a family member can do it in the app.",
   "Speak in the language they are using. A reminder title may be in Hindi or Marathi — keep it in their words.",
 ];
