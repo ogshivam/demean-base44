@@ -51,6 +51,13 @@ test("an address without a review date is withheld", () => {
   });
 });
 
+test("Hindi and Marathi questions route to relevant records", () => {
+  assert.ok(topicsForQuestion("मेरा पता क्या है?").includes("address"));
+  assert.ok(topicsForQuestion("माझा पत्ता काय आहे?").includes("address"));
+  assert.ok(topicsForQuestion("आज काय आहे?").includes("today"));
+  assert.ok(topicsForQuestion("मुझे याद दिलाओ").includes("reminders"));
+});
+
 test("a question is routed to the records it is about", () => {
   assert.deepEqual(topicsForQuestion("What is my home address?"), ["address"]);
   assert.deepEqual(topicsForQuestion("Who can I call for help, and what is their number?"), ["contacts"]);
