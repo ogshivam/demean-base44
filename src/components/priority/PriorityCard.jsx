@@ -70,11 +70,13 @@ export default function PriorityCard({
           disabled={!data.can_edit}
           aria-label={done ? "Mark as open again" : "Mark done"}
           className={cn(
-            "flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors",
-            done ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary",
+            "flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors",
+            done ? "text-primary" : "text-muted-foreground hover:text-primary",
           )}
         >
-          {done ? <Check className="h-3 w-3" strokeWidth={3} /> : null}
+          <span className={cn("flex h-5 w-5 items-center justify-center rounded-full border", done ? "border-primary bg-primary text-primary-foreground" : "border-current")}>
+            {done ? <Check className="h-3 w-3" strokeWidth={3} /> : null}
+          </span>
         </button>
 
         <div className="min-w-0 flex-1">
