@@ -28,6 +28,10 @@ Object.assign(words.en, { momentsIntro: "A few of your own memories, one at a ti
 Object.assign(words.hi, { momentsIntro: "आपकी अपनी कुछ यादें, एक-एक करके।", playSlowly: "धीरे-धीरे चलाएँ", pause: "रोकें", beforeThis: "इससे पहले", nextMemory: "अगली याद", openMemory: "यह याद खोलें", thisDayYears: "इसी दिन, सालों पहले", chosenByFamily: "परिवार ने चुना", noMoments: "अभी कोई क्षण नहीं", noMomentsBody: "जब परिवार फ़ोटो के साथ यादें जोड़ेगा, तो कुछ यहाँ दिखेंगी।", of: "में से" });
 Object.assign(words.mr, { momentsIntro: "तुमच्या स्वतःच्या काही आठवणी, एका वेळी एक.", playSlowly: "हळू चालवा", pause: "थांबवा", beforeThis: "याआधी", nextMemory: "पुढची आठवण", openMemory: "ही आठवण उघडा", thisDayYears: "याच दिवशी, वर्षांपूर्वी", chosenByFamily: "कुटुंबाने निवडलेले", noMoments: "अजून क्षण नाहीत", noMomentsBody: "कुटुंबाने फोटोसह आठवणी जोडल्या की काही इथे दिसतील.", of: "पैकी" });
 
+Object.assign(words.en, { aboutMe: "About me", careProfile: "Care profile", kindCareNote: "Care note", kindClinician: "Doctor or clinic", places: "Other places" });
+Object.assign(words.hi, { aboutMe: "मेरे बारे में", careProfile: "देखभाल प्रोफ़ाइल", kindCareNote: "देखभाल नोट", kindClinician: "डॉक्टर या क्लिनिक", places: "अन्य जगहें" });
+Object.assign(words.mr, { aboutMe: "माझ्याबद्दल", careProfile: "काळजी प्रोफाइल", kindCareNote: "काळजी नोंद", kindClinician: "डॉक्टर किंवा दवाखाना", places: "इतर ठिकाणे" });
+
 const LanguageContext = createContext({ language: "en", setLanguage: () => {}, t: (key) => words.en[key] || key });
 export const useLanguage = () => useContext(LanguageContext);
 

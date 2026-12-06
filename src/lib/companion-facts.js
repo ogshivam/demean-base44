@@ -79,7 +79,14 @@ export function reviewedAddress(profile) {
 /** A dialable string: digits, spaces and the usual punctuation, nothing else. */
 export const safePhone = (phone) => String(phone || "").replace(/[^0-9+()\-\s]/g, "").trim().slice(0, 32);
 
-const HEALTH_KIND = { condition: "Condition", allergy: "Allergy", medicine: "Medicine", other: "Note" };
+const HEALTH_KIND = {
+  condition: "Condition",
+  allergy: "Allergy",
+  medicine: "Medicine",
+  care_note: "Care note",
+  clinician: "Doctor or clinic",
+  other: "Note",
+};
 
 const checkedLine = (value) => {
   if (!value) return "";
@@ -139,6 +146,25 @@ export function formatFacts(facts = {}, missing = {}) {
   (facts.people || []).forEach((person) => {
     push("person", person.name, [`${person.name}${person.relation ? ` (${person.relation})` : ""}`]);
   });
+
+  if (facts.profile) {
+    const p = facts.profile;
+    const label = p.name ? `About ${p.name}` : "About them";
+    push("profile", label, [
+      p.name ? `Preferred name: ${p.name}` : "",
+      p.called ? `Family calls them: ${p.called}` : "",
+      p.pronunciation ? `Say the name: ${p.pronunciation}` : "",
+      p.speaks?.length ? `Speaks: ${p.speaks.join(", ")}` : "",
+      p.speak_with ? `How to speak with them: ${p.speak_with}` : "",
+      p.background ? `Background: ${p.background}` : "",
+      p.people ? `Important people: ${p.people}` : "",
+      p.places?.length ? `Familiar places: ${p.places.join(", ")}` : "",
+      p.interests?.length ? `Interests: ${p.interests.join(", ")}` : "",
+      p.comforting?.length ? `Comforting topics: ${p.comforting.join(", ")}` : "",
+      p.routine ? `Usual routine: ${p.routine}` : "",
+      p.quiet ? `Quiet hours: ${p.quiet}` : "",
+    ]);
+  }
 
   (facts.memories || []).forEach((memory) => {
     push(

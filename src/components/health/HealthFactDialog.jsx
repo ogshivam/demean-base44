@@ -13,10 +13,12 @@ const KINDS = [
   { value: "condition", label: "A condition" },
   { value: "allergy", label: "An allergy" },
   { value: "medicine", label: "A medicine" },
+  { value: "care_note", label: "A care note" },
+  { value: "clinician", label: "A doctor or clinic" },
   { value: "other", label: "Something else" },
 ];
 
-const blank = { kind: "condition", title: "", detail: "", patient_visible: true };
+const blank = { kind: "condition", title: "", detail: "", phone: "", patient_visible: true };
 
 export default function HealthFactDialog({ open, onOpenChange, fact, onSaved }) {
   const save = useServerFn(saveHealthFact);
@@ -33,6 +35,7 @@ export default function HealthFactDialog({ open, onOpenChange, fact, onSaved }) 
             kind: fact.kind || "condition",
             title: fact.title || "",
             detail: fact.detail || "",
+            phone: fact.phone || "",
             patient_visible: fact.patient_visible !== false,
           }
         : blank,
@@ -52,6 +55,7 @@ export default function HealthFactDialog({ open, onOpenChange, fact, onSaved }) 
           kind: form.kind,
           title: form.title.trim(),
           detail: form.detail.trim(),
+          phone: form.phone.trim(),
           patient_visible: form.patient_visible,
           position: fact?.position ?? 0,
         },
@@ -116,6 +120,20 @@ export default function HealthFactDialog({ open, onOpenChange, fact, onSaved }) 
               placeholder="Metformin 500 mg, after breakfast."
             />
           </div>
+
+          {form.kind === "clinician" ? (
+            <div className="space-y-2">
+              <Label htmlFor="fact-phone">Phone number</Label>
+              <Input
+                id="fact-phone"
+                type="tel"
+                value={form.phone}
+                onChange={(event) => set("phone")(event.target.value)}
+                maxLength={32}
+                placeholder="+91 98765 43210"
+              />
+            </div>
+          ) : null}
 
           <div className="flex items-start justify-between gap-4 rounded-2xl border border-border bg-secondary/40 px-4 py-3">
             <div className="min-w-0">

@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Heart } from "lucide-react";
+import { BookOpen, Heart } from "lucide-react";
 import HealthFacts from "@/components/patient/HealthFacts";
 import HelpContactCard, { HomeAddressCard } from "@/components/patient/HelpContactCard";
 import LiveStatus from "@/components/patient/LiveStatus";
@@ -48,11 +48,33 @@ function PatientContactsPage() {
         </div>
       ) : (
         <>
+          <Link
+            to="/patient/about"
+            className="flex min-h-[5rem] items-center gap-4 rounded-3xl border border-border bg-card px-6 py-5 text-xl font-medium text-foreground shadow-soft transition-colors hover:border-primary/30"
+          >
+            <BookOpen className="h-7 w-7 text-primary" strokeWidth={1.6} aria-hidden="true" />
+            {t("aboutMe")}
+          </Link>
+
           <HomeAddressCard
             address={data?.home_address || ""}
             reviewedLabel={reviewed}
             emptyLabel={t("noAddress")}
           />
+
+          {data?.other_addresses?.length ? (
+            <section className="space-y-4">
+              <h2 className="font-display text-2xl text-foreground">{t("places")}</h2>
+              <ul className="space-y-3">
+                {data.other_addresses.map((item) => (
+                  <li key={item.id} className="rounded-3xl border border-border bg-card p-6 shadow-soft">
+                    <p className="text-lg text-muted-foreground">{item.label}</p>
+                    <p className="mt-2 whitespace-pre-line text-2xl leading-relaxed text-foreground">{item.address}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
           <section className="space-y-4">
             <h2 className="font-display text-2xl text-foreground">{t("trustedContacts")}</h2>

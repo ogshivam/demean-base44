@@ -80,7 +80,7 @@ export async function buildCompanionFacts(access, db, topics, { question } = {})
   const wantsPeople = wanted.has("people");
 
   const [profilePage, contactPage, healthPage, reminderPage, routinePage, memoryPage, memberPage] = await Promise.all([
-    wantsAddress ? db.PatientProfile.filter({ care_space_id: spaceId }, { limit: 1 }) : null,
+    wantsAddress || wantsPeople ? db.PatientProfile.filter({ care_space_id: spaceId }, { limit: 1 }) : null,
     wantsContacts
       ? db.TrustedContact.filter(
           { care_space_id: spaceId, archived: { $ne: true }, patient_visible: { $ne: false } },
@@ -174,6 +174,31 @@ export async function buildCompanionFacts(access, db, topics, { question } = {})
     facts.people = (memberPage?.items || [])
       .filter((member) => member.full_name)
       .map((member) => ({ name: trim(member.full_name, 60), relation: trim(member.relation, 40) }));
+
+    // The care profile is the person themselves. Only what is safe to say to
+    // them comes through: the family's private guidance and the care team's
+    // notes stay out of every conversation.
+    const profile = profilePage?.items?.[0] || null;
+    if (profile) {
+      const about = {
+        name: trim(profile.preferred_name, 60),
+        called: trim(profile.familiar_address, 60),
+        pronunciation: trim(profile.pronunciation, 80),
+        speaks: (profile.languages || []).map((item) => trim(item, 30)).filter(Boolean).slice(0, 6),
+        speak_with: trim(profile.communication_notes, 400),
+        background: trim(profile.background || profile.about, 600),
+        people: trim(profile.important_people, 600),
+        places: (profile.familiar_places || []).map((item) => trim(item, 60)).filter(Boolean).slice(0, 8),
+        interests: (profile.interests || []).map((item) => trim(item, 60)).filter(Boolean).slice(0, 8),
+        comforting: (profile.comforting_topics || []).map((item) => trim(item, 60)).filter(Boolean).slice(0, 8),
+        routine: trim(profile.preferred_routine, 400),
+        quiet: [trim(profile.quiet_start, 5), trim(profile.quiet_end, 5)].filter(Boolean).join("–"),
+      };
+      const filled = Object.fromEntries(
+        Object.entries(about).filter(([, value]) => (Array.isArray(value) ? value.length : value)),
+      );
+      if (Object.keys(filled).length) facts.profile = filled;
+    }
   }
 
   if (wanted.has("memories")) {

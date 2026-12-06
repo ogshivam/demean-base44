@@ -1,9 +1,11 @@
-import { HeartPulse, Info, Pill, ShieldAlert } from "lucide-react";
+import { ClipboardList, HeartPulse, Info, Pill, ShieldAlert, Stethoscope } from "lucide-react";
 
 export const KIND_META = {
   condition: { icon: HeartPulse, label: "kindCondition", tone: "text-primary" },
   allergy: { icon: ShieldAlert, label: "kindAllergy", tone: "text-destructive" },
   medicine: { icon: Pill, label: "kindMedicine", tone: "text-accent" },
+  care_note: { icon: ClipboardList, label: "kindCareNote", tone: "text-support" },
+  clinician: { icon: Stethoscope, label: "kindClinician", tone: "text-primary" },
   other: { icon: Info, label: "kindOther", tone: "text-muted-foreground" },
 };
 
@@ -20,6 +22,7 @@ export default function HealthFactCard({ fact, t }) {
       </div>
       <p className="mt-2 font-display text-2xl leading-snug text-foreground">{fact.title}</p>
       {fact.detail ? <p className="mt-2 text-xl leading-relaxed text-foreground">{fact.detail}</p> : null}
+      {fact.phone ? <p className="mt-2 text-xl leading-relaxed text-foreground">{fact.phone}</p> : null}
     </li>
   );
 }

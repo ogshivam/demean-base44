@@ -114,6 +114,15 @@ export default function ContactDialog({ open, onOpenChange, contact, onSaved }) 
                 maxLength={32}
                 required
               />
+              {!form.phone.trim() ? (
+                <button
+                  type="button"
+                  onClick={() => set("phone")("+91 ")}
+                  className="text-xs font-medium text-primary underline-offset-2 hover:underline"
+                >
+                  Start with +91
+                </button>
+              ) : null}
             </div>
           </div>
 

@@ -4,7 +4,14 @@ import { Button } from "@/components/ui/button";
 import { KIND_META } from "@/components/patient/HealthFactCard";
 import { formatDateTime } from "@/lib/datetime";
 
-const KIND_LABEL = { condition: "Condition", allergy: "Allergy", medicine: "Medicine", other: "Other" };
+const KIND_LABEL = {
+  condition: "Condition",
+  allergy: "Allergy",
+  medicine: "Medicine",
+  care_note: "Care note",
+  clinician: "Doctor or clinic",
+  other: "Other",
+};
 
 /** One health note as the care team sees it. */
 export default function HealthFactRow({ fact, onEdit, onRemove, canEdit, canRemove }) {
@@ -28,6 +35,7 @@ export default function HealthFactRow({ fact, onEdit, onRemove, canEdit, canRemo
             )}
           </div>
           {fact.detail ? <p className="mt-1 text-sm text-foreground">{fact.detail}</p> : null}
+          {fact.phone ? <p className="mt-1 text-sm text-foreground">{fact.phone}</p> : null}
           <p className="mt-2 text-xs text-muted-foreground">
             {fact.reviewed_at
               ? `Checked ${formatDateTime(fact.reviewed_at)}${fact.reviewed_by_name ? ` by ${fact.reviewed_by_name}` : ""}`

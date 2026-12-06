@@ -1,0 +1,43 @@
+{
+  "name": "CareAddress",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "label": {
+      "type": "string"
+    },
+    "address": {
+      "type": "string"
+    },
+    "patient_visible": {
+      "type": "boolean",
+      "default": true
+    },
+    "position": {
+      "type": "number"
+    },
+    "reviewed_at": {
+      "type": "string"
+    },
+    "reviewed_by_name": {
+      "type": "string"
+    },
+    "archived": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "care_space_id",
+    "label",
+    "address"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

@@ -52,11 +52,15 @@ export const getHelpAndContacts = createServerFn({ method: "POST" })
     if (!access.can("contacts", "view")) throw fail(403, "You do not have permission to see these details.");
 
     const db = base44.asServiceRole.entities;
-    const [profilePage, contactPage] = await Promise.all([
+    const [profilePage, contactPage, addressPage] = await Promise.all([
       db.PatientProfile.filter({ care_space_id: access.space.id }, { limit: 1 }),
       db.TrustedContact.filter(
         { care_space_id: access.space.id, archived: { $ne: true } },
         { sort: "position", limit: CONTACT_LIMIT },
+      ),
+      db.CareAddress.filter(
+        { care_space_id: access.space.id, archived: { $ne: true } },
+        { sort: "position", limit: 12 },
       ),
     ]);
 
@@ -75,6 +79,15 @@ export const getHelpAndContacts = createServerFn({ method: "POST" })
       contacts: (contactPage.items || [])
         .filter((contact) => !isPatient || contact.patient_visible !== false)
         .map(shape),
+      // A patient sees only an address a caregiver checked and marked visible.
+      other_addresses: (addressPage.items || [])
+        .filter((item) => !isPatient || (item.patient_visible !== false && !!item.reviewed_at))
+        .map((item) => ({
+          id: item.id,
+          label: item.label || "",
+          address: item.address || "",
+          reviewed_at: item.reviewed_at || "",
+        })),
     };
   });
 

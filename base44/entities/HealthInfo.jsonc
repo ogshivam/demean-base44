@@ -11,12 +11,16 @@
         "condition",
         "allergy",
         "medicine",
+        "care_note",
+        "clinician",
         "other"
       ],
       "enumColors": [
         "blue",
         "red",
         "green",
+        "purple",
+        "pink",
         "gray"
       ],
       "default": "condition"
@@ -25,6 +29,9 @@
       "type": "string"
     },
     "detail": {
+      "type": "string"
+    },
+    "phone": {
       "type": "string"
     },
     "patient_visible": {

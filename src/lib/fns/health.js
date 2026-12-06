@@ -12,9 +12,10 @@ import { audit, fail, requireActiveMember } from "@/lib/server/access.server";
 const FACT_LIMIT = 60;
 
 const FactInput = z.object({
-  kind: z.enum(["condition", "allergy", "medicine", "other"]).optional(),
+  kind: z.enum(["condition", "allergy", "medicine", "care_note", "clinician", "other"]).optional(),
   title: z.string().trim().min(1).max(90),
   detail: z.string().trim().max(200).optional(),
+  phone: z.string().trim().max(32).optional(),
   patient_visible: z.boolean().optional(),
   position: z.number().optional(),
 });
@@ -24,6 +25,7 @@ const shape = (row) => ({
   kind: row.kind || "condition",
   title: row.title || "",
   detail: row.detail || "",
+  phone: row.phone || "",
   patient_visible: row.patient_visible !== false,
   position: typeof row.position === "number" ? row.position : 0,
   reviewed_at: row.reviewed_at || "",
@@ -76,6 +78,7 @@ export const saveHealthFact = createServerFn({ method: "POST" })
       kind: data.kind || "condition",
       title: data.title,
       detail: data.detail || "",
+      phone: data.phone || "",
       patient_visible: data.patient_visible !== false,
       position: typeof data.position === "number" ? data.position : 0,
       reviewed_at: new Date().toISOString(),
