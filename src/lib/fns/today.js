@@ -44,6 +44,7 @@ export const getToday = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
+    if (!["patient", "owner", "caregiver"].includes(access.role)) throw fail(403, "This view is not available.");
     const db = base44.asServiceRole.entities;
     const timezone = access.space.timezone || "UTC";
     const now = zonedNow(timezone);
