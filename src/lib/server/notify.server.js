@@ -61,7 +61,7 @@ export async function notifyPerson(base44, { careSpaceId, timeZone, userId, kind
       related_id: relatedId || "",
     });
 
-    return await notifyUserDevices(base44, careSpaceId, userId, { title, body, url });
+    return await notifyUserDevices(base44, careSpaceId, userId, { title, body, url, ...(relatedId ? { tag: `demean-${relatedId}` } : {}) });
   } catch {
     return { sent: 0, reason: "Notifications are not configured on this app yet." };
   }
