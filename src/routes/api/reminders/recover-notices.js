@@ -33,11 +33,12 @@ export const Route = createFileRoute("/api/reminders/recover-notices")({
               if (result.failed > 0) throw new Error("Reminder notification delivery failed.");
             });
             if (done) recovered += 1;
+            else failed += 1;
           } catch {
             failed += 1;
           }
         }
-        return Response.json({ ok: true, recovered, failed });
+        return Response.json({ ok: failed === 0, recovered, failed }, { status: failed ? 503 : 200 });
       },
     },
   },
