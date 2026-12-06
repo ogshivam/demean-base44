@@ -61,6 +61,7 @@ function MemoryLibraryPage() {
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
+            aria-label="Search memories by name, place or word"
             placeholder="Search a name, place or word"
             className="h-11 rounded-full pl-10"
             maxLength={120}
