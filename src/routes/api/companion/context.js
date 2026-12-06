@@ -13,10 +13,7 @@ import { FACT_TOPICS } from "@/lib/companion-facts";
  * the signed-in user's own membership on every call — a care-space id or a
  * permission in the query string is ignored.
  *
- * `?topic=` (comma separated) or `?query=` narrows the read to what the
- * question is about. With neither, a small default bundle is returned: today's
- * plan, the reviewed address and contacts, the shared health notes, the family
- * and a few memories — each bounded, and all of it checked and visible.
+ * A single valid `?topic=` is required to avoid returning unrelated records.
  */
 
 const trim = (value, limit) => (typeof value === "string" ? value.trim().slice(0, limit) : "");
