@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, fail, notifyMembers, requireMember, zonedNow } from "@/lib/server/access.server";
 import { notifyUserDevices } from "@/lib/server/push.server";
-import { isSnoozed, reminderState } from "@/lib/recurrence";
+import { isDateString, isSnoozed, reminderState } from "@/lib/recurrence";
 
 const reminderSchema = z.object({
   id: z.string().max(80).optional(),
@@ -76,7 +76,7 @@ export const saveReminder = createServerFn({ method: "POST" })
     // A one-off needs the day it happens; a custom repeat needs a day to count
     // from, so "every second Sunday" has a Sunday to start on.
     const dated = data.recurrence === "once" || data.recurrence === "custom";
-    if (dated && !/^\d{4}-\d{2}-\d{2}$/.test(data.date || "")) {
+    if (dated && !isDateString(data.date)) {
       throw fail(
         400,
         data.recurrence === "once"
