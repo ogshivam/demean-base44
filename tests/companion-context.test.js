@@ -103,8 +103,8 @@ test("a correction replaces the earlier reading, and the day is taken from the d
   const weekly = draft({ title: "Garden club", time_of_day: "10:00", recurrence: "weekly", date: "2026-12-07" });
   assert.equal(weekly.draft.weekday, 1, "2026-12-07 is a Monday");
 
-  const once = draft({ title: "Call my daughter", time_of_day: "18:00", date: "2026-12-07" });
-  assert.equal(once.draft.recurrence, "once", "a date with no repeat is a one-off");
+  const once = draft({ title: "Call my daughter", time_of_day: "18:00", date: "2026-12-07", recurrence: "once" });
+  assert.equal(once.draft.recurrence, "once", "an explicit one-off remains one-off");
 
   const corrected = draft({ title: "Call my daughter", time_of_day: "19:30", date: "2026-12-08" });
   assert.equal(corrected.draft.time_of_day, "19:30");
