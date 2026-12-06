@@ -41,6 +41,7 @@ export const getCompanion = createServerFn({ method: "GET" })
     if (extras.facts.contacts?.length) prompts.push("Who can I call for help?");
 
     return {
+      can_create_reminder: access.can("reminders", "create"),
       has_memories: memories.length > 0,
       has_records: memories.length > 0 || !!extras.facts.address || !!extras.facts.contacts?.length,
       prompts: [...new Set(prompts)].slice(0, 6),
