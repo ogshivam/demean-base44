@@ -36,7 +36,7 @@ export const getCompanion = createServerFn({ method: "GET" })
     people.forEach((name) => prompts.push(`Who is ${name}?`));
 
     // Only offer a question the checked, shared records can actually answer.
-    const extras = await buildCompanionFacts(access, db, ["address", "contacts"]);
+    const extras = await buildCompanionFacts(access, db, ["address", "contacts", "people"]);
     if (extras.facts.address) prompts.push("Where do I live?");
     if (extras.facts.contacts?.length) prompts.push("Who can I call for help?");
 
@@ -44,7 +44,7 @@ export const getCompanion = createServerFn({ method: "GET" })
       role: access.role,
       can_create_reminder: access.can("reminders", "create"),
       has_memories: memories.length > 0,
-      has_records: memories.length > 0 || !!extras.facts.address || !!extras.facts.contacts?.length,
+      has_records: memories.length > 0 || !!extras.facts.address || !!extras.facts.addresses?.length || !!extras.facts.contacts?.length || !!extras.facts.profile,
       prompts: [...new Set(prompts)].slice(0, 6),
     };
   });
