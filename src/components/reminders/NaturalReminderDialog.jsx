@@ -51,9 +51,8 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
   });
 
   const save = useMutation({
-    mutationFn: () =>
-      saveReminder({
-        data: {
+    mutationFn: async () => {
+      const fields = {
           title: proposal.title.trim(),
           note: proposal.note || "",
           time_of_day: proposal.time_of_day,
@@ -66,8 +65,16 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
           priority: proposal.priority,
           requires_ack: true,
           active: true,
-        },
-      }),
+      };
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(fields)));
+      const fingerprint = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+      const storageKey = `demean.reminder.request.${fingerprint}`;
+      const requestId = sessionStorage.getItem(storageKey) || crypto.randomUUID();
+      sessionStorage.setItem(storageKey, requestId);
+      const saved = await saveReminder({ data: { ...fields, request_id: requestId } });
+      sessionStorage.removeItem(storageKey);
+      return saved;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["reminders"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
