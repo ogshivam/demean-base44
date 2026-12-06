@@ -21,6 +21,9 @@
         "cancelled"
       ]
     },
+    "review_request_id": {
+      "type": "string"
+    },
     "reviewer_user_id": {
       "type": "string"
     },
