@@ -25,6 +25,7 @@ function makeDb() {
     Object.entries(query).every(([key, value]) => {
       if (value && typeof value === "object" && !Array.isArray(value)) {
         if ("$ne" in value) return row[key] !== value.$ne;
+        if ("$lt" in value) return row[key] < value.$lt;
         throw new Error(`fake store does not support ${JSON.stringify(value)}`);
       }
       return row[key] === value;
