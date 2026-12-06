@@ -93,7 +93,7 @@ async function releaseSettlement(db, id, claim, message) {
   ).catch(() => {});
 }
 
-async function settle(db, requestKey, row, notice) {
+export async function settleReminderNotice(db, requestKey, row, notice) {
   if (row.creation_notice_state === "sent" || (row.creation_settled === true && !row.creation_notice_state)) return true;
   const claim = await claimSettlement(db, row);
   if (!claim) return false;
@@ -142,12 +142,12 @@ export async function createReminderOnce({ db, access, userId, payload, requestI
   if (found) {
     if (!detailsMatch(found, payload)) throw error(409, "This request was already used for a different reminder.");
     const duplicates = await archiveDuplicates(db, before, found);
-    const settled = await settle(db, requestKey, found, notice);
+    const settled = await settleReminderNotice(db, requestKey, found, notice);
     return { id: found.id, reused: true, settled, duplicates };
   }
 
   // A create cannot overwrite an earlier request that races with this one.
-  const mine = await db.Reminder.create({ ...base, creation_request_key: requestKey });
+  const mine = await db.Reminder.create({ ...base, creation_request_key: requestKey, creation_notice_state: "pending" });
   if (!mine?.id) throw error(503, "Could not confirm the reminder. Please check your reminders before trying again.");
 
   const rows = await readRequestRows(db, requestKey);
@@ -156,6 +156,6 @@ export async function createReminderOnce({ db, access, userId, payload, requestI
   if (canonical.id !== mine.id && !detailsMatch(canonical, payload)) {
     throw error(409, "This request was already used for a different reminder.");
   }
-  const settled = await settle(db, requestKey, canonical, notice);
+  const settled = await settleReminderNotice(db, requestKey, canonical, notice);
   return { id: canonical.id, reused: canonical.id !== mine.id, settled, duplicates };
 }
