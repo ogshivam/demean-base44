@@ -202,6 +202,6 @@ export async function notifyUserDevices(base44, careSpaceId, userId, payload) {
     const config = ensurePushConfig();
     return await sendToSubscriptions(base44, config, subscriptions, payload);
   } catch {
-    return { sent: 0 };
+    return { sent: 0, failed: 1, reason: "Push delivery unavailable." };
   }
 }
