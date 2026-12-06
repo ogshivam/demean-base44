@@ -79,7 +79,7 @@ export async function buildCompanionFacts(access, db, topics, { question } = {})
   const wantsMemories = wanted.has("memories");
   const wantsPeople = wanted.has("people");
 
-  const [profilePage, contactPage, healthPage, reminderPage, routinePage, memoryPage, memberPage] = await Promise.all([
+  const [profilePage, contactPage, healthPage, reminderPage, routinePage, memoryPage, memberPage, addressPage] = await Promise.all([
     wantsAddress || (wantsPeople && can("contacts")) ? db.PatientProfile.filter({ care_space_id: spaceId }, { limit: 1 }) : null,
     wantsContacts
       ? db.TrustedContact.filter(
@@ -104,6 +104,7 @@ export async function buildCompanionFacts(access, db, topics, { question } = {})
         )
       : null,
     wantsPeople ? db.Member.filter({ care_space_id: spaceId, status: "active" }, { limit: PEOPLE_LIMIT }) : null,
+    wantsAddress ? db.CareAddress.filter({ care_space_id: spaceId, archived: { $ne: true }, patient_visible: { $ne: false } }, { sort: "position", limit: 12 }) : null,
   ]);
 
   const facts = {};
