@@ -46,7 +46,7 @@ export const getCompanionVoiceSetup = createServerFn({ method: "POST" })
     const access = await requireActiveMember(base44, context.user);
     const [schedule, name] = await Promise.all([
       scheduleFor(base44, access.space.id),
-      preferredName(base44, access.space.id),
+      access.can("contacts", "view") ? preferredName(base44, access.space.id) : "",
     ]);
     const voice = base44.asServiceRole?.voice;
     return {
