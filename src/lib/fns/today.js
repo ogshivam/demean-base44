@@ -168,10 +168,12 @@ export const getCaregiverDashboard = createServerFn({ method: "POST" })
     const canMemories = access.can("memories", "view");
     const canReminders = access.can("reminders", "view");
     const canActivity = access.can("activity", "view") || access.can("audit", "view");
+    const canProfile = access.can("contacts", "view");
+    const canPeople = access.can("invitations", "view");
 
     const [profiles, reminderPage, memoryPage, members, grouped, memoryTotal, notifications, auditPage] =
       await Promise.all([
-        db.PatientProfile.filter({ care_space_id: access.space.id }),
+        canProfile ? db.PatientProfile.filter({ care_space_id: access.space.id }) : [],
         canReminders
           ? db.Reminder.filter(
               { care_space_id: access.space.id, archived: { $ne: true } },
@@ -265,7 +267,7 @@ export const getCaregiverDashboard = createServerFn({ method: "POST" })
         reminders_view: canReminders,
         reminders_create: access.can("reminders", "create"),
         activity_view: canActivity,
-        people_view: access.can("invitations", "view"),
+        people_view: canPeople,
       },
     };
   });
