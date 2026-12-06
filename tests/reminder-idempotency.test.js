@@ -156,6 +156,15 @@ test("two simultaneous submissions with one request id leave one live reminder",
   assert.deepEqual(notice.calls, [first.id], "the notification is sent once");
 });
 
+test("racing different details cannot overwrite the winning reminder", async () => {
+  const db = makeDb();
+  db.race(2);
+  const results = await Promise.allSettled([run(db), run(db, { payload: { ...payload, title: "Another reminder" } })]);
+  assert.equal(results.filter((result) => result.status === "rejected" && result.reason.status === 409).length, 1);
+  assert.equal(live(db).length, 1);
+  assert.equal(live(db)[0].title, payload.title);
+});
+
 test("a retry after the response was lost returns the same reminder and tells no one twice", async () => {
   const db = makeDb();
   const first = await run(db);
