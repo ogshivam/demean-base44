@@ -7,6 +7,7 @@ import { isDateString, isSnoozed, reminderState } from "@/lib/recurrence";
 
 const reminderSchema = z.object({
   id: z.string().max(80).optional(),
+  request_id: z.string().uuid().optional(),
   title: z.string().min(1).max(120),
   note: z.string().max(500).optional(),
   time_of_day: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
@@ -118,8 +119,20 @@ export const saveReminder = createServerFn({ method: "POST" })
     }
 
     const access = await requireMember(base44, context.user, "reminders", "create");
-    const reminder = await db.Reminder.create({
+    const requestKey = data.request_id ? `${access.space.id}:${context.user.id}:${data.request_id}` : null;
+    if (requestKey) {
+      const previous = await db.Reminder.filter({ creation_request_key: requestKey }, { limit: 1 });
+      const existing = previous.items?.[0];
+      if (existing) {
+        if (Object.keys(payload).some((key) => existing[key] !== payload[key])) {
+          throw fail(409, "This request was already used for a different reminder.");
+        }
+        return { id: existing.id };
+      }
+    }
+    const record = {
       ...payload,
+      ...(requestKey ? { creation_request_key: requestKey } : {}),
       care_space_id: access.space.id,
       created_by_name: access.member.full_name || access.member.email || "",
       last_delivered_on: "",
