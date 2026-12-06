@@ -15,10 +15,14 @@
       "type": "string",
       "enum": [
         "pending",
+        "reviewing",
         "accepted",
         "declined",
         "cancelled"
       ]
+    },
+    "reviewer_user_id": {
+      "type": "string"
     },
     "reminder_id": {
       "type": "string"
