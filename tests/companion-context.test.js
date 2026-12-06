@@ -99,7 +99,7 @@ test("an incomplete request asks one question instead of guessing", () => {
   );
 });
 
-test("a correction replaces the earlier reading, and the day is taken from the date given", () => {
+test("explicit recurrence and corrected details are preserved", () => {
   const weekly = draft({ title: "Garden club", time_of_day: "10:00", recurrence: "weekly", date: "2026-12-07" });
   assert.equal(weekly.draft.weekday, 1, "2026-12-07 is a Monday");
 
@@ -121,6 +121,9 @@ test("a title in Hindi or Marathi is kept in the person's own words", () => {
 });
 
 test("a draft is never given a time, a day or a repeat the person did not say", () => {
+  const unspecifiedRepeat = draft({ title: "Call family", time_of_day: "18:00", date: "2026-12-07" });
+  assert.equal(unspecifiedRepeat.ok, false);
+  assert.equal(unspecifiedRepeat.question, "Should this be once or repeated?");
   const result = draft({ title: "Take the tablets" });
   assert.equal(result.ok, false);
   assert.equal(result.draft, null);
