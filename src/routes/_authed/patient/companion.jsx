@@ -9,6 +9,7 @@ import VoiceQuestionInput from "@/components/patient/VoiceQuestionInput";
 import NaturalReminderDialog from "@/components/reminders/NaturalReminderDialog";
 import CompanionReminderDraftCard from "@/components/patient/CompanionReminderDraftCard";
 import { askCompanion, getCompanion } from "@/lib/fns/companion";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/patient/companion")({
   head: () => ({ meta: [{ title: "Ask about your life — Demean" }] }),
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/_authed/patient/companion")({
 });
 
 function CompanionPage() {
+  const { language } = useLanguage();
   const { data } = useQuery({ queryKey: ["companion"], queryFn: () => getCompanion() });
   const [question, setQuestion] = useState("");
   const [exchange, setExchange] = useState(null);
@@ -25,7 +27,7 @@ function CompanionPage() {
   const hasRecords = data?.has_records ?? data?.has_memories;
 
   const ask = useMutation({
-    mutationFn: (text) => askCompanion({ data: { question: text } }),
+    mutationFn: (text) => askCompanion({ data: { question: text, language } }),
     onSuccess: (result, text) => {
       setExchange({ question: text, ...result });
       setQuestion("");
