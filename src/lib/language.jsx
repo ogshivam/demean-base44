@@ -44,11 +44,15 @@ export function LanguageProvider({ children }) {
   useEffect(() => {
     try { const saved = localStorage.getItem("demean-language"); if (words[saved]) setLanguage(saved); } catch { /* Device storage is optional. */ }
   }, []);
+  useEffect(() => {
+    if (user?.preferred_language && words[user.preferred_language]) setLanguage(user.preferred_language);
+  }, [user?.id, user?.preferred_language]);
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   const selectLanguage = (value) => {
     if (!words[value]) return;
     setLanguage(value);
     try { localStorage.setItem("demean-language", value); } catch { /* Keep the preference for this visit. */ }
+    if (user) base44.auth.updateMe({ preferred_language: value }).catch(() => toast.error("Language was changed on this device but could not be saved to your account."));
   };
   return <LanguageContext.Provider value={{ language, setLanguage: selectLanguage, t: (key) => words[language][key] || words.en[key] || key }}>{children}</LanguageContext.Provider>;
 }
