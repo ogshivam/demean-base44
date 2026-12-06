@@ -15,6 +15,9 @@
     "creation_notice_error": {
       "type": "string"
     },
+    "creation_notice_state": {
+      "type": "string"
+    },
     "care_space_id": {
       "type": "string"
     },
