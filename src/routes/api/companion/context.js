@@ -52,11 +52,9 @@ export const Route = createFileRoute("/api/companion/context")({
           return Response.json({ error: "context_unavailable" }, { status: 500 });
         }
 
-        const profile = (await db.PatientProfile.filter({ care_space_id: access.space.id }, { limit: 1 })).items?.[0] || {};
-
         return Response.json({
           today: bundle.today,
-          patient_name: access.can("contacts", "view") && profile.profile_reviewed_at ? trim(profile.preferred_name || profile.full_name, 60) : "",
+          patient_name: trim(bundle.facts.profile?.name, 60),
           // Only records a caregiver checked and chose to share appear below.
           home_address: bundle.facts.address?.address || "",
           home_address_checked: bundle.facts.address?.reviewed_at || "",
