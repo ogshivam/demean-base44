@@ -41,7 +41,7 @@ export default function ReminderRequests({ patient }) {
           </>}
         </div> : null}
       </div>)}
-      {!patient && selected ? <NaturalReminderDialog open={!!selected} initialText={selected.wording} reminderRequestId={selected.id} onOpenChange={(open) => { if (!open) setSelected(null); }} onSaved={refresh} /> : null}
+      {!patient && selected ? <NaturalReminderDialog open={!!selected} initialText={selected.wording} sourceRequestId={selected.id} existingRequestId={selected.review_request_id} onOpenChange={(open) => { if (!open) { setSelected(null); refresh(); } }} onSaved={refresh} /> : null}
     </section>
   );
 }
