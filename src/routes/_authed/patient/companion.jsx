@@ -34,6 +34,11 @@ function CompanionPage() {
   const submit = (text) => {
     const clean = text.trim();
     if (clean.length < 2 || ask.isPending) return;
+    if (data?.can_create_reminder && /^(?:please\s+)?(?:remind me to|set (?:a )?reminder to|create (?:a )?reminder to)\b/i.test(clean)) {
+      setReminderText(clean);
+      setReminderOpen(true);
+      return;
+    }
     ask.mutate(clean);
   };
 
@@ -103,6 +108,15 @@ function CompanionPage() {
           I only know what your family has written down. If I don't know something, I'll say so.
         </p>
       </div>
+
+      {data?.can_create_reminder ? (
+        <>
+          <Button type="button" variant="outline" onClick={() => { setReminderText(question); setReminderOpen(true); }}>
+            Create a reminder
+          </Button>
+          <NaturalReminderDialog open={reminderOpen} onOpenChange={setReminderOpen} initialText={reminderText} />
+        </>
+      ) : null}
 
       {ask.isPending ? (
         <div
