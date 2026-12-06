@@ -35,7 +35,7 @@ export function contextTopicFrom(value) {
 }
 
 const PATTERNS = {
-  address: [/\baddress\b/i, /\bwhere (?:do|does|did) (?:i|he|she|they) live\b/i, /\bmy home\b/i, /\bhome address\b/i],
+  address: [/\baddress\b/i, /\bwhere (?:do|does|did) (?:i|he|she|they) live\b/i, /\bwhere is (?:the|my)\b/i, /\bmy home\b/i, /\bhome address\b/i],
   contacts: [/\bphone\b/i, /\bnumber\b/i, /\bcall\b/i, /\bring\b/i, /\bcontact\b/i, /\bhelp\b/i],
   health: [/\ballerg/i, /\bmedicine/i, /\bcondition\b/i, /\bhealth\b/i, /\bprescription\b/i, /\bdiagnos/i],
   today: [/\btoday\b/i, /\bplanned\b/i, /\bplan\b/i, /\bdoing\b/i, /\bschedule\b/i, /\bthis morning\b/i, /\bthis afternoon\b/i, /\bthis evening\b/i],
