@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import LiveStatus from "@/components/patient/LiveStatus";
 import VoiceQuestionInput from "@/components/patient/VoiceQuestionInput";
 import NaturalReminderDialog from "@/components/reminders/NaturalReminderDialog";
+import ReminderRequests from "@/components/reminders/ReminderRequests";
 import CompanionReminderDraftCard from "@/components/patient/CompanionReminderDraftCard";
 import { askCompanion, getCompanion } from "@/lib/fns/companion";
 import { useLanguage } from "@/lib/language";
@@ -122,6 +123,8 @@ function CompanionPage() {
       ) : null}
 
       <CompanionReminderDraftCard />
+
+      {data && !data.can_create_reminder ? <ReminderRequests patient /> : null}
 
       {ask.isPending ? (
         <div
