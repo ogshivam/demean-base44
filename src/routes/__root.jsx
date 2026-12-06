@@ -36,10 +36,10 @@ export const Route = createRootRoute({
 
 function RootComponent() {
   return (
-    <LanguageProvider><AuthProvider>
+    <AuthProvider><LanguageProvider>
       <Outlet />
       <Toaster />
-    </AuthProvider></LanguageProvider>
+    </LanguageProvider></AuthProvider>
   );
 }
 
