@@ -63,6 +63,7 @@ export const Route = createFileRoute("/api/companion/context")({
           contacts: bundle.facts.contacts || [],
           health: bundle.facts.health || [],
           people: bundle.facts.people || [],
+          profile: bundle.facts.profile || null,
           reminders: bundle.facts.reminders || [],
           routines: bundle.facts.routines || [],
           memories: bundle.facts.memories || [],
