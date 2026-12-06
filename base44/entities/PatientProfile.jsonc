@@ -17,6 +17,15 @@
     "home_town": {
       "type": "string"
     },
+    "home_address": {
+      "type": "string"
+    },
+    "address_reviewed_at": {
+      "type": "string"
+    },
+    "address_reviewed_by_name": {
+      "type": "string"
+    },
     "about": {
       "type": "string"
     },

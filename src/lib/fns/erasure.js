@@ -51,7 +51,7 @@ const shape = (record, spaceName) => ({
 });
 
 async function countContents(db, spaceId) {
-  const [memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs] =
+  const [memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts] =
     await Promise.all([
     db.Memory.count({ care_space_id: spaceId }),
     db.MemoryAsset.count({ care_space_id: spaceId }),
@@ -70,8 +70,9 @@ async function countContents(db, spaceId) {
     db.NotificationPreference.count({ care_space_id: spaceId }),
     db.EngagementObservation.count({ care_space_id: spaceId }),
     db.AIJob.count({ care_space_id: spaceId }),
+    db.TrustedContact.count({ care_space_id: spaceId }),
   ]);
-  return { memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs };
+  return { memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts };
 }
 
 const listOf = (counts) =>
@@ -155,6 +156,7 @@ async function eraseCareSpace(base44, request) {
   deleted.insights = await wipe(db.AIInsight, { care_space_id: spaceId });
   deleted.consent = await wipe(db.ConsentRecord, { care_space_id: spaceId });
   deleted.profile = await wipe(db.PatientProfile, { care_space_id: spaceId });
+  deleted.contacts = await wipe(db.TrustedContact, { care_space_id: spaceId });
   deleted.push = await wipe(db.PushSubscription, { care_space_id: spaceId });
   deleted.exports = await wipe(db.ExportRequest, { care_space_id: spaceId });
 

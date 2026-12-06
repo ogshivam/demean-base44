@@ -30,7 +30,7 @@ export const Route = createFileRoute("/api/companion/context")({
         const db = base44.asServiceRole.entities;
         const timeZone = access.space.timezone || "UTC";
 
-        const [profilePage, memoryPage, routinePage, memberPage, reminderPage] = await Promise.all([
+        const [profilePage, memoryPage, routinePage, memberPage, reminderPage, contactPage] = await Promise.all([
           db.PatientProfile.filter({ care_space_id: access.space.id }, { limit: 1 }),
           db.Memory.filter(
             {
@@ -54,6 +54,18 @@ export const Route = createFileRoute("/api/companion/context")({
           access.can("reminders", "view")
             ? db.Reminder.filter({ care_space_id: access.space.id, active: true }, { sort: "time_of_day", limit: 100 })
             : { items: [] },
+          // Only numbers a caregiver has chosen to show the patient, and only
+          // where the care team holds the contacts permission at all.
+          access.can("contacts", "view")
+            ? db.TrustedContact.filter(
+                {
+                  care_space_id: access.space.id,
+                  archived: { $ne: true },
+                  patient_visible: { $ne: false },
+                },
+                { sort: "position", limit: 8 },
+              )
+            : { items: [] },
         ]);
 
         const profile = profilePage.items?.[0] || {};
@@ -61,6 +73,19 @@ export const Route = createFileRoute("/api/companion/context")({
         return Response.json({
           today: zonedNow(timeZone).date,
           patient_name: trim(profile.preferred_name || profile.full_name, 60),
+          // An address is only spoken once it has been reviewed, and only to
+          // someone allowed to hold the contacts permission.
+          home_address:
+            access.can("contacts", "view") && profile.address_reviewed_at
+              ? trim(profile.home_address, 200)
+              : "",
+          contacts: access.can("contacts", "view")
+            ? (contactPage.items || []).map((contact) => ({
+                name: trim(contact.name, 60),
+                relation: trim(contact.relation, 40),
+                phone: trim(contact.phone, 32),
+              }))
+            : [],
           people: (memberPage.items || [])
             .filter((member) => member.full_name)
             .map((member) => ({ name: trim(member.full_name, 60), relation: trim(member.relation, 40) })),

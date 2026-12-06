@@ -22,7 +22,8 @@
         "consent",
         "routines",
         "priority",
-        "export"
+        "export",
+        "contacts"
       ],
       "enumColors": [
         "blue",
@@ -33,7 +34,8 @@
         "gray",
         "green",
         "blue",
-        "blue"
+        "blue",
+        "red"
       ]
     },
     "allowed_actions": {

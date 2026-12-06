@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Activity, Archive, BellRing, Download, Eye, Heart, History, Images, Inbox, LayoutDashboard, ListChecks, LogOut, Mail, Menu, Mic, Search, Settings, Sunrise, TrendingUp, Users } from "lucide-react";
+import { Activity, Archive, BellRing, Download, Eye, Heart, History, Images, Inbox, LayoutDashboard, ListChecks, LogOut, Mail, Menu, Mic, PhoneCall, Search, Settings, Sunrise, TrendingUp, Users } from "lucide-react";
 import Brand from "@/components/Brand";
 import SpaceSwitcher from "@/components/app/SpaceSwitcher";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,7 @@ function navItemsFor(membership) {
     { to: "/caregiver/voice-checkins", label: "Check-in chats", icon: Mic, show: can(membership, "checkins", "view") },
     { to: "/caregiver/engagement", label: "Care engagement", icon: Activity, show: can(membership, "checkins", "view") },
     { to: "/caregiver/trends", label: "Care trends", icon: TrendingUp, show: can(membership, "checkins", "view") },
+    { to: "/caregiver/contacts", label: "Help & contacts", icon: PhoneCall, show: can(membership, "contacts", "view") },
     { to: "/caregiver/permissions", label: "People & access", icon: Users, show: can(membership, "invitations", "view") },
     { to: "/caregiver/invitations", label: "Invitations", icon: Mail, show: can(membership, "invitations", "view") },
     {

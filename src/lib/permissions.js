@@ -38,6 +38,16 @@ export const RESOURCES = {
     description: "What needs a caregiver's attention next",
     actions: { view: "View", create: "Add", edit: "Edit", delete: "Remove" },
   },
+  /**
+   * The home address and trusted phone numbers. Its own resource on purpose:
+   * reading someone's address is a different kind of trust from reading their
+   * photographs, so it is granted separately and checked on every read and write.
+   */
+  contacts: {
+    label: "Help & contacts",
+    description: "The home address and the trusted phone numbers the patient may see",
+    actions: { view: "View", create: "Add", edit: "Edit", delete: "Remove" },
+  },
   activity: {
     label: "Recent activity",
     description: "A short, readable feed of what has changed",
@@ -84,6 +94,7 @@ const PATIENT_ACTIONS = {
   reminders: ["view", "acknowledge"],
   routines: ["view", "acknowledge"],
   checkins: ["view", "create"],
+  contacts: ["view"],
 };
 
 /**
@@ -101,6 +112,7 @@ export const DEFAULT_CAREGIVER_GRANTS = [
   { resource_type: "reminders", allowed_actions: ["view"] },
   { resource_type: "stories", allowed_actions: ["view", "review"] },
   { resource_type: "checkins", allowed_actions: ["view"] },
+  { resource_type: "contacts", allowed_actions: ["view"] },
 ];
 
 /** The only access a contributor ever gets, whatever an invitation says. */

@@ -1,0 +1,67 @@
+{
+  "name": "TrustedContact",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "relation": {
+      "type": "string"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "authority": {
+      "type": "string",
+      "enum": [
+        "family",
+        "friend",
+        "clinician",
+        "emergency",
+        "other"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple",
+        "red",
+        "gray"
+      ],
+      "default": "family"
+    },
+    "note": {
+      "type": "string"
+    },
+    "patient_visible": {
+      "type": "boolean",
+      "default": true
+    },
+    "position": {
+      "type": "number"
+    },
+    "reviewed_at": {
+      "type": "string"
+    },
+    "reviewed_by_name": {
+      "type": "string"
+    },
+    "archived": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "care_space_id",
+    "name",
+    "phone"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}
