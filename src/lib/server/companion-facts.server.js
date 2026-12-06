@@ -112,12 +112,13 @@ export async function buildCompanionFacts(access, db, topics, { question } = {})
 
   if (wanted.has("address")) {
     const profile = profilePage?.items?.[0] || null;
+    facts.addresses = (addressPage?.items || []).filter((item) => item.reviewed_at && item.patient_visible !== false && item.archived !== true).map((item) => ({ label: trim(item.label, 60), address: trim(item.address, 200), reviewed_at: item.reviewed_at }));
     const reviewed = reviewedAddress(profile);
     if (reviewed) {
       facts.address = { address: trim(reviewed.address, 200), reviewed_at: reviewed.reviewed_at };
       if (isStale(reviewed.reviewed_at)) missing.address = "stale";
     } else {
-      missing.address = profile?.home_address ? "unreviewed" : "none";
+      if (!facts.addresses.length) missing.address = profile?.home_address ? "unreviewed" : "none";
     }
   }
 
