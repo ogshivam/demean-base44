@@ -14,7 +14,7 @@ export default function ReminderRequests({ patient }) {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["reminder-requests"] });
   const send = useMutation({
     mutationFn: () => sendReminderRequest({ data: { wording: wording.trim() } }),
-    onSuccess: (result) => { setWording(""); refresh(); toast.success(result.duplicate ? "That request is already waiting." : "Your request is waiting for family review."); },
+    onSuccess: (result) => { setWording(""); refresh(); if (!result.duplicate && !result.notified) toast.warning("Your request was saved, but family notification could not be confirmed. Please tell them directly."); else toast.success(result.duplicate ? "That request is already waiting." : "Your request is waiting for family review."); },
     onError: () => toast.error("The request could not be sent. Please try again."),
   });
   const resolve = useMutation({
