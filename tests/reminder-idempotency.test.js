@@ -215,6 +215,17 @@ test("a create that lands but whose notification fails is completed by the next 
   assert.deepEqual(retryNotice.calls, [first.id], "the notification was delivered on the retry");
 });
 
+test("an interrupted notice claim can be recovered", async () => {
+  const db = makeDb();
+  const first = await run(db);
+  Object.assign(db.rows[0], { creation_settled: true, creation_notice_state: "sending", creation_notice_claim: "old", creation_settled_at: "2000-01-01T00:00:00.000Z" });
+  const notice = counter();
+  const result = await run(db, { notice });
+  assert.equal(result.id, first.id);
+  assert.deepEqual(notice.calls, [first.id]);
+  assert.equal(db.rows[0].creation_notice_state, "sent");
+});
+
 test("without a request id each submission is its own reminder", async () => {
   const db = makeDb();
   await run(db, { requestId: undefined });
