@@ -43,10 +43,13 @@
           {
             "name": "companion_context",
             "title": "Companion context",
-            "description": "Everything Ada may know about this person: their preferred name, the people in their care space, today's routines with times, and up to eight memories their family has shared with them. Call it before answering any question about the person's life. Returns only what this signed-in person may already see; an empty list means the family has not written it down.",
+            "description": "Read only the requested topic from records shared with this signed-in person. Call once per topic needed to answer; never request unrelated topics.",
             "input_schema": {
               "type": "object",
-              "properties": {}
+              "properties": {
+                "topic": { "type": "string", "enum": ["address", "contacts", "health", "today", "reminders", "memories", "people"], "description": "The single topic needed to answer the current question." }
+              },
+              "required": ["topic"]
             },
             "handler": "/api/companion/context",
             "method": "get",
