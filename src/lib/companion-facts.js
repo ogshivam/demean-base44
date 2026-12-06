@@ -119,6 +119,10 @@ export function formatFacts(facts = {}, missing = {}) {
     ]);
   }
 
+  (facts.addresses || []).forEach((place) => {
+    push("address", place.label, [`${place.label}: ${place.address}`, checkedLine(place.reviewed_at)]);
+  });
+
   (facts.contacts || []).forEach((contact) => {
     push("contact", contact.name, [
       `Contact: ${contact.name}${contact.relation ? ` (${contact.relation})` : ""}`,
