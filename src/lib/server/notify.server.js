@@ -33,7 +33,7 @@ export function inQuietHours(pref, timeZone) {
  * still hears from us; only their own stored choices can hold a notification
  * back. Nothing sensitive ever goes in the title or body.
  */
-export async function notifyPerson(base44, { careSpaceId, timeZone, userId, kind, title, body, url, relatedId }) {
+export async function notifyPerson(base44, { careSpaceId, timeZone, userId, kind, title, body, url, relatedId, deduplicate = false }) {
   try {
     if (!userId) return { sent: 0, reason: "Nobody to notify." };
     const db = base44.asServiceRole.entities;
@@ -51,7 +51,10 @@ export async function notifyPerson(base44, { careSpaceId, timeZone, userId, kind
       if (kind && Array.isArray(pref.types) && !types.includes(kind)) return { sent: 0, reason: "That kind is switched off." };
     }
 
-    await db.Notification.create({
+    const existing = deduplicate && relatedId
+      ? await db.Notification.filter({ care_space_id: careSpaceId, user_id: userId, related_id: relatedId }, { limit: 1 })
+      : null;
+    if (!existing?.items?.length) await db.Notification.create({
       care_space_id: careSpaceId,
       user_id: userId,
       title,
@@ -63,6 +66,6 @@ export async function notifyPerson(base44, { careSpaceId, timeZone, userId, kind
 
     return await notifyUserDevices(base44, careSpaceId, userId, { title, body, url, ...(relatedId ? { tag: `demean-${relatedId}` } : {}) });
   } catch {
-    return { sent: 0, reason: "Notifications are not configured on this app yet." };
+    return { sent: 0, failed: 1, reason: "Notification delivery unavailable." };
   }
 }
