@@ -40,7 +40,11 @@ export const savePushSubscription = createServerFn({ method: "POST" })
       last_error: "",
     };
 
-    const existing = await db.PushSubscription.filter({ endpoint: data.endpoint });
+    // Only ever the caller's own row: another person's device is never adopted.
+    const taken = await db.PushSubscription.filter({ endpoint: data.endpoint, user_id: { $ne: context.user.id } });
+    if (taken.length) throw fail(409, "That device is already registered to another account.");
+
+    const existing = await db.PushSubscription.filter({ endpoint: data.endpoint, user_id: context.user.id });
     if (existing[0]) await db.PushSubscription.update(existing[0].id, record);
     else await db.PushSubscription.create(record);
 

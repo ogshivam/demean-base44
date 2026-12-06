@@ -1,4 +1,5 @@
 import { signFile } from "@/lib/server/access.server";
+import { isAppStorageUrl } from "@/lib/server/storage.server";
 import { createZip } from "@/lib/server/zip.server";
 import { describeRecurrence } from "@/lib/recurrence";
 import { formatTime12 } from "@/lib/datetime";
@@ -55,7 +56,12 @@ function extensionFor(uri, contentType) {
 }
 
 async function readMedia(base44, uri) {
-  const url = await signFile(base44, uri, 900);
+  // Only our own storage is ever fetched: a member-supplied link is not a fetch target.
+  const stored = String(uri || "");
+  if (/^https?:\/\//i.test(stored) && !isAppStorageUrl(stored)) {
+    throw new Error("this file is not stored in Demean's own storage");
+  }
+  const url = await signFile(base44, stored, 900);
   if (!url) throw new Error("no link could be created");
   const response = await fetch(url);
   if (!response.ok) throw new Error(`the file could not be read (${response.status})`);
