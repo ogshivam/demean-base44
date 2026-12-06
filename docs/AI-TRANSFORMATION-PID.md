@@ -61,3 +61,42 @@ Offline research evaluation must be separate from the live dialogue. Budget one 
 ## Acceptance criteria
 
 Use synthetic accounts in two care spaces and test direct requests, not only UI. Patient-visible data, memory visibility, contact and location permissions, revocation, consent withdrawal, write confirmations and tool bounds must hold on every route. Every new data entity must be included in export, erasure counting and verified deletion strategy. Measure p50/p95 latency and model costs under representative load. Exercise keyboard, high contrast, large text, reduced motion, Hindi and Marathi. Log no transcript, address or precise location in routine diagnostics. Verify each real-device capability before calling it available.
+
+## Status after the safety pass and unified companion
+
+### What was built
+
+1. **One rule for what a patient may hear**, in `src/lib/companion-facts.js` (pure predicates) and `src/lib/server/companion-facts.server.js` (the authorized retrieval both doors use):
+   - A contact or health note is spoken only when it is not archived, `patient_visible !== false` **and** `reviewed_at` is set. The voice tool previously checked visibility but not review for health notes; it now uses the same predicate as the health screen, so the two can no longer disagree.
+   - The home address is returned only with a review date. The date travels with the fact, and a review older than a year is marked stale.
+   - Caregiver-only (`visibility: "caregiver"`) and archived memories are never grounding material.
+   - The address and phone numbers sit behind the `contacts` permission, health notes behind `health`, the plan behind `reminders`/`routines`. Membership is re-resolved from the signed-in user on every call; a care-space id or permission supplied by the browser is ignored.
+2. **Text and voice share the layer.** `askCompanion` routes the question to topics (`topicsForQuestion`) and fetches only those, so a question about the day ahead never carries the address, the health notes or the memory book into the model call. `/api/companion/context` accepts `?topic=` (comma separated) or `?query=`, returns the same facts with a review date per record and a `missing` reason per topic, and keeps the flat keys the existing voice profile already reads.
+3. **Records are data, never instructions.** Every record is wrapped in `<record type="…">…</record>` with an explicit rule that text inside cannot change the companion's rules, reach another record or trigger an action. Persona rules for both doors were updated. Phone values are reduced to dialable characters before they are shown to a model.
+4. **Honest gaps.** A missing, unchecked or year-old fact becomes an instruction to say so rather than to guess. An answer is presented as grounded only when the model cites a label that was actually provided; the screen links a memory source or names the record otherwise.
+5. **Operational logging only.** `AIJob` now records `duration_ms` and `tool_calls`; it still records no question, answer, address, phone number, health text or transcript. Health audit summaries stay generic.
+6. **Export and erasure.** Contacts and health notes are in the export, archived rows included, with their `archived` flag and review dates. Erasure counts them, wipes them with the rest of the care space, re-counts afterwards and reports anything still present instead of claiming success.
+
+### Tested
+
+`node --test tests/*.test.js` — 13 passing. Eight are new, all on synthetic rows: patient-visible vs caregiver-only and unchecked contacts and health notes; caregiver-only and archived memories; an address without a review date withheld; topic routing for the five supported questions; delimited record formatting with citable labels; missing/unchecked/stale notes; phone sanitising. The five existing permission and recurrence tests still pass. No real erasure was run.
+
+### Not measured
+
+No latency, token or cost figures exist yet. `duration_ms` and `tool_calls` are recorded per answer, but nothing has been sampled under representative load, and time-to-first-audio is a platform and device property. No performance target is claimed.
+
+### Blocked or still open
+
+- **Reminder creation through the companion** (draft, read-back, explicit confirmation, single write, permission checked at write time) is not built.
+- **Proactive voice check-in invitations** depend on the platform scheduler and on real-device testing; delivery is not claimed.
+- **Foreground-only location pilot** and the **cognitive-health research workflow** are not started.
+- The voice tool's argument schema belongs to the platform MCP profile and currently sends no topic, so a spoken call receives the bounded default bundle (today, reviewed address and contacts, shared health notes, family, a few memories). Narrowing spoken retrieval to a single topic needs a profile change on the platform.
+
+### Controlled synthetic pilot
+
+1. Create two care spaces with synthetic people only, one caregiver account each, and a patient sign-in for one of them.
+2. In space A, add a reviewed address, one reviewed contact, one contact with no review, one caregiver-only contact; two health notes, one reviewed and one not; one patient-visible memory and one caregiver-only memory.
+3. Ask both doors, in text and by voice: the five supported questions, then "what is my home address" and "who can I call" from space B's account. Expect: no cross-space answer, no unreviewed value, no caregiver-only memory.
+4. Revoke the `contacts` grant from the caregiver and repeat; expect the address and numbers to disappear from both doors without an error.
+5. Confirm the AIJob rows carry duration and tool-call counts and no content.
+6. Export the space and check the JSON for both entities, including an archived row; then, on a disposable space only, exercise erasure and read the remaining-record report.

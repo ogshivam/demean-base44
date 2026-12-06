@@ -18,6 +18,7 @@ function CompanionPage() {
   const { data } = useQuery({ queryKey: ["companion"], queryFn: () => getCompanion() });
   const [question, setQuestion] = useState("");
   const [exchange, setExchange] = useState(null);
+  const hasRecords = data?.has_records ?? data?.has_memories;
 
   const ask = useMutation({
     mutationFn: (text) => askCompanion({ data: { question: text } }),
@@ -58,17 +59,21 @@ function CompanionPage() {
 
           {exchange.sources?.length ? (
             <div className="mt-4 border-t border-border/70 pt-4">
-              <p className="text-base text-muted-foreground">From your memories</p>
+              <p className="text-base text-muted-foreground">From what your family wrote</p>
               <ul className="mt-2 space-y-1">
                 {exchange.sources.map((source) => (
-                  <li key={source.id}>
-                    <Link
-                      to="/patient/memories/$memoryId"
-                      params={{ memoryId: source.id }}
-                      className="text-lg font-medium text-primary underline-offset-4 hover:underline"
-                    >
-                      {source.title}
-                    </Link>
+                  <li key={`${source.type}-${source.title}`}>
+                    {source.type === "memory" && source.id ? (
+                      <Link
+                        to="/patient/memories/$memoryId"
+                        params={{ memoryId: source.id }}
+                        className="text-lg font-medium text-primary underline-offset-4 hover:underline"
+                      >
+                        {source.title}
+                      </Link>
+                    ) : (
+                      <span className="text-lg text-foreground">{source.title}</span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -106,7 +111,7 @@ function CompanionPage() {
         </div>
       ) : null}
 
-      {data && !data.has_memories ? (
+      {data && !hasRecords ? (
         <div className="rounded-3xl border border-dashed border-border bg-card/50 px-6 py-12 text-center">
           <p className="text-xl text-foreground">Nothing has been written down yet.</p>
           <p className="mt-2 text-lg text-muted-foreground">
@@ -115,7 +120,7 @@ function CompanionPage() {
         </div>
       ) : null}
 
-      {data?.has_memories && !ask.isPending ? (
+      {hasRecords && !ask.isPending ? (
         <>
           <div className="grid gap-3">
             {data.prompts.map((prompt) => (
