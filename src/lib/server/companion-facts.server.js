@@ -80,7 +80,7 @@ export async function buildCompanionFacts(access, db, topics, { question } = {})
   const wantsPeople = wanted.has("people");
 
   const [profilePage, contactPage, healthPage, reminderPage, routinePage, memoryPage, memberPage] = await Promise.all([
-    wantsAddress || wantsPeople ? db.PatientProfile.filter({ care_space_id: spaceId }, { limit: 1 }) : null,
+    wantsAddress || (wantsPeople && can("contacts")) ? db.PatientProfile.filter({ care_space_id: spaceId }, { limit: 1 }) : null,
     wantsContacts
       ? db.TrustedContact.filter(
           { care_space_id: spaceId, archived: { $ne: true }, patient_visible: { $ne: false } },
@@ -179,7 +179,7 @@ export async function buildCompanionFacts(access, db, topics, { question } = {})
     // them comes through: the family's private guidance and the care team's
     // notes stay out of every conversation.
     const profile = profilePage?.items?.[0] || null;
-    if (profile) {
+    if (profile && can("contacts") && profile.profile_reviewed_at) {
       const about = {
         name: trim(profile.preferred_name, 60),
         called: trim(profile.familiar_address, 60),
