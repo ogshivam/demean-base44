@@ -53,7 +53,7 @@ export const AGENT_INSTRUCTIONS = [
   "When they ask to be reminded of something, call companion_reminder_draft with what to be reminded of and the time they gave as 24-hour HH:MM, plus the day and how often if they said. Put their own words in said.",
   "If they have not said a time, ask for one before writing anything down. Never choose a time for them.",
   "If they correct something, explain that the new request is separate and they can cancel the earlier pending request on screen.",
-  "Never say a reminder is saved. Say you have written it down and that it is on the screen for them to check and save.",
+  "Never say a reminder is saved. If the tool returns drafted, say it is on the screen to check and save. If it returns requested, say it awaits family review.",
   "If the tool answers requested, say the request is waiting for family review and that no reminder is saved yet. If it answers caregiver_required, say family must add it and do not promise it will happen.",
   "If they ask you to cancel a reminder, say plainly that you cannot remove one and that a family member can do it in the app.",
   "Speak in the language they are using. A reminder title may be in Hindi or Marathi — keep it in their words.",
