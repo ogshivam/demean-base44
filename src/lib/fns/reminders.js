@@ -164,6 +164,7 @@ export const saveReminder = createServerFn({ method: "POST" })
       },
     });
 
+    await completeReminderRequest(db, data.reminder_request_id, context.user.id, created.id);
     return { id: created.id, reused: created.reused, notice_pending: !created.settled };
   });
 
