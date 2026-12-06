@@ -72,12 +72,17 @@ async function archiveDuplicates(db, rows, canonical) {
 }
 
 /** The one atomic step: a single conditional write on a single document. */
-async function claimSettlement(db, id) {
-  const result = await db.Reminder.updateMany(
-    { id, creation_settled: { $ne: true } },
-    { $set: { creation_settled: true, creation_settled_at: new Date().toISOString() } },
-  );
-  return result?.updated === 1;
+async function claimSettlement(db, row) {
+  const claim = crypto.randomUUID();
+  const now = new Date().toISOString();
+  const staleBefore = new Date(Date.now() - 120000).toISOString();
+  const filter = row.creation_notice_state === "sending"
+    ? { id: row.id, creation_notice_state: "sending", creation_settled_at: { $lt: staleBefore } }
+    : { id: row.id, creation_settled: { $ne: true } };
+  const result = await db.Reminder.updateMany(filter, {
+    $set: { creation_settled: true, creation_settled_at: now, creation_notice_state: "sending", creation_notice_claim: claim },
+  });
+  return result?.updated === 1 ? claim : null;
 }
 
 /** The reminder exists; only the telling of it failed. Let a retry try again. */
