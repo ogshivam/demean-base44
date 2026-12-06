@@ -1,0 +1,22 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { reminderDue } from "../src/lib/reminder-due.js";
+
+const now = { date: "2026-12-06", minutes: 600 };
+const reminder = { active: true, recurrence: "daily", time_of_day: "10:00" };
+
+test("only reminders due within the preceding fifteen minutes are eligible", () => {
+  assert.equal(reminderDue(reminder, now), true);
+  assert.equal(reminderDue({ ...reminder, time_of_day: "10:01" }, now), false);
+  assert.equal(reminderDue({ ...reminder, time_of_day: "09:46" }, now), true);
+  assert.equal(reminderDue({ ...reminder, time_of_day: "09:45" }, now), false);
+  assert.equal(reminderDue({ ...reminder, time_of_day: "bad" }, now), false);
+});
+
+test("completed, archived, snoozed and previously delivered reminders are skipped", () => {
+  assert.equal(reminderDue({ ...reminder, archived: true }, now), false);
+  assert.equal(reminderDue({ ...reminder, last_delivered_on: now.date }, now), false);
+  assert.equal(reminderDue({ ...reminder, last_acknowledged_on: now.date }, now), false);
+  assert.equal(reminderDue({ ...reminder, dismissed_on: now.date }, now), false);
+  assert.equal(reminderDue({ ...reminder, snoozed_until: "2026-12-06T10:30:00Z" }, now, Date.parse("2026-12-06T10:00:00Z")), false);
+});
