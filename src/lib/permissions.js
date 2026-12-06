@@ -3,6 +3,9 @@
  * do) and the server (to enforce it). The server is the only authority: the
  * client copy exists purely so buttons are not shown where they would fail.
  */
+export const canOpenCaregiverDashboard = (role) => role === "owner" || role === "caregiver";
+export const canOpenPatientToday = (role) => role === "patient" || canOpenCaregiverDashboard(role);
+
 export const RESOURCES = {
   memories: {
     label: "Memories",
