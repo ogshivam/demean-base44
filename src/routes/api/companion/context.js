@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { requireUserRoute } from "@/lib/auth-middleware";
 import { requireMember } from "@/lib/server/access.server";
 import { buildCompanionFacts } from "@/lib/server/companion-facts.server";
-import { topicsForQuestion } from "@/lib/companion-facts";
+import { FACT_TOPICS } from "@/lib/companion-facts";
 
 /**
  * The one tool the spoken companion may call.
@@ -36,16 +36,13 @@ export const Route = createFileRoute("/api/companion/context")({
 
         const db = base44.asServiceRole.entities;
         const url = new URL(request.url);
-        const requested = (url.searchParams.get("topic") || "")
-          .split(",")
-          .map((topic) => topic.trim())
-          .filter(Boolean);
-        const question = trim(url.searchParams.get("query"), 300);
-        const topics = requested.length ? requested : question ? topicsForQuestion(question) : undefined;
+        const topic = url.searchParams.get("topic");
+        if (!FACT_TOPICS.includes(topic)) return Response.json({ error: "valid_topic_required" }, { status: 400 });
+        const topics = [topic];
 
         let bundle;
         try {
-          bundle = await buildCompanionFacts(access, db, topics, { question });
+          bundle = await buildCompanionFacts(access, db, topics);
         } catch {
           // Never leak a query or a record in a failure message.
           return Response.json({ error: "context_unavailable" }, { status: 500 });
