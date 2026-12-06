@@ -67,7 +67,7 @@ export const getToday = createServerFn({ method: "POST" })
         : { items: [] },
       db.PatientProfile.filter({ care_space_id: access.space.id }),
       db.Member.filter({ care_space_id: access.space.id, status: "active" }),
-      groupAssets(db, access.space.id),
+      canMemories ? groupAssets(db, access.space.id) : new Map(),
       canMemories ? db.Memory.count({ care_space_id: access.space.id, archived: { $ne: true }, visibility: { $ne: "caregiver" } }) : 0,
       canRoutines
         ? db.Routine.filter(
@@ -101,7 +101,7 @@ export const getToday = createServerFn({ method: "POST" })
       weekday: now.weekday,
       minutes: now.minutes,
       patient: {
-        preferred_name: profile?.preferred_name || "there",
+        preferred_name: access.can("contacts", "view") && profile?.profile_reviewed_at ? profile.preferred_name || "there" : "there",
         daily_note: profile?.daily_note || "",
       },
       reminders: due
