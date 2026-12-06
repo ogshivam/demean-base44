@@ -9,6 +9,7 @@ import { isDateString, isSnoozed, reminderState } from "@/lib/recurrence";
 const reminderSchema = z.object({
   id: z.string().max(80).optional(),
   request_id: z.string().uuid().optional(),
+  reminder_request_id: z.string().min(1).max(80).optional(),
   title: z.string().min(1).max(120),
   note: z.string().max(500).optional(),
   time_of_day: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
