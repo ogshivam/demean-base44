@@ -29,6 +29,8 @@ const PATTERNS = {
   people: [/\bfamily\b/i, /\bpeople\b/i, /\bperson\b/i, /\bdaughter\b/i, /\bson\b/i, /\bwife\b/i, /\bhusband\b/i],
 };
 
+const INDIAN_PATTERNS = { address: /पता|पत्ता|घर कहाँ|घर कुठे|कुठे राह/, contacts: /फोन|नंबर|क्रमांक|संपर्क|मदद|मदत/, health: /दवाई|दवा|औषध|एलर्जी|अॅलर्जी|तबीयत|आरोग्य/, today: /आज|आत्ता|सकाळ|सुबह|शाम|संध्याकाळ|दिनचर्या/, reminders: /याद दिल|आठवण करून|अनुस्मारक|स्मरणपत्र/, memories: /यादें|याद|आठवण|कहानी|गोष्ट/, people: /परिवार|कुटुंब|बेटी|बेटा|मुलगी|मुलगा/ };
+
 /** The topics one question is about. A question we cannot place reads memories. */
 export function topicsForQuestion(question) {
   const text = String(question || "");
