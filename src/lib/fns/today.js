@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireUser } from "@/lib/auth-middleware";
 import { fail, requireActiveMember, zonedNow } from "@/lib/server/access.server";
 import { occursOn } from "@/lib/recurrence";
+import { reminderDeliveryUnconfirmed } from "@/lib/reminder-due";
 import { canOpenCaregiverDashboard, canOpenPatientToday } from "@/lib/permissions";
 
 const greetingFor = (minutes) => {
@@ -228,6 +229,7 @@ export const getCaregiverDashboard = createServerFn({ method: "POST" })
           time_of_day: reminder.time_of_day,
           priority: reminder.priority || "normal",
           acknowledged_today: reminder.last_acknowledged_on === now.date,
+          delivery_unconfirmed: reminderDeliveryUnconfirmed(reminder, now),
         }))
         .sort((a, b) => a.time_of_day.localeCompare(b.time_of_day)),
       memory_of_the_day: ofDay
