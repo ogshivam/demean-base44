@@ -138,7 +138,13 @@ export const saveReminder = createServerFn({ method: "POST" })
       last_delivered_on: "",
       last_acknowledged_on: "",
       last_acknowledged_at: "",
-    });
+    };
+    const result = requestKey
+      ? await db.Reminder.upsert([record], { key: "creation_request_key" })
+      : null;
+    const reminder = result ? result.records?.[0] : await db.Reminder.create(record);
+    if (!reminder?.id) throw fail(503, "Could not confirm the reminder. Please check your reminders before trying again.");
+    if (result && !result.created) return { id: reminder.id };
     await audit(base44, access, {
       action: "reminder.created",
       resource_type: "reminder",
