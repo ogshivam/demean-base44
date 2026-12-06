@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { requireUserRoute } from "@/lib/auth-middleware";
 import { requireActiveMember } from "@/lib/server/access.server";
 import { normalizeSpokenReminder } from "@/lib/reminder-draft";
+import { createPatientReminderRequest } from "@/lib/fns/reminder-requests";
 
 /**
  * The spoken companion's second tool: write down a reminder.
