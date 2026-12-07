@@ -50,7 +50,7 @@
 - [x] B11  b80106d  rotate eligible Moments; existing 200-memory query limit remains
 - [x] B12  20db57a  select across eligible count; list edits can still reshuffle dates
 - [x] B15  6dccc6d  edit and resubmit returned stories with ownership check
-- [ ] B20  not started
+- [x] B20  fba9a7a  do not show memory absence on rate limit
 - [ ] B21  not started
 - [ ] B22  not started
 - [ ] B23  not started
