@@ -21,10 +21,11 @@ const memorySchema = z.object({
   assets: z.array(assetSchema).max(12).optional(),
 });
 
-async function assetsByMemory(db, careSpaceId) {
+async function assetsByMemory(db, careSpaceId, memoryIds) {
+  if (!memoryIds.length) return new Map();
   const page = await db.MemoryAsset.filter(
-    { care_space_id: careSpaceId, archived: { $ne: true } },
-    { limit: 600 },
+    { care_space_id: careSpaceId, memory_id: { $in: memoryIds }, archived: { $ne: true } },
+    { limit: 1000 },
   );
   const grouped = new Map();
   (page.items || []).forEach((asset) => {
@@ -54,6 +55,7 @@ export const listMemories = createServerFn({ method: "POST" })
       .object({
         query: z.string().max(120).optional(),
         tag: z.string().max(60).optional(),
+        cursor: z.string().max(1000).optional(),
       })
       .optional(),
   )
@@ -78,15 +80,16 @@ export const listMemories = createServerFn({ method: "POST" })
       ];
     }
 
-    const [page, assets, tags, total] = await Promise.all([
-      db.Memory.filter(filter, { sort: "-created_date", limit: 60 }),
-      assetsByMemory(db, access.space.id),
+    const [page, tags, total] = await Promise.all([
+      db.Memory.filter(filter, { sort: "-created_date", limit: 60, ...(data?.cursor ? { cursor: data.cursor } : {}) }),
       db.Tag.filter({ care_space_id: access.space.id }, { limit: 300 }),
-      db.Memory.count({ care_space_id: access.space.id }),
+      db.Memory.count(filter),
     ]);
+    const assets = await assetsByMemory(db, access.space.id, (page.items || []).map((memory) => memory.id));
 
     return {
       total,
+      next_cursor: page.next_cursor || null,
       can_create: access.can("memories", "create"),
       tags: (tags.items || []).map((tag) => tag.label).sort((a, b) => a.localeCompare(b)),
       items: (page.items || []).map((memory) => {
