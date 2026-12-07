@@ -27,7 +27,7 @@
 - [x] S5  fc2acc1  gate area layouts before loading
 - [x] S7  5674e55  remove token after page hydration; initial request referrer policy remains separate
 - [x] S8  76837ba  shorten signed URL and cache lifetimes
-- [ ] S12  not started
+- [x] S12  c3a09bc  reject endpoints belonging to another user
 - [ ] S13  not started
 - [ ] S14a  not started
 - [ ] S14b  not started
