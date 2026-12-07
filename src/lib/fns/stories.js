@@ -76,6 +76,23 @@ export const listStories = createServerFn({ method: "POST" })
     };
   });
 
+export const updateStory = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ id: z.string().min(1).max(80), title: z.string().trim().min(1).max(120), body: z.string().trim().min(1).max(6000) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "stories", "create");
+    const db = base44.asServiceRole.entities;
+    const result = await db.Story.updateMany(
+      { id: data.id, care_space_id: access.space.id, contributor_member_id: access.member.id, status: "returned" },
+      { $set: { title: data.title, body: data.body, status: "needs_review", review_note: "", reviewed_by_name: "", reviewed_at: "" } },
+    );
+    if (!result.updated) throw fail(409, "This story cannot be resubmitted. Please refresh and try again.");
+    await audit(base44, access, { action: "story.resubmitted", resource_type: "story", resource_id: data.id, summary: "A family story was resubmitted" });
+    await notifyMembers(base44, access, { resource: "stories", action: "review", title: "A story is ready for review", body: "A family member updated a story.", kind: "general", related_id: data.id });
+    return { ok: true };
+  });
+
 export const createStory = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(
