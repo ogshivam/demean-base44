@@ -82,6 +82,13 @@
 - [x] C10  592cce8  caregiver search errors
 - [-] C11 skipped — audit names eleven sites but enumerates ten distinct routes; no additional site identified
 
+## Picked up after Codex ran out of credits (session 2)
+
+- [x] A9   VoiceCheckInFlow had no onError on save/skip - patient's words lost silently
+- [x] A10  answer textareas unbounded vs server max(800) - save became a silent no-op
+- Note: A9 and A10 were HIGH findings that appeared in no Codex batch. Check the
+  remaining Part A table (A7, A13, A15-A20) for others in the same position.
+
 ## Batch 4
 
 - [x] D8.1  9f2bc07  add caregiver personal language preference
@@ -89,7 +96,7 @@
 - [x] D8.3  48fc377  remove shell selectors and sidebar styling
 - [-] D8.4 partial — personal settings sit outside the owner-only branch; non-owner browser verification requires a separate caregiver account
 - [x] D8.5  853d28b  split locale dictionaries and interpolate parameters
-- [ ] D8.6  not started
+- [x] D8.6  PatientDisplaySettings + VoiceCheckInFlow translated
 - [ ] D8.7  not started
 - [ ] D8.8  not started
 - [ ] D8.9  not started
