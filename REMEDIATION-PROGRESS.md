@@ -31,8 +31,8 @@
 - [x] S13  7e74538  attempt subscription cleanup before sign-out; offline cleanup remains best effort
 - [x] S14a  7bc3ffb  require check-in view permission
 - [x] S14b  01274b0  evict expired counters only; new identities are untracked while full
-- [ ] S14c  not started
-- [ ] S14d  not started
+- [x] S14c  bea91bf  avoid blocking scheduler when client IP is unavailable
+- [-] S14d skipped — Base44-managed error-capture.server.js is explicitly protected; platform fix required
 - [ ] S14e  not started
 - [ ] S14f  not started
 - [ ] S14g  not started
