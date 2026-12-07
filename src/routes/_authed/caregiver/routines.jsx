@@ -1,3 +1,4 @@
+import QueryError from "@/components/common/QueryError";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -31,7 +32,7 @@ function RoutinesPage() {
   const [editing, setEditing] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
 
-  const { data, isLoading } = useQuery({ queryKey: ["routines"], queryFn: () => listRoutines() });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["routines"], queryFn: () => listRoutines() });
 
   const removal = useMutation({
     mutationFn: (id) => archiveRoutine({ data: { id } }),
@@ -42,6 +43,8 @@ function RoutinesPage() {
     },
     onError: (error) => toast.error(error?.message || "That could not be archived."),
   });
+
+  if (isError) return <QueryError retry={refetch} />;
 
   if (isLoading || !data) {
     return (

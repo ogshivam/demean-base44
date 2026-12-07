@@ -1,3 +1,4 @@
+import QueryError from "@/components/common/QueryError";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Loader2 } from "lucide-react";
@@ -14,7 +15,7 @@ export const Route = createFileRoute("/_authed/patient/voice-checkin")({
 
 function PatientVoiceCheckInPage() {
   const queryClient = useQueryClient();
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["voice-checkin-setup"],
     queryFn: () => getVoiceCheckInSetup(),
   });
@@ -23,6 +24,8 @@ function PatientVoiceCheckInPage() {
     mutationFn: (opted_out) => setVoiceCheckInOptOut({ data: { opted_out } }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["voice-checkin-setup"] }),
   });
+
+  if (isError) return <QueryError retry={refetch} />;
 
   if (isLoading || !data) {
     return (
