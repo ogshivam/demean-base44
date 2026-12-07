@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, fail, requireActiveMember, requireMember, zonedNow } from "@/lib/server/access.server";
 import { notifyPerson } from "@/lib/server/notify.server";
+import { reserveAiAttempt } from "@/lib/server/ai-quota.server";
 
 export const CHECK_IN_QUESTIONS = [
   "How has your day been?",
@@ -330,6 +331,7 @@ export const summarizeVoiceCheckIn = createServerFn({ method: "POST" })
     if (!row || row.care_space_id !== access.space.id) throw fail(404, "That check-in could not be found.");
     if (!row.transcript) throw fail(400, "There is no transcript to summarise.");
 
+    await reserveAiAttempt(base44, access, context.user, "check-in summary");
     const answer = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt: [SUMMARY_RULES, "", "<check_in>", row.transcript.slice(0, 1500), "</check_in>"].join("\n"),
     });

@@ -19,7 +19,8 @@
         "suggestion",
         "briefing",
         "routine_advice",
-        "companion_answer"
+        "companion_answer",
+        "quota_reservation"
       ],
       "enumColors": [
         "blue",
@@ -27,6 +28,7 @@
         "yellow",
         "green",
         "pink",
+        "gray",
         "gray"
       ]
     },

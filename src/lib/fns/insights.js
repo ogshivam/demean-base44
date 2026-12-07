@@ -41,6 +41,7 @@ const usageLast24h = async (base44, access) => {
   const since = new Date(Date.now() - DAY).toISOString();
   const used = await base44.asServiceRole.entities.AIJob.count({
     care_space_id: access.space.id,
+    job_type: { $ne: "quota_reservation" },
     created_date: { $gte: since },
   });
   return { used, limit: AI_DAILY_LIMIT };
