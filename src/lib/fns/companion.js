@@ -79,7 +79,7 @@ export const askCompanion = createServerFn({ method: "POST" })
     }
 
     // Companion questions are credit-spending requests. Count only this
-    // caller's successful and failed attempts in this care space so one person
+    // caller's successful and pending attempts in this care space so one person
     // cannot exhaust the shared AI budget with repeated requests.
     const since = new Date(Date.now() - HOUR).toISOString();
     const used = await db.AIJob.count({
@@ -87,6 +87,7 @@ export const askCompanion = createServerFn({ method: "POST" })
       actor_user_id: context.user.id,
       job_type: "companion_answer",
       created_date: { $gte: since },
+      $or: [{ status: "succeeded" }, { error: "Answer pending" }],
     });
     if (used >= COMPANION_HOURLY_LIMIT) {
       return {
@@ -153,7 +154,7 @@ export const askCompanion = createServerFn({ method: "POST" })
     } catch (error) {
       await db.AIJob.update(job.id, {
         status: "failed",
-        error: String(error?.message || "The companion could not be reached.").slice(0, 200),
+        error: `Gateway failure: ${String(error?.message || "The companion could not be reached.").slice(0, 180)}`,
       }).catch(() => {});
       throw error;
     }
