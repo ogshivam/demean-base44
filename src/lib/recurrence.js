@@ -12,6 +12,13 @@
 
 export const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
+export function reminderInCatchupWindow(timeOfDay, nowMinutes) {
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(timeOfDay || "")) return false;
+  const [hours, minutes] = timeOfDay.split(":").map(Number);
+  const age = nowMinutes - (hours * 60 + minutes);
+  return age >= 0 && age <= 120;
+}
+
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MS = 86400000;
 

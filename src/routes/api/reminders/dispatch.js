@@ -2,16 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { zonedNow } from "@/lib/server/access.server";
 import { notifyPerson } from "@/lib/server/notify.server";
 import { authorizeDispatch } from "@/lib/server/dispatch-secret.server";
-import { occursOn } from "@/lib/recurrence";
-
-// The workflow fires every five minutes, so a reminder is picked up by the run
-// whose window contains its time.
-const WINDOW_MINUTES = 5;
-
-const minutesOf = (timeOfDay) => {
-  const [hours, minutes] = String(timeOfDay || "00:00").split(":").map(Number);
-  return (hours || 0) * 60 + (minutes || 0);
-};
+import { occursOn, reminderInCatchupWindow } from "@/lib/recurrence";
 
 /** The same occurrence rule the Today screen uses, so the two never disagree. */
 const isDueToday = (reminder, now) => occursOn(reminder, now.date);
@@ -54,8 +45,7 @@ export const Route = createFileRoute("/api/reminders/dispatch")({
             if (reminder.dismissed_on === now.date) return false;
             if (reminder.snoozed_until && new Date(reminder.snoozed_until).getTime() > Date.now()) return false;
             if (!isDueToday(reminder, now)) return false;
-            const at = minutesOf(reminder.time_of_day);
-            return at >= now.minutes && at < now.minutes + WINDOW_MINUTES;
+            return reminderInCatchupWindow(reminder.time_of_day, now.minutes);
           });
           considered += due.length;
 
