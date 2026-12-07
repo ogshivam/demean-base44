@@ -123,6 +123,14 @@ const translations = {
   "That request is already waiting for your family.": ["यह अनुरोध पहले से आपके परिवार के पास है।", "ही विनंती आधीच तुमच्या कुटुंबाकडे आहे."],
   "Your request is waiting for family review. The reminder is not saved yet.": ["आपका अनुरोध परिवार की जाँच के लिए भेजा गया है। रिमाइंडर अभी सहेजा नहीं गया है।", "तुमची विनंती कुटुंबाच्या पाहणीसाठी पाठवली आहे. स्मरणपत्र अजून जतन झालेले नाही."],
   "Your request was saved, but I could not notify your family. Please tell them directly.": ["आपका अनुरोध सहेजा गया, लेकिन परिवार को सूचना नहीं भेजी जा सकी। कृपया उन्हें सीधे बताएँ।", "तुमची विनंती जतन झाली, पण कुटुंबाला सूचना देता आली नाही. कृपया त्यांना थेट सांगा."],
+  "Opening your page.": ["आपका पेज खुल रहा है।", "तुमचे पान उघडत आहे."], "About me": ["मेरे बारे में", "माझ्याबद्दल"],
+  "This could not be opened right now.": ["यह अभी नहीं खुल सका।", "हे आत्ता उघडता आले नाही."],
+  "Your family has not reviewed this profile yet.": ["आपके परिवार ने अभी इस जानकारी की जाँच नहीं की है।", "तुमच्या कुटुंबाने ही माहिती अजून तपासलेली नाही."],
+  "Your family keeps this page up to date. If something is wrong, tell them.": ["आपका परिवार यह पेज अद्यतन रखता है। कुछ गलत हो तो उन्हें बताएँ।", "तुमचे कुटुंब हे पान अद्ययावत ठेवते. काही चूक असल्यास त्यांना सांगा."],
+  "This is you, as your family knows you.": ["आपके परिवार की नज़र में आप।", "तुमच्या कुटुंबाला माहीत असलेले तुम्ही."],
+  "They call you {{name}}": ["वे आपको {{name}} कहते हैं", "ते तुम्हाला {{name}} म्हणतात"], "Said like: {{name}}": ["उच्चारण: {{name}}", "उच्चार: {{name}}"], "You speak {{languages}}": ["आप {{languages}} बोलते हैं", "तुम्ही {{languages}} बोलता"],
+  "Your story": ["आपकी कहानी", "तुमची गोष्ट"], "Your people": ["आपके अपने", "तुमची माणसे"], "Places you know": ["आपकी जानी-पहचानी जगहें", "तुमच्या ओळखीची ठिकाणे"],
+  "Things you enjoy": ["आपको पसंद चीज़ें", "तुम्हाला आवडणाऱ्या गोष्टी"], "What feels good to talk about": ["जिन बातों पर बात करना अच्छा लगे", "ज्या विषयांवर बोलायला आवडते"], "Your day": ["आपका दिन", "तुमचा दिवस"], "Quiet hours: {{hours}}": ["शांत समय: {{hours}}", "शांत वेळ: {{hours}}"],
 };
 
 export function patientText(language, text, params = {}) {
