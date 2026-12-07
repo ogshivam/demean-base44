@@ -50,6 +50,18 @@ export const savePushSubscription = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const removePushSubscription = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ endpoint: z.string().min(10).max(600) }))
+  .handler(async ({ data, context }) => {
+    const db = context.getBase44().asServiceRole.entities;
+    await db.PushSubscription.updateMany(
+      { endpoint: data.endpoint, user_id: context.user.id },
+      { $set: { enabled: false } },
+    );
+    return { ok: true };
+  });
+
 export const sendTestPush = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
