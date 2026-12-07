@@ -22,4 +22,6 @@ The platform does not document unique indexes for entities, so safeguards that r
 - Clean-install verification: 85 automated tests and lint passed after the latest translation additions. The Base44 CLI build succeeded with the linked app ID; these changes have not been deployed.
 - Remaining production checks: live platform server-upload and ownership flow; new entity provisioning; account-role and cross-tenant tests; provider and MFA sign-in; real-phone reminder scheduling/push, audio and accessibility; storage retention/erasure. Exact once-only delivery and cleanup cannot be established with the available entity primitives.
 
-- Patient Today and contact-review dates now use Hindi or Marathi locale formatting when selected, while retaining the care-space timezone. Full language coverage and the first-load language flash still need work.
+- Patient Today and contact-review dates now use Hindi or Marathi locale formatting when selected, while retaining the care-space timezone. Full language coverage still needs work; patient shell now waits for device/account language before rendering, pending browser verification.
+
+- Added named message interpolation and a visible fallback for new navigation labels. Patient screens wait for language preference resolution before displaying content, while preserving the partial-translation notice.

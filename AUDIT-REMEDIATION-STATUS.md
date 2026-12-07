@@ -105,7 +105,7 @@ Baseline: `a71581a` (the current remote main when this work began). The original
 | U6 | Withdrawn / smaller issue fixed | No Member migration was run. Authorized circle viewers can distinguish identical names using email. |
 | U7 | Fixed in code | Language, care-space switcher and data link moved into patient settings; text-size settings remain available in the header. |
 | U8 | Open | Scheduler, secrets and real physical-device push delivery remain unverified. |
-| D2 | Skipped | Full translation infrastructure and initial-language flash remain open. |
+| D2 | Partial | Named interpolation and missing navigation-label fallback added. Patient shell waits for stored/account language before rendering; full translation and live hydration verification remain open. |
 | D8 steps 1–4 | Fixed | Language selection moved to settings. |
 | D8 steps 5–8 | Skipped | Remaining translation work is incomplete; the accurate partial-translation notice remains. |
 
