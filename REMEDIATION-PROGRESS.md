@@ -12,7 +12,7 @@
 - [x] B1  a5fbfeb  done
 - [x] A1  e7dbe07  done
 - [x] A5  ff4ee61  done
-- [ ] A3  not started
+- [x] A3  e8afd1c  done
 - [ ] A2  not started
 - [ ] A4  not started
 - [ ] A6  not started
