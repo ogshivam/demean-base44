@@ -46,7 +46,7 @@ Baseline: `a71581a` (the current remote main when this work began). The original
 | B13 | Fixed | Contributor load failures show retry. |
 | B14 | Fixed | Caregiver library failures show retry. |
 | B15 | Fixed | Returned stories can be edited and resubmitted; rejected stories remain closed. |
-| B16 | Fixed with limit | Outcome notice is best effort; no durable retry. |
+| B16 | Fixed in code with limit | Review notices have a conditional claim and scheduled recovery; explicit opt-outs stay suppressed. Concurrent provider delivery is not exactly-once, and workflow activation needs platform verification. |
 | B17 | Fixed | Distinguishes 403 from other review errors. |
 | B18 | Fixed | Memory detail has a retryable error state. |
 | B19 | Fixed | Search failure is distinct from no results. |

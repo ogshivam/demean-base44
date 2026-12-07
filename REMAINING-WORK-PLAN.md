@@ -19,9 +19,11 @@ The platform does not document unique indexes for entities, so safeguards that r
 
 - The patient Companion now recognizes common explicit reminder-request phrasing in English, Hindi and Marathi; this uses a bounded handoff and does not imply that free-form language understanding is complete.
 - Voice questions use the selected speech-recognition locale. Patient profile, narration and several settings controls have Hindi and Marathi copy; other screens and server-composed content are still incomplete.
-- Clean-install verification: 87 automated tests and lint passed after the latest language infrastructure changes. The Base44 CLI build succeeded with the linked app ID; these changes have not been deployed.
+- Clean-install verification: 91 automated tests and lint passed after the latest story-notice recovery changes. The Base44 CLI build succeeded with the linked app ID; these changes have not been deployed.
 - Remaining production checks: live platform server-upload and ownership flow; new entity provisioning; account-role and cross-tenant tests; provider and MFA sign-in; real-phone reminder scheduling/push, audio and accessibility; storage retention/erasure. Exact once-only delivery and cleanup cannot be established with the available entity primitives.
 
 - Patient Today and contact-review dates now use Hindi or Marathi locale formatting when selected, while retaining the care-space timezone. Full language coverage still needs work; patient shell now waits for device/account language before rendering, pending browser verification.
 
 - Added named message interpolation and a visible fallback for new navigation labels. Patient screens wait for language preference resolution before displaying content, while preserving the partial-translation notice.
+
+- Story-review notifications now record pending work and have a scheduled recovery path with conditional claims. Provision the changed Story entity and activate/verify the new workflow; exactly-once delivery is not guaranteed.

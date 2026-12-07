@@ -10,7 +10,8 @@ import {
   requireMember,
   signFiles,
 } from "@/lib/server/access.server";
-import { notifyPerson } from "@/lib/server/notify.server";
+import { settleStoryReviewNotice } from "@/lib/server/story-review-notice.server";
+import { sendStoryReviewNotice } from "@/lib/server/story-review-delivery.server";
 
 const AssetInput = z.object({
   file_uri: z.string().min(1).max(800),
@@ -154,7 +155,7 @@ export const resubmitStory = createServerFn({ method: "POST" })
     if (!story || story.care_space_id !== access.space.id || story.contributor_member_id !== access.member.id) throw fail(404, "That story could not be found.");
     if (story.status !== "returned") throw fail(409, "This story is no longer waiting for changes.");
     const result = await db.Story.updateMany({ id: story.id, care_space_id: access.space.id, contributor_member_id: access.member.id, status: "returned" }, {
-      title: data.title, body: data.body, status: "needs_review", review_note: "", reviewed_at: "", reviewed_by_name: "",
+      title: data.title, body: data.body, status: "needs_review", review_note: "", reviewed_at: "", reviewed_by_name: "", review_notice_state: "", review_notice_key: "", review_notice_claim: "",
     });
     if (!result?.updated) throw fail(409, "This story changed. Please refresh and try again.");
     await audit(base44, access, { action: "story.resubmitted", resource_type: "story", resource_id: story.id, summary: "A story was resubmitted for review" });
@@ -197,6 +198,8 @@ export const reviewStory = createServerFn({ method: "POST" })
     const reviewer = access.member.full_name || access.member.email || "A caregiver";
     const now = new Date().toISOString();
     const note = (data.note || "").trim();
+    const notice = story.contributor_user_id ? { review_notice_state: "pending", review_notice_key: crypto.randomUUID(), review_notice_claim: "", review_notice_claimed_at: "", review_notice_error: "" } : {};
+    const sendReviewNotice = (row) => sendStoryReviewNotice(base44, access.space, row);
 
     if (data.action !== "approve") {
       if (!note) {
@@ -213,6 +216,7 @@ export const reviewStory = createServerFn({ method: "POST" })
         review_note: note,
         reviewed_by_name: reviewer,
         reviewed_at: now,
+        ...notice,
       });
       await audit(base44, access, {
         action: `story.${status}`,
@@ -220,10 +224,7 @@ export const reviewStory = createServerFn({ method: "POST" })
         resource_id: story.id,
         summary: `${reviewer} ${status === "returned" ? "returned" : "declined"} “${story.title}”`,
       });
-      if (story.contributor_user_id) await notifyPerson(base44, {
-        careSpaceId: access.space.id, timeZone: access.space.timezone || "UTC", userId: story.contributor_user_id,
-        kind: "story_review", title: "Your story was reviewed", body: "A caregiver has responded to your story.", url: "/contribute", relatedId: story.id,
-      }).catch(() => {});
+      if (story.contributor_user_id) await settleStoryReviewNotice(db.Story, { ...story, ...notice }, sendReviewNotice).catch(() => {});
       return { ok: true, status };
     }
 
@@ -278,6 +279,7 @@ export const reviewStory = createServerFn({ method: "POST" })
       reviewed_by_name: reviewer,
       reviewed_at: now,
       published_memory_id: memory.id,
+      ...notice,
     });
 
     await audit(base44, access, {
@@ -287,9 +289,6 @@ export const reviewStory = createServerFn({ method: "POST" })
       summary: `${reviewer} published “${title}” to the memory library`,
     });
 
-    if (story.contributor_user_id) await notifyPerson(base44, {
-      careSpaceId: access.space.id, timeZone: access.space.timezone || "UTC", userId: story.contributor_user_id,
-      kind: "story_review", title: "Your story was reviewed", body: "A caregiver has responded to your story.", url: "/contribute", relatedId: story.id,
-    }).catch(() => {});
+    if (story.contributor_user_id) await settleStoryReviewNotice(db.Story, { ...story, ...notice }, sendReviewNotice).catch(() => {});
     return { ok: true, status: "approved", memory_id: memory.id };
   });
