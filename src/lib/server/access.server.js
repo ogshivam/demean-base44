@@ -22,8 +22,9 @@ export async function loadAccess(base44, user) {
   // A patient seat is pre-bound to an email by the owner; it activates the
   // first time that verified account signs in.
   if (!memberships.length && user.email) {
-    const seats = await db.Member.filter({ email: String(user.email).toLowerCase(), status: "pending" });
-    const seat = seats[0];
+    const seats = await db.Member.filter({ email: String(user.email).toLowerCase(), status: "pending", role: "patient" });
+    const preferred = String(user.active_care_space_id || "");
+    const seat = preferred ? seats.find((row) => row.care_space_id === preferred) : seats.length === 1 ? seats[0] : null;
     if (seat) {
       const activated = await db.Member.update(seat.id, {
         user_id: user.id,
@@ -35,7 +36,7 @@ export async function loadAccess(base44, user) {
         care_space_id: seat.care_space_id,
         actor_user_id: user.id,
         actor_email: user.email || "",
-        actor_role: "patient",
+        actor_role: seat.role,
         action: "member.joined",
         resource_type: "member",
         resource_id: activated.id,
