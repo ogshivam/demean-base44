@@ -21,6 +21,7 @@ const reminderSchema = z.object({
   interval_unit: z.enum(["days", "weeks", "months"]).optional(),
   interval_count: z.number().int().min(1).max(365).optional(),
   date: z.string().max(10).optional(),
+  end_date: z.string().max(10).optional(),
   priority: z.enum(["low", "normal", "high"]),
   requires_ack: z.boolean(),
   active: z.boolean(),
@@ -37,6 +38,7 @@ const shape = (reminder, now) => ({
   interval_unit: reminder.interval_unit || "days",
   interval_count: reminder.interval_count || 1,
   date: reminder.date || "",
+  end_date: reminder.end_date || "",
   priority: reminder.priority || "normal",
   requires_ack: reminder.requires_ack !== false,
   active: reminder.active !== false,
@@ -91,6 +93,9 @@ export const saveReminder = createServerFn({ method: "POST" })
     if (data.recurrence === "custom" && !data.interval_count) {
       throw fail(400, "Say how many days, weeks or months apart it should repeat.");
     }
+    if (data.end_date && (!isDateString(data.end_date) || (dated && data.date > data.end_date))) {
+      throw fail(400, "Choose a valid end date on or after the starting date.");
+    }
 
     const payload = {
       title: data.title,
@@ -102,6 +107,7 @@ export const saveReminder = createServerFn({ method: "POST" })
       interval_unit: data.recurrence === "custom" ? data.interval_unit || "days" : "days",
       interval_count: data.recurrence === "custom" ? data.interval_count || 1 : 1,
       date: dated ? data.date || "" : "",
+      end_date: data.recurrence === "once" ? "" : data.end_date || "",
       priority: data.priority,
       requires_ack: data.requires_ack,
       active: data.active,
@@ -111,7 +117,15 @@ export const saveReminder = createServerFn({ method: "POST" })
       const access = await requireMember(base44, context.user, "reminders", "edit");
       const existing = await db.Reminder.get(data.id).catch(() => null);
       if (!existing || existing.care_space_id !== access.space.id) throw fail(404, "That reminder could not be found.");
-      await db.Reminder.update(existing.id, payload);
+      const scheduleChanged = existing.time_of_day !== payload.time_of_day || existing.recurrence !== payload.recurrence || (existing.end_date || "") !== payload.end_date ||
+        (payload.recurrence === "weekly" && (existing.weekday ?? 1) !== payload.weekday) ||
+        (payload.recurrence === "monthly" && (existing.month_day || 1) !== payload.month_day) ||
+        (dated && (existing.date || "") !== payload.date) ||
+        (payload.recurrence === "custom" && ((existing.interval_unit || "days") !== payload.interval_unit || (existing.interval_count || 1) !== payload.interval_count));
+      await db.Reminder.update(existing.id, {
+        ...payload,
+        ...(scheduleChanged ? { last_delivered_on: "", last_delivery_outcome: "", last_delivery_outcome_on: "", last_acknowledged_on: "", last_acknowledged_at: "", snoozed_until: "", dismissed_on: "", delivery_claim_on: "", delivery_claim_token: "" } : {}),
+      });
       await audit(base44, access, {
         action: "reminder.updated",
         resource_type: "reminder",
@@ -209,6 +223,11 @@ export const acknowledgeReminder = createServerFn({ method: "POST" })
     if (!reminder || reminder.care_space_id !== access.space.id) throw fail(404, "That reminder could not be found.");
 
     const now = zonedNow(access.space.timezone || "UTC");
+    if (reminder.last_acknowledged_on === now.date) return { ok: true, already_acknowledged: true };
+    const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(reminder.time_of_day || "");
+    if (!match || Number(match[1]) * 60 + Number(match[2]) > now.minutes) {
+      throw fail(400, "This reminder is not due yet.");
+    }
     // Marking it done settles today's occurrence: a pending "later" or "not
     // today" no longer applies to something already finished.
     await db.Reminder.update(reminder.id, {

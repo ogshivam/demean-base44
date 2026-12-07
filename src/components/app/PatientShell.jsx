@@ -2,10 +2,9 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { Heart, Images, Phone, Sparkles, Sun } from "lucide-react";
 import Brand from "@/components/Brand";
 import PatientDisplaySettings from "@/components/patient/PatientDisplaySettings";
-import PatientSpaceSwitcher from "@/components/patient/PatientSpaceSwitcher";
 import { PatientDisplayProvider } from "@/lib/PatientDisplayContext";
 import { cn } from "@/lib/utils";
-import { LanguageSelect, useLanguage } from "@/lib/language";
+import { useLanguage } from "@/lib/language";
 
 const DESTINATIONS = [
   { to: "/patient/today", label: "today", icon: Sun },
@@ -22,8 +21,10 @@ const DESTINATIONS = [
  */
 export default function PatientShell({ children, role, spaces = [] }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const { t } = useLanguage();
+  const { t, ready } = useLanguage();
   const isCaregiverPreview = role && role !== "patient";
+
+  if (!ready) return <div aria-busy="true" className="min-h-screen bg-background" />;
 
   return (
     <PatientDisplayProvider>
@@ -37,15 +38,7 @@ export default function PatientShell({ children, role, spaces = [] }) {
         <header className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 px-5 pb-2 pt-6">
           <Brand size="sm" to="/patient/today" />
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <PatientSpaceSwitcher spaces={spaces} />
-            <Link
-              to="/data"
-              className="flex min-h-[3rem] items-center px-1 text-base font-medium text-muted-foreground hover:text-foreground"
-            >
-              {t("data")}
-            </Link>
-            <PatientDisplaySettings />
-            <LanguageSelect />
+            <PatientDisplaySettings spaces={spaces} />
             {isCaregiverPreview ? (
               <Link
                 to="/caregiver/dashboard"

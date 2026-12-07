@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_authed/patient/people")({
 
 function PatientPeoplePage() {
   const { t } = useLanguage();
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["circle"], queryFn: () => listCircle() });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["circle"], queryFn: () => listCircle(), refetchInterval: 4 * 60 * 1000 });
 
   return (
     <div className="space-y-7 pt-2">

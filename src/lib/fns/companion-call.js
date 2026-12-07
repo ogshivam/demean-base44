@@ -3,6 +3,8 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, requireActiveMember, zonedNow } from "@/lib/server/access.server";
 import { endVoiceSession, startVoiceSession } from "@/lib/voice.server";
+import { reserveAiAttempt } from "@/lib/server/ai-quota.server";
+import { expireVoiceSessions } from "@/lib/server/voice-session-expiry";
 
 // The spoken companion. A call is only opened when the family has agreed to it
 // and the person has not turned it away; every call is recorded as a session so
@@ -104,6 +106,16 @@ export const startCompanionCall = createServerFn({ method: "POST" })
     if (!schedule.voice_enabled) throw denied("The spoken companion has not been turned on for this care space.");
     if (schedule.patient_opt_out) throw denied("They have asked not to be prompted to talk.");
 
+    await expireVoiceSessions(db.AgentSession, access.space.id, context.user.id);
+    const activeSessions = await db.AgentSession.count({
+      care_space_id: access.space.id,
+      user_id: context.user.id,
+      status: "in_progress",
+      started_at: { $gte: new Date(Date.now() - 30 * 60 * 1000).toISOString() },
+    });
+    if (activeSessions >= 1) throw denied("A spoken conversation is already open. Please finish it first.");
+    await reserveAiAttempt(base44, access, context.user, "spoken companion session");
+
     const name = access.can("contacts", "view") ? await preferredName(base44, access.space.id) : "";
     const session = await db.AgentSession.create({
       care_space_id: access.space.id,
@@ -132,6 +144,10 @@ export const startCompanionCall = createServerFn({ method: "POST" })
         error: String(error?.message || "The call could not start.").slice(0, 200),
       }).catch(() => {});
       throw error;
+    }
+
+    if (call?.expiresAt) {
+      await db.AgentSession.update(session.id, { expires_at: String(call.expiresAt) }).catch(() => {});
     }
 
     await audit(base44, access, {

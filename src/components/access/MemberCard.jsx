@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { ChevronDown, Loader2, Mic, ShieldOff } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { base44 } from "@/api/base44Client";
+import { uploadOwnedFile } from "@/lib/fns/private-upload";
 import GrantEditor from "@/components/access/GrantEditor";
 import { Button } from "@/components/ui/button";
 import { Image } from "@/components/ui/image";
@@ -78,7 +78,7 @@ export default function MemberCard({ member, isOwner, onRevoke }) {
     const file = event.target.files?.[0];
     if (!file) return;
     try {
-      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      const { file_uri } = await uploadOwnedFile(file, "member");
       await voice.mutateAsync(file_uri);
     } catch (error) {
       toast.error(error?.message || "That voice note could not be uploaded.");
@@ -93,7 +93,7 @@ export default function MemberCard({ member, isOwner, onRevoke }) {
     setUploading(true);
     try {
       const compressed = await compressImage(file);
-      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file: compressed });
+      const { file_uri } = await uploadOwnedFile(compressed, "member");
       await photo.mutateAsync(file_uri);
     } catch (error) {
       toast.error(error?.message || "That photograph could not be uploaded.");

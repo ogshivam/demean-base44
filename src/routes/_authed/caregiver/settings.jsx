@@ -10,6 +10,7 @@ import CareSpaceSettings from "@/components/settings/CareSpaceSettings";
 import CompanionVoiceCard from "@/components/settings/CompanionVoiceCard";
 import { Button } from "@/components/ui/button";
 import { leaveCareSpace } from "@/lib/fns/access";
+import { LanguageSelect } from "@/lib/language";
 import { useSignOut } from "@/lib/useSignOut";
 import { useCareSpace } from "@/lib/useCareSpace";
 
@@ -50,6 +51,12 @@ function SettingsPage() {
             : "What this care space contains. Only the owner can change these details."
         }
       />
+
+      <section className="rounded-3xl border border-border/70 bg-card p-6" aria-labelledby="personal-settings">
+        <h2 id="personal-settings" className="font-display text-xl text-foreground">Personal preferences</h2>
+        <p className="mt-1 mb-4 text-sm text-muted-foreground">Choose the language for your own view.</p>
+        <LanguageSelect />
+      </section>
 
       <CompanionVoiceCard />
 

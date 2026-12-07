@@ -35,8 +35,10 @@ const SECTIONS = [
   { key: "later", label: "Later today" },
 ];
 
-function DayItem({ item, url, busy, onDone, onSnooze, onHelp }) {
+function DayItem({ item, url, busy, onDone, onSnooze, onHelp, minutes, timezone }) {
   const { t } = useLanguage();
+  const snoozedUntil = item.snoozed_until ? new Date(item.snoozed_until) : null;
+  const snoozed = snoozedUntil && Number.isFinite(snoozedUntil.getTime()) && snoozedUntil.getTime() > Date.now();
   return (
     <li
       className={cn(
@@ -82,9 +84,11 @@ function DayItem({ item, url, busy, onDone, onSnooze, onHelp }) {
           <Check className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
           {t("done")}
         </p>
+      ) : snoozed ? (
+        <p className="mt-4 text-lg text-muted-foreground">{t("remindLater")}: {new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", timeZone: timezone || "UTC" }).format(snoozedUntil)}</p>
       ) : item.canAct === false ? null : (
         <>
-          {item.actionable === false ? null : (
+          {item.actionable === false || (item.kind === "reminder" && toMinutes(item.time_of_day) > minutes) ? null : (
             <button
               type="button"
               onClick={() => onDone(item)}
@@ -122,7 +126,7 @@ function DayItem({ item, url, busy, onDone, onSnooze, onHelp }) {
   );
 }
 
-export default function DayTimeline({ items, minutes, urls = {}, busy = false, onDone, onSnooze, onHelp }) {
+export default function DayTimeline({ items, minutes, timezone, urls = {}, busy = false, onDone, onSnooze, onHelp }) {
   const { t } = useLanguage();
   if (!items.length) {
     return (
@@ -151,6 +155,8 @@ export default function DayTimeline({ items, minutes, urls = {}, busy = false, o
                   item={item}
                   url={item.cue?.cover_asset_id ? urls[item.cue.cover_asset_id] : ""}
                   busy={busy}
+                  minutes={minutes}
+                  timezone={timezone}
                   onDone={onDone}
                   onSnooze={onSnooze}
                   onHelp={onHelp}

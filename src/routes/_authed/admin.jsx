@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/button";
 import { useSignOut } from "@/lib/useSignOut";
 import { useCareSpace } from "@/lib/useCareSpace";
 import { cn } from "@/lib/utils";
+import { requireArea } from "@/lib/area-access";
 
 export const Route = createFileRoute("/_authed/admin")({
+  beforeLoad: requireArea("admin"),
   component: AdminLayout,
 });
 

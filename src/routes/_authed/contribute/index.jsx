@@ -1,3 +1,4 @@
+import QueryError from "@/components/common/QueryError";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PenLine } from "lucide-react";
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/_authed/contribute/")({
 
 function ContributePage() {
   const queryClient = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ["stories"], queryFn: () => listStories() });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["stories"], queryFn: () => listStories(), refetchInterval: 4 * 60 * 1000 });
 
   const create = useMutation({
     mutationFn: (payload) => createStory({ data: payload }),
@@ -39,7 +40,9 @@ function ContributePage() {
 
       <section className="space-y-3">
         <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">What you have shared</h2>
-        {isLoading ? (
+        {isError ? (
+        <QueryError retry={refetch} />
+      ) : isLoading ? (
           <Skeleton className="h-24 rounded-2xl" />
         ) : data?.items?.length ? (
           <ul className="space-y-3">

@@ -77,6 +77,7 @@ export const askCompanion = createServerFn({ method: "POST" })
       actor_user_id: context.user.id,
       job_type: "companion_answer",
       created_date: { $gte: since },
+      $or: [{ status: "succeeded" }, { status: "failed", error: "Answer pending" }],
     });
     if (used >= COMPANION_HOURLY_LIMIT) {
       return {

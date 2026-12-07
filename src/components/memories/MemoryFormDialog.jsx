@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Loader2, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
-import { base44 } from "@/api/base44Client";
+import { uploadOwnedFile } from "@/lib/fns/private-upload";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -47,6 +47,9 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const fileInput = useRef(null);
+  const uploadAbort = useRef(null);
+  const previews = useRef(new Set());
+  useEffect(() => () => { uploadAbort.current?.abort(); previews.current.forEach((url) => URL.revokeObjectURL(url)); previews.current.clear(); }, []);
   const [form, setForm] = useState(emptyForm);
   const [photos, setPhotos] = useState([]);
   const [removed, setRemoved] = useState([]);
@@ -63,6 +66,8 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
   useEffect(() => {
     if (!open) return;
     setError("");
+    previews.current.forEach((url) => URL.revokeObjectURL(url));
+    previews.current.clear();
     setPhotos([]);
     setRemoved([]);
     setDraft("");
@@ -115,20 +120,35 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
   };
 
   const handleFiles = async (event) => {
-    const files = Array.from(event.target.files || []);
-    if (!files.length) return;
+    const selected = Array.from(event.target.files || []);
+    if (!selected.length) return;
+    const remaining = Math.max(0, 12 - photos.length);
+    const files = selected.slice(0, remaining);
+    let warning = selected.length > remaining ? "You can add up to 12 photos at a time. Extra photos were not uploaded." : "";
+    setError(warning);
     setUploading(true);
+    const controller = new AbortController();
+    uploadAbort.current = controller;
     try {
-      const prepared = [];
       for (const file of files) {
-        const compressed = await compressImage(file);
-        const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file: compressed });
-        prepared.push({ file_uri, preview: URL.createObjectURL(compressed) });
+        if (controller.signal.aborted) break;
+        try {
+          const compressed = await compressImage(file);
+          if (controller.signal.aborted) break;
+          const { file_uri } = await uploadOwnedFile(compressed, "memory", { signal: controller.signal });
+          if (controller.signal.aborted) break;
+          const preview = URL.createObjectURL(compressed);
+          previews.current.add(preview);
+          setPhotos((current) => [...current, { file_uri, preview }]);
+        } catch (error) {
+          if (controller.signal.aborted) break;
+          const reason = error?.code === "IMAGE_PREPARATION_FAILED" ? error.message : "Please try again.";
+          warning = `${warning ? `${warning} ` : ""}Could not upload ${file.name || "a photograph"}. ${reason}`;
+          setError(warning);
+        }
       }
-      setPhotos((current) => [...current, ...prepared]);
-    } catch {
-      setError("That photograph could not be uploaded. Please try again.");
     } finally {
+      if (uploadAbort.current === controller) uploadAbort.current = null;
       setUploading(false);
       if (fileInput.current) fileInput.current.value = "";
     }
@@ -196,7 +216,7 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
   const visibleExisting = assets.filter((asset) => !removed.includes(asset.id));
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => { if (!uploading && !mutation.isPending) onOpenChange(next); }}>
       <DialogContent className="max-h-[92vh] overflow-y-auto rounded-2xl sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">{memory ? "Edit memory" : "Add a memory"}</DialogTitle>
@@ -353,7 +373,7 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
                   <img src={photo.preview} alt="" className="h-full w-full object-cover" />
                   <button
                     type="button"
-                    onClick={() => setPhotos((current) => current.filter((_, position) => position !== index))}
+                    onClick={() => { const preview = photos[index]?.preview; if (preview) { URL.revokeObjectURL(preview); previews.current.delete(preview); } setPhotos((current) => current.filter((_, position) => position !== index)); }}
                     className="absolute right-1 top-1 rounded-full bg-black/55 p-1 text-white hover:bg-black/75"
                     aria-label="Remove photograph"
                   >
@@ -376,7 +396,8 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
               </button>
               <input ref={fileInput} type="file" accept="image/*" multiple className="hidden" onChange={handleFiles} />
             </div>
-            <p className="text-xs text-muted-foreground">Photographs are stored privately (stored privately).</p>
+            {uploading ? <Button type="button" variant="outline" onClick={() => uploadAbort.current?.abort()}>Stop adding photos</Button> : null}
+            <p className="text-xs text-muted-foreground">Photographs are stored privately.</p>
           </div>
 
           {similar.length ? (
@@ -419,7 +440,7 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
         </div>
 
         <DialogFooter className="mt-2 gap-2">
-          <Button variant="ghost" className="rounded-full" onClick={() => onOpenChange(false)} disabled={mutation.isPending}>
+          <Button variant="ghost" className="rounded-full" onClick={() => onOpenChange(false)} disabled={mutation.isPending || uploading}>
             Cancel
           </Button>
           <Button className="rounded-full px-6" onClick={submit} disabled={mutation.isPending || uploading || checkingSimilar}>

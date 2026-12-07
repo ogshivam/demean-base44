@@ -11,8 +11,10 @@ export function formatTime12(value) {
 }
 
 /** A long, calm date for the patient screen, in the care space's timezone. */
-export function formatDateLong(date = new Date(), timeZone = "UTC") {
-  return new Intl.DateTimeFormat("en-GB", {
+const dateLocale = (language) => ({ hi: "hi-IN", mr: "mr-IN" })[language] || "en-GB";
+
+export function formatDateLong(date = new Date(), timeZone = "UTC", language = "en") {
+  return new Intl.DateTimeFormat(dateLocale(language), {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -21,11 +23,12 @@ export function formatDateLong(date = new Date(), timeZone = "UTC") {
   }).format(date);
 }
 
-export function formatDateShort(value) {
+export function formatDateShort(value, language = "en") {
   if (!value) return "";
-  const parsed = new Date(`${value}T12:00:00Z`);
+  const day = String(value).slice(0, 10);
+  const parsed = new Date(`${day}T12:00:00Z`);
   if (Number.isNaN(parsed.getTime())) return value;
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(parsed);
+  return new Intl.DateTimeFormat(dateLocale(language), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(parsed);
 }
 
 export function formatDateTime(value) {

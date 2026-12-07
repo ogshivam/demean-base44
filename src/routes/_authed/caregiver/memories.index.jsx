@@ -1,6 +1,7 @@
+import QueryError from "@/components/common/QueryError";
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { Images, Plus, Search } from "lucide-react";
 import PageHeader from "@/components/app/PageHeader";
 import EmptyState from "@/components/common/EmptyState";
@@ -33,10 +34,13 @@ function MemoryLibraryPage() {
   const [open, setOpen] = useState(false);
   const query = useDebounced(search);
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["memories", query, tag],
-    queryFn: () => listMemories({ data: { query: query || undefined, tag: tag || undefined } }),
+  const { data: pages, isLoading, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
+    queryKey: ["memories", "library", query, tag],
+    initialPageParam: null,
+    queryFn: ({ pageParam }) => listMemories({ data: { query: query || undefined, tag: tag || undefined, cursor: pageParam || undefined } }),
+    getNextPageParam: (page) => page.next_cursor || undefined,
   });
+  const data = pages ? { ...pages.pages[0], items: pages.pages.flatMap((page) => page.items) } : undefined;
 
   const urls = useMediaUrls((data?.items || []).map((memory) => memory.cover_asset_id));
 
@@ -68,7 +72,7 @@ function MemoryLibraryPage() {
           />
         </div>
         <p className="text-xs text-muted-foreground">
-          {isLoading ? "Searching…" : `${data?.total ?? 0} ${data?.total === 1 ? "memory" : "memories"} in this space`}
+          {isError ? "Memory count unavailable" : isLoading ? "Searching…" : `${data?.total ?? 0} ${data?.total === 1 ? "memory" : "memories"} in this space`}
         </p>
       </div>
 
@@ -102,7 +106,9 @@ function MemoryLibraryPage() {
         </div>
       ) : null}
 
-      {isLoading ? (
+      {isError ? (
+        <QueryError retry={refetch} />
+      ) : isLoading ? (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {[0, 1, 2, 3, 4, 5].map((index) => (
             <Skeleton key={index} className="h-64 rounded-2xl" />
@@ -138,6 +144,8 @@ function MemoryLibraryPage() {
           }
         />
       )}
+
+      {hasNextPage ? <Button variant="outline" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>{isFetchingNextPage ? "Loading…" : "Load more memories"}</Button> : null}
 
       <MemoryFormDialog open={open} onOpenChange={setOpen} tagSuggestions={data?.tags || []} />
     </div>

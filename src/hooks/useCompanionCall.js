@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { COMPANION_NAME } from "@/lib/companion-persona";
 import { useLanguage } from "@/lib/language";
 import { endCompanionCall, startCompanionCall } from "@/lib/fns/companion-call";
+import { reportVoiceActivity } from "@/lib/idle-session";
 
 /**
  * One spoken conversation, held in one place.
@@ -92,6 +93,7 @@ export default function useCompanionCall() {
       return;
     }
     const type = message?.type;
+    reportVoiceActivity(message);
     if (type === "session.input_transcript.delta" && message.delta) {
       setCaptions((current) => ({ ...current, you: `${current.you}${message.delta}`.slice(-1200) }));
     } else if (type === "session.output_transcript.delta" && message.delta) {

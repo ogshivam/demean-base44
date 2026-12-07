@@ -3,6 +3,8 @@ import { useMutation } from "@tanstack/react-query";
 import { Loader2, Pause, Play, RotateCcw, Square, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { narrateMemory } from "@/lib/fns/narration";
+import { useLanguage } from "@/lib/language";
+import { patientText } from "@/lib/patient-copy";
 
 const SPEEDS = [0.8, 1, 1.2];
 
@@ -12,6 +14,8 @@ const SPEEDS = [0.8, 1, 1.2];
  * device's own voice reads it, and if neither exists the words stay on screen.
  */
 export default function MemoryNarrator({ memoryId, title }) {
+  const { language } = useLanguage();
+  const tr = (text) => patientText(language, text);
   const audioRef = useRef(null);
   const [url, setUrl] = useState("");
   const [playing, setPlaying] = useState(false);
@@ -27,10 +31,11 @@ export default function MemoryNarrator({ memoryId, title }) {
   const speakOnDevice = (script) => {
     const synth = typeof window !== "undefined" ? window.speechSynthesis : null;
     if (!synth || typeof SpeechSynthesisUtterance === "undefined") {
-      setMessage("This device cannot read aloud. The words are below, and a family member can read them to you.");
+      setMessage(tr("This device cannot read aloud. The words are below, and a family member can read them to you."));
       return;
     }
     const utterance = new SpeechSynthesisUtterance(script);
+    utterance.lang = { en: "en-IN", hi: "hi-IN", mr: "mr-IN" }[language] || "en-IN";
     utterance.rate = rate;
     utterance.onend = () => setPlaying(false);
     utterance.onerror = () => setPlaying(false);
@@ -53,14 +58,14 @@ export default function MemoryNarrator({ memoryId, title }) {
         speakOnDevice(result.script);
       }
     },
-    onError: (error) => setMessage(error?.message || "This memory could not be read aloud just now."),
+    onError: () => setMessage(tr("This memory could not be read aloud just now.")),
   });
 
   const start = () => {
     if (url) {
       audioRef.current?.play().then(() => setPlaying(true)).catch(() => {
         setPlaying(false);
-        setMessage("Press play once more to hear it.");
+        setMessage(tr("Press play once more to hear it."));
       });
       return;
     }
@@ -103,9 +108,9 @@ export default function MemoryNarrator({ memoryId, title }) {
 
   return (
     <section className="rounded-3xl border border-accent/25 bg-accent/[0.04] px-5 py-5">
-      <p className="text-lg font-semibold text-foreground">Listen to this memory</p>
+      <p className="text-lg font-semibold text-foreground">{tr("Listen to this memory")}</p>
       <p className="mt-1 text-base leading-relaxed text-muted-foreground">
-        Only the title and the words written here are read aloud.
+        {tr("Only the title and the words written here are read aloud.")}
       </p>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -121,24 +126,24 @@ export default function MemoryNarrator({ memoryId, title }) {
           ) : (
             <Volume2 className="mr-2 h-5 w-5" strokeWidth={2} aria-hidden="true" />
           )}
-          {busy ? "Getting it ready" : playing ? "Pause" : url || spoken ? "Play" : "Listen"}
+          {tr(busy ? "Getting it ready" : playing ? "Pause" : url || spoken ? "Play" : "Listen")}
         </Button>
         {url || spoken ? (
           <>
-            <Button variant="outline" className="min-h-[3.5rem] rounded-2xl text-base" onClick={start} aria-label="Start again">
+            <Button variant="outline" className="min-h-[3.5rem] rounded-2xl text-base" onClick={start} aria-label={tr("Start again")}>
               <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
-              Again
+              {tr("Again")}
             </Button>
-            <Button variant="outline" className="min-h-[3.5rem] rounded-2xl text-base" onClick={stop} aria-label="Stop">
+            <Button variant="outline" className="min-h-[3.5rem] rounded-2xl text-base" onClick={stop} aria-label={tr("Stop")}>
               <Square className="mr-2 h-4 w-4" aria-hidden="true" />
-              Stop
+              {tr("Stop")}
             </Button>
           </>
         ) : null}
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span className="text-sm text-muted-foreground">Speed</span>
+        <span className="text-sm text-muted-foreground">{tr("Speed")}</span>
         {SPEEDS.map((value) => (
           <Button
             key={value}
@@ -148,7 +153,7 @@ export default function MemoryNarrator({ memoryId, title }) {
             aria-pressed={rate === value}
             onClick={() => changeRate(value)}
           >
-            {value === 1 ? "Normal" : `${value}×`}
+            {value === 1 ? tr("Normal") : `${value}×`}
           </Button>
         ))}
         <Button
@@ -158,7 +163,7 @@ export default function MemoryNarrator({ memoryId, title }) {
           aria-expanded={showWords}
           onClick={() => setShowWords((current) => !current)}
         >
-          {showWords ? "Hide the words" : "Show the words"}
+          {tr(showWords ? "Hide the words" : "Show the words")}
         </Button>
       </div>
 
@@ -170,7 +175,7 @@ export default function MemoryNarrator({ memoryId, title }) {
           onEnded={() => setPlaying(false)}
           onError={() => {
             setUrl("");
-            setMessage("The recording could not be played. The device voice can read it instead.");
+            setMessage(tr("The recording could not be played. The device voice can read it instead."));
           }}
         />
       ) : null}

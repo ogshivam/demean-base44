@@ -12,6 +12,8 @@ import CompanionReminderDraftCard from "@/components/patient/CompanionReminderDr
 import { askCompanion, getCompanion } from "@/lib/fns/companion";
 import { useLanguage } from "@/lib/language";
 import { sendReminderRequest } from "@/lib/fns/reminder-requests";
+import { patientText } from "@/lib/patient-copy";
+import { isReminderRequest } from "@/lib/reminder-intent";
 
 export const Route = createFileRoute("/_authed/patient/companion")({
   head: () => ({ meta: [{ title: "Ask about your life — Demean" }] }),
@@ -21,6 +23,7 @@ export const Route = createFileRoute("/_authed/patient/companion")({
 
 function CompanionPage() {
   const { language } = useLanguage();
+  const tr = (text) => patientText(language, text);
   const { data } = useQuery({ queryKey: ["companion"], queryFn: () => getCompanion() });
   const [question, setQuestion] = useState("");
   const [exchange, setExchange] = useState(null);
@@ -38,17 +41,17 @@ function CompanionPage() {
 
   const requestReminder = useMutation({
     mutationFn: (wording) => sendReminderRequest({ data: { wording } }),
-    onSuccess: (result, wording) => { setExchange({ question: wording, answer: result.duplicate ? "That request is already waiting for your family." : result.notified ? "Your request is waiting for family review. The reminder is not saved yet." : "Your request was saved, but I could not notify your family. Please tell them directly.", grounded: true }); setQuestion(""); },
+    onSuccess: (result, wording) => { setExchange({ question: wording, answer: tr(result.duplicate ? "That request is already waiting for your family." : result.notified ? "Your request is waiting for family review. The reminder is not saved yet." : "Your request was saved, but I could not notify your family. Please tell them directly."), grounded: true }); setQuestion(""); },
   });
 
   const submit = (text) => {
     const clean = text.trim();
     if (clean.length < 2 || ask.isPending || requestReminder.isPending) return;
-    if (data?.role === "patient" && /^(?:please\s+)?(?:remind me to|set (?:a )?reminder to|create (?:a )?reminder to)\b/i.test(clean)) {
+    if (data?.role === "patient" && isReminderRequest(clean)) {
       requestReminder.mutate(clean);
       return;
     }
-    if (data?.can_create_reminder && /^(?:please\s+)?(?:remind me to|set (?:a )?reminder to|create (?:a )?reminder to)\b/i.test(clean)) {
+    if (data?.can_create_reminder && isReminderRequest(clean)) {
       setReminderText(clean);
       setReminderOpen(true);
       return;
@@ -68,20 +71,20 @@ function CompanionPage() {
   if (exchange) {
     return (
       <div className="space-y-6 pt-2">
-        <LiveStatus>Your answer is ready. It is below your question.</LiveStatus>
+        <LiveStatus>{tr("Your answer is ready. It is below your question.")}</LiveStatus>
         <h1 className="font-display text-3xl leading-tight text-foreground">{exchange.question}</h1>
 
         <div className="rounded-3xl border border-border bg-card px-6 py-7">
           <p className="whitespace-pre-line text-2xl leading-relaxed text-foreground">{exchange.answer}</p>
-          {exchange.grounded ? null : (
+          {exchange.grounded || exchange.limited ? null : (
             <p className="mt-4 border-t border-border/70 pt-4 text-base text-muted-foreground">
-              This isn't in the memories your family has added.
+              {tr("This isn't in the memories your family has added.")}
             </p>
           )}
 
           {exchange.sources?.length ? (
             <div className="mt-4 border-t border-border/70 pt-4">
-              <p className="text-base text-muted-foreground">From what your family wrote</p>
+              <p className="text-base text-muted-foreground">{tr("From what your family wrote")}</p>
               <ul className="mt-2 space-y-1">
                 {exchange.sources.map((source) => (
                   <li key={`${source.type}-${source.title}`}>
@@ -108,7 +111,7 @@ function CompanionPage() {
           className="min-h-[3.5rem] w-full rounded-2xl text-lg"
           onClick={() => setExchange(null)}
         >
-          Ask something else
+          {tr("Ask something else")}
         </Button>
       </div>
     );
@@ -117,16 +120,16 @@ function CompanionPage() {
   return (
     <div className="space-y-7 pt-2">
       <div>
-        <h1 className="font-display text-4xl leading-tight text-foreground">Ask about your life</h1>
+        <h1 className="font-display text-4xl leading-tight text-foreground">{tr("Ask about your life")}</h1>
         <p className="mt-3 text-lg leading-relaxed text-muted-foreground">
-          I only know what your family has written down. If I don't know something, I'll say so.
+          {tr("I only know what your family has written down. If I don't know something, I'll say so.")}
         </p>
       </div>
 
       {data?.can_create_reminder ? (
         <>
           <Button type="button" variant="outline" onClick={() => { setReminderText(question); setReminderOpen(true); }}>
-            Create a reminder
+            {tr("Create a reminder")}
           </Button>
           <NaturalReminderDialog open={reminderOpen} onOpenChange={setReminderOpen} initialText={reminderText} />
         </>
@@ -135,7 +138,7 @@ function CompanionPage() {
       <CompanionReminderDraftCard />
 
       {data?.role === "patient" ? <ReminderRequests patient /> : null}
-      {requestReminder.isError ? <p role="alert">The request could not be sent. Please try again.</p> : null}
+      {requestReminder.isError ? <p role="alert">{tr("The request could not be sent. Please try again.")}</p> : null}
 
       {ask.isPending ? (
         <div
@@ -143,23 +146,23 @@ function CompanionPage() {
           className="flex items-center gap-3 rounded-3xl border border-border bg-card px-6 py-7 text-xl text-muted-foreground"
         >
           <Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" />
-          Thinking…
+          {tr("Thinking…")}
         </div>
       ) : null}
 
       {data && !hasRecords ? (
         <div className="rounded-3xl border border-dashed border-border bg-card/50 px-6 py-12 text-center">
-          <p className="text-xl text-foreground">Nothing has been written down yet.</p>
+          <p className="text-xl text-foreground">{tr("Nothing has been written down yet.")}</p>
           <p className="mt-2 text-lg text-muted-foreground">
-            Ask your family to add a memory, and I'll be able to help.
+            {tr("Ask your family to add a memory, and I'll be able to help.")}
           </p>
         </div>
       ) : null}
 
-      {hasRecords && !ask.isPending ? (
+      {data && !ask.isPending ? (
         <>
           <div className="grid gap-3">
-            {data.prompts.map((prompt) => (
+            {(data.prompts || []).map((prompt) => (
               <button
                 key={prompt}
                 type="button"
@@ -187,13 +190,13 @@ function CompanionPage() {
 
             <div className="space-y-3">
               <label htmlFor="companion-question" className="block text-lg font-medium text-foreground">
-                Or ask in your own words
+                {tr("Or ask in your own words")}
               </label>
               <Input
                 id="companion-question"
                 value={question}
                 onChange={(event) => setQuestion(event.target.value)}
-                placeholder="What was my garden like?"
+                placeholder={tr("What was my garden like?")}
                 maxLength={300}
                 className="h-14 rounded-2xl text-lg"
               />
@@ -203,7 +206,7 @@ function CompanionPage() {
                 disabled={question.trim().length < 2}
               >
                 <Sparkles className="mr-2 h-5 w-5" strokeWidth={1.8} />
-                Ask
+                {tr("Ask")}
               </Button>
             </div>
           </form>
@@ -216,7 +219,7 @@ function CompanionPage() {
           className="flex items-start gap-3 rounded-2xl border border-destructive/40 bg-destructive/[0.06] px-5 py-4"
         >
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" strokeWidth={1.8} aria-hidden="true" />
-          <p className="text-lg leading-relaxed text-foreground">That didn't work. Please try again in a moment.</p>
+          <p className="text-lg leading-relaxed text-foreground">{tr("That didn't work. Please try again in a moment.")}</p>
         </div>
       ) : null}
     </div>

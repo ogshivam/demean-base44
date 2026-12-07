@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { base44 } from "@/api/base44Client";
+import { uploadOwnedFile } from "@/lib/fns/private-upload";
+import { compressImage } from "@/lib/imageCompression";
 
 /**
  * A relative's story. Photographs and recordings are uploaded privately and only
@@ -33,11 +34,11 @@ export default function StoryForm({ onSubmit, busy = false }) {
     try {
       const assets = [];
       for (const file of photos) {
-        const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+        const { file_uri } = await uploadOwnedFile(await compressImage(file), "story");
         assets.push({ file_uri, kind: "image" });
       }
       if (audio) {
-        const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file: audio });
+        const { file_uri } = await uploadOwnedFile(audio, "story");
         assets.push({ file_uri, kind: "audio" });
       }
 

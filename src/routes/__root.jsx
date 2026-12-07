@@ -3,6 +3,7 @@ import { DefaultCatchBoundary } from "@/components/DefaultCatchBoundary";
 import { NotFound } from "@/components/NotFound";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/lib/AuthContext";
+import { IdleSession } from "@/components/auth/IdleSession";
 import { LanguageProvider } from "@/lib/language";
 import { Base44Scripts } from "base44:document";
 import appCss from "@/index.css?url";
@@ -13,6 +14,7 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "referrer", content: "no-referrer" },
       { title: "Demean — a quiet place for memories" },
       { name: "description", content: "Demean is a memory and daily-life companion for people living with dementia and the families who care for them." },
       { name: "theme-color", content: "#f7fafc" },
@@ -37,6 +39,7 @@ export const Route = createRootRoute({
 function RootComponent() {
   return (
     <AuthProvider><LanguageProvider>
+      <IdleSession />
       <Outlet />
       <Toaster />
     </LanguageProvider></AuthProvider>

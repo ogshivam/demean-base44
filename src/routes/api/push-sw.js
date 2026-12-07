@@ -31,6 +31,12 @@ self.addEventListener("push", function (event) {
 self.addEventListener("notificationclick", function (event) {
   event.notification.close();
   var target = (event.notification.data && event.notification.data.url) || "/patient/today";
+  try {
+    var parsed = new URL(target, self.location.origin);
+    target = parsed.origin === self.location.origin ? parsed.href : new URL("/patient/today", self.location.origin).href;
+  } catch (error) {
+    target = new URL("/patient/today", self.location.origin).href;
+  }
   event.waitUntil(
     (async function () {
       var windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });

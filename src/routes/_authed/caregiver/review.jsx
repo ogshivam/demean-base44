@@ -1,3 +1,4 @@
+import QueryError from "@/components/common/QueryError";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -27,7 +28,7 @@ function ReviewPage() {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(null);
   const [returning, setReturning] = useState(null);
-  const { data, isLoading, error } = useQuery({ queryKey: ["stories"], queryFn: () => listStories() });
+  const { data, isLoading, error, refetch } = useQuery({ queryKey: ["stories"], queryFn: () => listStories(), refetchInterval: 4 * 60 * 1000 });
 
   const review = useMutation({
     mutationFn: (payload) => reviewStory({ data: payload }),
@@ -43,7 +44,9 @@ function ReviewPage() {
     onError: (mutationError) => toast.error(mutationError?.message || "That could not be saved."),
   });
 
-  if (error) {
+  if (error && error.status !== 403) return <QueryError retry={refetch} />;
+
+  if (error?.status === 403) {
     return (
       <div className="space-y-6">
         <PageHeader title="Stories to review" />

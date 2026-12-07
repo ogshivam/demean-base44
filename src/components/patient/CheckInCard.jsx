@@ -25,7 +25,7 @@ export default function CheckInCard() {
   const { data } = useQuery({ queryKey: ["checkin"], queryFn: () => getCheckIn() });
   const [mood, setMood] = useState("");
   const [note, setNote] = useState("");
-  const [shared, setShared] = useState(true);
+  const [shared, setShared] = useState(false);
   const [status, setStatus] = useState("");
 
   useEffect(() => {
@@ -89,12 +89,12 @@ export default function CheckInCard() {
         />
       </div>
 
-      <label className="mt-4 flex items-start gap-3 rounded-2xl bg-secondary/50 px-4 py-3">
+      <label className="mt-4 flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl bg-secondary/50 px-4 py-3">
         <input
           type="checkbox"
           checked={shared}
           onChange={(event) => setShared(event.target.checked)}
-          className="mt-1 h-5 w-5 rounded border-border"
+          className="h-6 w-6 shrink-0 rounded border-border"
         />
         <span className="text-base leading-relaxed text-foreground">
           {t("shareFamily")}

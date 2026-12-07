@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireOwnedUploads } from "@/lib/server/private-upload.server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import {
@@ -9,7 +10,8 @@ import {
   requireMember,
   signFiles,
 } from "@/lib/server/access.server";
-import { notifyPerson } from "@/lib/server/notify.server";
+import { settleStoryReviewNotice } from "@/lib/server/story-review-notice.server";
+import { sendStoryReviewNotice } from "@/lib/server/story-review-delivery.server";
 
 const AssetInput = z.object({
   file_uri: z.string().min(1).max(800),
@@ -93,6 +95,7 @@ export const createStory = createServerFn({ method: "POST" })
     const access = await requireMember(base44, context.user, "stories", "create");
     const db = base44.asServiceRole.entities;
     const assets = data.assets || [];
+    await requireOwnedUploads(db, access, context.user, "story", assets.map((asset) => asset.file_uri));
 
     const story = await db.Story.create({
       care_space_id: access.space.id,
@@ -108,23 +111,6 @@ export const createStory = createServerFn({ method: "POST" })
       status: "needs_review",
       asset_count: assets.length,
     });
-
-    // Caregivers hear about a new story; the copy carries no story text.
-    const reviewers = await db.Member.filter({ care_space_id: access.space.id, status: "active" }, { limit: 50 });
-    for (const member of reviewers.items || []) {
-      if (member.role !== "owner" && member.role !== "caregiver") continue;
-      if (!member.user_id || member.user_id === access.member.user_id) continue;
-      await notifyPerson(base44, {
-        careSpaceId: access.space.id,
-        timeZone: access.space.timezone || "UTC",
-        userId: member.user_id,
-        kind: "story_review",
-        title: "A family story to read",
-        body: "Someone added a story. It is waiting for a caregiver to read it.",
-        url: "/caregiver/review",
-        relatedId: story.id,
-      });
-    }
 
     if (assets.length) {
       await db.StoryAsset.bulkCreate(
@@ -156,6 +142,25 @@ export const createStory = createServerFn({ method: "POST" })
     });
 
     return { id: story.id };
+  });
+
+export const resubmitStory = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ id: z.string().min(1).max(80), title: z.string().trim().min(1).max(120), body: z.string().trim().min(1).max(6000) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "stories", "create");
+    const db = base44.asServiceRole.entities;
+    const story = await db.Story.get(data.id).catch(() => null);
+    if (!story || story.care_space_id !== access.space.id || story.contributor_member_id !== access.member.id) throw fail(404, "That story could not be found.");
+    if (story.status !== "returned") throw fail(409, "This story is no longer waiting for changes.");
+    const result = await db.Story.updateMany({ id: story.id, care_space_id: access.space.id, contributor_member_id: access.member.id, status: "returned" }, {
+      title: data.title, body: data.body, status: "needs_review", review_note: "", reviewed_at: "", reviewed_by_name: "", review_notice_state: "", review_notice_key: "", review_notice_claim: "",
+    });
+    if (!result?.updated) throw fail(409, "This story changed. Please refresh and try again.");
+    await audit(base44, access, { action: "story.resubmitted", resource_type: "story", resource_id: story.id, summary: "A story was resubmitted for review" });
+    await notifyMembers(base44, access, { resource: "stories", action: "review", title: "A story is ready for another review", body: "A family member updated a story.", kind: "general", related_id: story.id });
+    return { ok: true };
   });
 
 /**
@@ -193,6 +198,8 @@ export const reviewStory = createServerFn({ method: "POST" })
     const reviewer = access.member.full_name || access.member.email || "A caregiver";
     const now = new Date().toISOString();
     const note = (data.note || "").trim();
+    const notice = story.contributor_user_id ? { review_notice_state: "pending", review_notice_key: crypto.randomUUID(), review_notice_claim: "", review_notice_claimed_at: "", review_notice_error: "" } : {};
+    const sendReviewNotice = (row) => sendStoryReviewNotice(base44, access.space, row);
 
     if (data.action !== "approve") {
       if (!note) {
@@ -209,6 +216,7 @@ export const reviewStory = createServerFn({ method: "POST" })
         review_note: note,
         reviewed_by_name: reviewer,
         reviewed_at: now,
+        ...notice,
       });
       await audit(base44, access, {
         action: `story.${status}`,
@@ -216,6 +224,7 @@ export const reviewStory = createServerFn({ method: "POST" })
         resource_id: story.id,
         summary: `${reviewer} ${status === "returned" ? "returned" : "declined"} “${story.title}”`,
       });
+      if (story.contributor_user_id) await settleStoryReviewNotice(db.Story, { ...story, ...notice }, sendReviewNotice).catch(() => {});
       return { ok: true, status };
     }
 
@@ -270,6 +279,7 @@ export const reviewStory = createServerFn({ method: "POST" })
       reviewed_by_name: reviewer,
       reviewed_at: now,
       published_memory_id: memory.id,
+      ...notice,
     });
 
     await audit(base44, access, {
@@ -279,5 +289,6 @@ export const reviewStory = createServerFn({ method: "POST" })
       summary: `${reviewer} published “${title}” to the memory library`,
     });
 
+    if (story.contributor_user_id) await settleStoryReviewNotice(db.Story, { ...story, ...notice }, sendReviewNotice).catch(() => {});
     return { ok: true, status: "approved", memory_id: memory.id };
   });

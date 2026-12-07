@@ -1,0 +1,12 @@
+{
+  "name": "PrivateUpload",
+  "type": "object",
+  "properties": {
+    "care_space_id": { "type": "string" },
+    "user_id": { "type": "string" },
+    "purpose": { "type": "string", "enum": ["memory", "story", "member"] },
+    "file_uri": { "type": "string" }
+  },
+  "required": ["care_space_id", "user_id", "purpose", "file_uri"],
+  "rls": { "read": false, "create": false, "update": false, "delete": false }
+}

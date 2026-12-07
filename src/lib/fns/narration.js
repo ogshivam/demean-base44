@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { fail, requireMember } from "@/lib/server/access.server";
+import { reserveAiAttempt } from "@/lib/server/ai-quota.server";
 
 /**
  * Read one approved memory aloud with the app's speech service.
@@ -33,6 +34,7 @@ export const narrateMemory = createServerFn({ method: "POST" })
 
     if (!script.trim()) throw fail(400, "There is nothing written here to read aloud yet.");
 
+    await reserveAiAttempt(base44, access, context.user, "memory narration");
     try {
       const speech = await base44.asServiceRole.integrations.Core.GenerateSpeech({
         text: script.slice(0, 900),

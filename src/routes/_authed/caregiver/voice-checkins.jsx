@@ -1,3 +1,4 @@
+import QueryError from "@/components/common/QueryError";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, HeartHandshake } from "lucide-react";
@@ -42,11 +43,14 @@ function CaregiverVoiceCheckInsPage() {
         </p>
       ) : null}
 
+      {setup.isError ? <QueryError retry={setup.refetch} message="The check-in schedule could not be loaded." /> : null}
       {setup.data ? <CheckInScheduleEditor schedule={setup.data.schedule} /> : null}
 
       <section className="space-y-3">
         <h2 className="font-display text-xl text-foreground">Recent check-ins</h2>
-        {list.isLoading ? (
+        {list.isError ? (
+          <QueryError retry={list.refetch} />
+        ) : list.isLoading ? (
           <>
             <Skeleton className="h-28 rounded-3xl" />
             <Skeleton className="h-28 rounded-3xl" />

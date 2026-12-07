@@ -60,6 +60,11 @@
     "reviewed_at": {
       "type": "string"
     },
+    "review_notice_state": { "type": "string" },
+    "review_notice_key": { "type": "string" },
+    "review_notice_claim": { "type": "string" },
+    "review_notice_claimed_at": { "type": "string" },
+    "review_notice_error": { "type": "string" },
     "published_memory_id": {
       "type": "string"
     },

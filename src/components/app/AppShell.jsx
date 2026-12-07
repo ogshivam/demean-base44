@@ -8,7 +8,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { useSignOut } from "@/lib/useSignOut";
 import { can } from "@/lib/useCareSpace";
 import { cn } from "@/lib/utils";
-import { LanguageSelect, useLanguage } from "@/lib/language";
+import { useLanguage } from "@/lib/language";
 
 function navItemsFor(membership) {
   return [
@@ -64,7 +64,7 @@ function NavList({ membership, onNavigate }) {
             )}
           >
             <item.icon className="h-4 w-4 shrink-0" strokeWidth={1.7} />
-            {t(labels[item.label])}
+            {labels[item.label] ? t(labels[item.label]) : item.label}
           </Link>
         );
       })}
@@ -97,7 +97,6 @@ export default function AppShell({ membership, user, spaces = [], children }) {
           <NavList membership={membership} />
         </div>
         <div className="border-t border-sidebar-border p-4">
-          <LanguageSelect sidebar />
           <div className="mb-3 px-1">
             <p className="truncate text-sm font-medium text-sidebar-foreground">{user.full_name || "Signed in"}</p>
             <p className="truncate text-xs text-sidebar-foreground/75">{user.email}</p>
@@ -139,8 +138,7 @@ export default function AppShell({ membership, user, spaces = [], children }) {
                 <NavList membership={membership} onNavigate={() => setMenuOpen(false)} />
               </div>
               <div className="mt-8 border-t border-sidebar-border p-4">
-                <LanguageSelect sidebar />
-                <Button
+                      <Button
                   variant="ghost"
                   className="w-full justify-start gap-2 rounded-xl px-3 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                   onClick={signOut}

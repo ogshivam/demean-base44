@@ -90,6 +90,9 @@
     "date": {
       "type": "string"
     },
+    "end_date": {
+      "type": "string"
+    },
     "priority": {
       "type": "string",
       "enum": [

@@ -39,7 +39,7 @@ export const saveNotificationPreferences = createServerFn({ method: "POST" })
   .validator(
     z.object({
       enabled: z.boolean(),
-      types: z.array(z.enum(["routine", "now_prompt", "memory_prompt", "followup", "story_review"])).max(5),
+      types: z.array(z.enum(["routine", "now_prompt", "memory_prompt", "followup", "story_review", "invitation"])).max(6),
       quiet_start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
       quiet_end: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
       patient_paused: z.boolean().optional(),
@@ -50,6 +50,11 @@ export const saveNotificationPreferences = createServerFn({ method: "POST" })
     const access = await requireActiveMember(base44, context.user);
     const db = base44.asServiceRole.entities;
 
+    const rows = await db.NotificationPreference.filter(
+      { care_space_id: access.space.id, user_id: context.user.id },
+      { limit: 1 },
+    );
+    const existing = rows.items?.[0];
     const record = {
       care_space_id: access.space.id,
       user_id: context.user.id,
@@ -58,14 +63,8 @@ export const saveNotificationPreferences = createServerFn({ method: "POST" })
       types: data.types,
       quiet_start: data.quiet_start,
       quiet_end: data.quiet_end,
-      patient_paused: data.patient_paused === true,
+      patient_paused: data.patient_paused ?? existing?.patient_paused ?? false,
     };
-
-    const rows = await db.NotificationPreference.filter(
-      { care_space_id: access.space.id, user_id: context.user.id },
-      { limit: 1 },
-    );
-    const existing = rows.items?.[0];
     if (existing) await db.NotificationPreference.update(existing.id, record);
     else await db.NotificationPreference.create(record);
 

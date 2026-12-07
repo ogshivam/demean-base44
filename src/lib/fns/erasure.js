@@ -51,9 +51,11 @@ const shape = (record, spaceName) => ({
 });
 
 async function countContents(db, spaceId) {
-  const [memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts, health] =
+  const [memories, memoryRevisions, privateUploads, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts, health] =
     await Promise.all([
     db.Memory.count({ care_space_id: spaceId }),
+    db.MemoryRevision.count({ care_space_id: spaceId }),
+    db.PrivateUpload.count({ care_space_id: spaceId }),
     db.MemoryAsset.count({ care_space_id: spaceId }),
     db.Reminder.count({ care_space_id: spaceId }),
     db.Routine.count({ care_space_id: spaceId }),
@@ -73,7 +75,7 @@ async function countContents(db, spaceId) {
     db.TrustedContact.count({ care_space_id: spaceId }),
     db.HealthInfo.count({ care_space_id: spaceId }),
   ]);
-  return { memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts, health };
+  return { memories, memoryRevisions, privateUploads, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts, health };
 }
 
 const listOf = (counts) =>
@@ -114,12 +116,13 @@ async function eraseAccount(base44, request) {
     care_space_id: request.care_space_id,
     user_id: request.requester_user_id,
   });
+  await db.PrivateUpload.deleteMany({ care_space_id: request.care_space_id, user_id: request.requester_user_id });
 
   return {
     summary: `Personal details cleared and access revoked. Shared content was kept: ${listOf(kept)}.`,
     report: [
       `Completed ${stamp}.`,
-      "Deleted: the name, email address and photograph on your membership record; your notification messages and your push subscription for this care space.",
+      "Deleted: the name, email address and photograph on your membership record; your notification messages, push subscription and private-upload ownership records for this care space.",
       `Kept: ${listOf(kept)}. These belong to the care space and to the other people in it, so erasing your account does not remove them.`,
       "Kept: the care space's profile of the person it is about. Ask an administrator if that should be removed as well.",
       "Not deleted: your Demean sign-in itself. That account is held by the platform and is removed separately by the operator.",
@@ -129,7 +132,7 @@ async function eraseAccount(base44, request) {
 }
 
 /** The whole care space, including every member's shared content. */
-async function eraseCareSpace(base44, request) {
+export async function eraseCareSpace(base44, request) {
   const db = base44.asServiceRole.entities;
   const spaceId = request.care_space_id;
   const stamp = now();
@@ -146,6 +149,8 @@ async function eraseCareSpace(base44, request) {
   deleted.storyMedia = await wipe(db.StoryAsset, { care_space_id: spaceId });
   deleted.stories = await wipe(db.Story, { care_space_id: spaceId });
   deleted.media = await wipe(db.MemoryAsset, { care_space_id: spaceId });
+  deleted.memoryRevisions = await wipe(db.MemoryRevision, { care_space_id: spaceId });
+  deleted.privateUploads = await wipe(db.PrivateUpload, { care_space_id: spaceId });
   deleted.memories = await wipe(db.Memory, { care_space_id: spaceId });
   deleted.reminders = await wipe(db.Reminder, { care_space_id: spaceId });
   deleted.routines = await wipe(db.Routine, { care_space_id: spaceId });
@@ -217,6 +222,10 @@ export const requestErasure = createServerFn({ method: "POST" })
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
     const db = base44.asServiceRole.entities;
+
+    if (data.scope === "care_space" && access.role !== "owner" && access.role !== "patient") {
+      throw fail(403, "Only the owner or patient can request erasure of the care space.");
+    }
 
     if (data.scope === "account" && access.role === "owner") {
       throw fail(

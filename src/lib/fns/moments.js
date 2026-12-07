@@ -1,3 +1,4 @@
+import { entityPages } from "@/lib/entity-pages";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
@@ -27,52 +28,52 @@ export const getMoments = createServerFn({ method: "POST" })
     const db = base44.asServiceRole.entities;
     const today = zonedNow(access.space.timezone || "UTC").date;
 
-    const [memoryPage, profilePage] = await Promise.all([
-      db.Memory.filter(
-        { care_space_id: access.space.id, archived: { $ne: true }, visibility: { $ne: "caregiver" } },
-        { limit: 200 },
-      ),
-      db.PatientProfile.filter({ care_space_id: access.space.id }, { limit: 1 }),
-    ]);
-
-    const memories = (memoryPage.items || []).filter((memory) => memory.moment_excluded !== true);
+    const memories = [];
+    for await (const memory of entityPages(db.Memory, {
+      care_space_id: access.space.id, archived: { $ne: true },
+      visibility: { $ne: "caregiver" }, moment_excluded: { $ne: true },
+    })) memories.push(memory);
+    const profilePage = await db.PatientProfile.filter({ care_space_id: access.space.id }, { limit: 1 });
     const profile = profilePage.items?.[0] || {};
-    const ids = memories.map((memory) => memory.id);
-
+    // Rotate within each priority group, so a long library does not always
+    // show the same memories. Stable IDs keep ordering independent of storage.
+    let dayNumber = 0;
+    for (const character of today) dayNumber = (dayNumber * 31 + character.charCodeAt(0)) >>> 0;
+    const groups = [[], [], []];
+    for (const memory of memories) groups[memory.moment_pinned ? 0 : onThisDay(memory.memory_date, today) ? 1 : 2].push(memory);
+    const rotatingGroups = groups.map((group) => {
+      group.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+      if (!group.length) return [];
+      const offset = dayNumber % group.length;
+      return [...group.slice(offset), ...group.slice(0, offset)];
+    });
+    const selected = [];
+    while (selected.length < MAX_MOMENTS && rotatingGroups.some((group) => group.length)) {
+      for (const group of rotatingGroups) {
+        if (group.length && selected.length < MAX_MOMENTS) selected.push(group.shift());
+      }
+    }
+    const ids = selected.map((memory) => memory.id);
     const assetPage = ids.length
-      ? await db.MemoryAsset.filter(
-          { care_space_id: access.space.id, memory_id: { $in: ids }, kind: "image" },
-          { limit: 400 },
-        )
+      ? await db.MemoryAsset.filter({ care_space_id: access.space.id, memory_id: { $in: ids }, kind: "image", archived: { $ne: true } }, { limit: 400 })
       : { items: [] };
-
-    // One photograph per memory: the lowest position wins, exactly as the library does it.
     const cover = new Map();
     for (const asset of assetPage.items || []) {
       if (!asset.file_uri) continue;
       const held = cover.get(asset.memory_id);
       if (!held || (asset.position ?? 0) < (held.position ?? 0)) cover.set(asset.memory_id, asset);
     }
-
-    const items = memories
-      .map((memory) => ({
-        id: memory.id,
-        title: memory.title,
-        body: (memory.body || "").slice(0, 700),
-        place: memory.place || "",
-        memory_date: memory.memory_date || "",
-        people: (memory.people || []).slice(0, 4),
-        cover_asset_id: cover.get(memory.id)?.id || null,
-        pinned: memory.moment_pinned === true,
-        on_this_day: onThisDay(memory.memory_date, today),
-      }))
-      .sort((a, b) => {
-        const group = (item) => (item.pinned ? 0 : item.on_this_day ? 1 : 2);
-        const byGroup = group(a) - group(b);
-        if (byGroup !== 0) return byGroup;
-        return String(b.memory_date || "").localeCompare(String(a.memory_date || ""));
-      })
-      .slice(0, MAX_MOMENTS);
+    const items = selected.map((memory) => ({
+      id: memory.id,
+      title: memory.title,
+      body: (memory.body || "").slice(0, 700),
+      place: memory.place || "",
+      memory_date: memory.memory_date || "",
+      people: (memory.people || []).slice(0, 4),
+      cover_asset_id: cover.get(memory.id)?.id || null,
+      pinned: memory.moment_pinned === true,
+      on_this_day: onThisDay(memory.memory_date, today),
+    }));
 
     return {
       items,

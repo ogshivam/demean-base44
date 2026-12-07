@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireOwnedUploads } from "@/lib/server/private-upload.server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
-import { CONTRIBUTOR_GRANTS, RESOURCES, sanitizeGrants } from "@/lib/permissions";
+import { canDelegateGrants, CONTRIBUTOR_GRANTS, RESOURCES, sanitizeGrants } from "@/lib/permissions";
 import {
   audit,
   fail,
@@ -328,7 +329,7 @@ export const listCircle = createServerFn({ method: "POST" })
         full_name: member.full_name || "Family member",
         relation: member.relation || "",
         role: member.role,
-        email: access.role === "patient" ? "" : member.email || "",
+        email: access.can("invitations", "view") ? member.email || "" : "",
         photo_url: photos[member.id] || "",
         voice_url: voices[member.id] || "",
         memory_count: together,
@@ -386,6 +387,7 @@ export const setMemberPhoto = createServerFn({ method: "POST" })
     const member = await db.Member.get(data.member_id).catch(() => null);
     if (!member || member.care_space_id !== access.space.id) throw fail(404, "That person is not in this care space.");
     if (member.role === "patient") throw fail(400, "The patient's own photograph belongs in the patient profile.");
+    await requireOwnedUploads(db, access, context.user, "member", [data.file_uri]);
 
     await db.Member.update(member.id, { photo_file_uri: data.file_uri || "" });
 
@@ -414,6 +416,7 @@ export const setMemberVoice = createServerFn({ method: "POST" })
     const member = await db.Member.get(data.member_id).catch(() => null);
     if (!member || member.care_space_id !== access.space.id) throw fail(404, "That person is not in this care space.");
     if (member.role === "patient") throw fail(400, "The patient's own voice belongs in their recordings, not here.");
+    await requireOwnedUploads(db, access, context.user, "member", [data.file_uri]);
 
     await db.Member.update(member.id, { voice_file_uri: data.file_uri || "" });
 
@@ -593,6 +596,9 @@ export const createInvitation = createServerFn({ method: "POST" })
     const role = data.role === "contributor" ? "contributor" : "caregiver";
     // A contributor's access comes from their role alone, never from the grant editor.
     const grants = role === "contributor" ? CONTRIBUTOR_GRANTS : sanitizeGrants(data.grants);
+    if (!canDelegateGrants(access, grants)) {
+      throw fail(403, "You can only invite someone with permissions you have.");
+    }
 
     await db.Invitation.create({
       care_space_id: access.space.id,
@@ -872,12 +878,25 @@ export const getMediaUrls = createServerFn({ method: "POST" })
   .validator(z.object({ asset_ids: z.array(z.string().max(80)).max(30) }))
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
-    const access = await requireActiveMember(base44, context.user);
+    const access = await requireMember(base44, context.user, "memories", "view");
     if (!data.asset_ids.length) return {};
-    const assets = await base44.asServiceRole.entities.MemoryAsset.filter({
+    const db = base44.asServiceRole.entities;
+    const candidatePage = await db.MemoryAsset.filter({
       id: { $in: data.asset_ids },
       care_space_id: access.space.id,
-    });
+      archived: { $ne: true },
+    }, { limit: 30 });
+    const candidates = candidatePage.items || [];
+    const parentIds = [...new Set(candidates.map((asset) => asset.memory_id).filter(Boolean))];
+    if (!parentIds.length) return {};
+    const parentPage = await db.Memory.filter({
+      id: { $in: parentIds },
+      care_space_id: access.space.id,
+      archived: { $ne: true },
+      ...(access.role === "patient" ? { visibility: { $ne: "caregiver" } } : {}),
+    }, { limit: 30 });
+    const visibleParents = new Set((parentPage.items || []).map((memory) => memory.id));
+    const assets = candidates.filter((asset) => visibleParents.has(asset.memory_id));
     if (!assets.length) return {};
 
     // Opening one photograph is recorded; loading a whole gallery is not, so the

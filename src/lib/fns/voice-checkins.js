@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, fail, requireActiveMember, requireMember, zonedNow } from "@/lib/server/access.server";
 import { notifyPerson } from "@/lib/server/notify.server";
+import { reserveAiAttempt } from "@/lib/server/ai-quota.server";
 
 export const CHECK_IN_QUESTIONS = [
   "How has your day been?",
@@ -330,6 +331,7 @@ export const summarizeVoiceCheckIn = createServerFn({ method: "POST" })
     if (!row || row.care_space_id !== access.space.id) throw fail(404, "That check-in could not be found.");
     if (!row.transcript) throw fail(400, "There is no transcript to summarise.");
 
+    await reserveAiAttempt(base44, access, context.user, "check-in summary");
     const answer = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt: [SUMMARY_RULES, "", "<check_in>", row.transcript.slice(0, 1500), "</check_in>"].join("\n"),
     });
@@ -400,6 +402,7 @@ export const convertVoiceCheckInToMemory = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const access = await requireMember(base44, context.user, "memories", "create");
+    if (!access.can("checkins", "view")) throw fail(403, "You cannot view check-ins.");
     const db = base44.asServiceRole.entities;
 
     const row = await db.VoiceCheckIn.get(data.check_in_id).catch(() => null);

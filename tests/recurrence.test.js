@@ -24,3 +24,9 @@ test("custom intervals respect the start date", () => {
 test("completed reminders take precedence over delivery and snooze", () => {
   assert.equal(reminderState({ last_acknowledged_on: "2025-01-01", last_delivered_on: "2025-01-01" }, "2025-01-01"), "done");
 });
+
+test("a recurring reminder ends after its inclusive end date", () => {
+  const reminder = { recurrence: "daily", end_date: "2026-12-07" };
+  assert.equal(occursOn(reminder, "2026-12-07"), true);
+  assert.equal(occursOn(reminder, "2026-12-08"), false);
+});

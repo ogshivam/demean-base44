@@ -1,7 +1,12 @@
+import { entityPages } from "@/lib/entity-pages";
+import { ensureTags } from "@/lib/server/tags.server";
 import { createServerFn } from "@tanstack/react-start";
+import { requireOwnedUploads } from "@/lib/server/private-upload.server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, escapeRegex, fail, requireMember } from "@/lib/server/access.server";
+import { reserveAiAttempt } from "@/lib/server/ai-quota.server";
+import { snapshotMemoryAssets, restoreMemoryAssets } from "@/lib/server/memory-revision-media.server";
 
 const assetSchema = z.object({
   file_uri: z.string().min(1).max(800),
@@ -21,31 +26,18 @@ const memorySchema = z.object({
   assets: z.array(assetSchema).max(12).optional(),
 });
 
-async function assetsByMemory(db, careSpaceId) {
-  const page = await db.MemoryAsset.filter(
-    { care_space_id: careSpaceId, archived: { $ne: true } },
-    { limit: 600 },
-  );
+async function assetsByMemory(db, careSpaceId, memoryIds) {
+  if (!memoryIds.length) return new Map();
   const grouped = new Map();
-  (page.items || []).forEach((asset) => {
+  for await (const asset of entityPages(db.MemoryAsset, { care_space_id: careSpaceId, memory_id: { $in: memoryIds }, archived: { $ne: true } }, 600)) {
     const list = grouped.get(asset.memory_id) || [];
     list.push(asset);
     grouped.set(asset.memory_id, list);
-  });
+  }
   grouped.forEach((list) => list.sort((a, b) => (a.position || 0) - (b.position || 0)));
   return grouped;
 }
 
-async function ensureTags(db, careSpaceId, labels) {
-  const clean = [...new Set((labels || []).map((label) => label.trim()).filter(Boolean))];
-  if (!clean.length) return;
-  const existing = await db.Tag.filter({ care_space_id: careSpaceId }, { limit: 300 });
-  const known = new Set((existing.items || []).map((tag) => tag.label.toLowerCase()));
-  const missing = clean.filter((label) => !known.has(label.toLowerCase()));
-  if (missing.length) {
-    await db.Tag.bulkCreate(missing.map((label) => ({ care_space_id: careSpaceId, label })));
-  }
-}
 
 export const listMemories = createServerFn({ method: "POST" })
   .middleware([requireUser])
@@ -54,6 +46,7 @@ export const listMemories = createServerFn({ method: "POST" })
       .object({
         query: z.string().max(120).optional(),
         tag: z.string().max(60).optional(),
+        cursor: z.string().max(1000).optional(),
       })
       .optional(),
   )
@@ -78,15 +71,17 @@ export const listMemories = createServerFn({ method: "POST" })
       ];
     }
 
-    const [page, assets, tags, total] = await Promise.all([
-      db.Memory.filter(filter, { sort: "-created_date", limit: 60 }),
-      assetsByMemory(db, access.space.id),
+    const page = await db.Memory.filter(filter, { sort: "-created_date", limit: 60, ...(data?.cursor ? { cursor: data.cursor } : {}) });
+    if (page.has_more && !page.next_cursor) throw new Error("Memory pagination could not continue.");
+    const [assets, tags, total] = await Promise.all([
+      assetsByMemory(db, access.space.id, (page.items || []).map((memory) => memory.id)),
       db.Tag.filter({ care_space_id: access.space.id }, { limit: 300 }),
-      db.Memory.count({ care_space_id: access.space.id }),
+      db.Memory.count(filter),
     ]);
 
     return {
       total,
+      next_cursor: page.has_more ? page.next_cursor : null,
       can_create: access.can("memories", "create"),
       tags: (tags.items || []).map((tag) => tag.label).sort((a, b) => a.localeCompare(b)),
       items: (page.items || []).map((memory) => {
@@ -124,10 +119,9 @@ export const getMemory = createServerFn({ method: "POST" })
       throw fail(404, "That memory could not be found.");
     }
 
-    const assets = await db.MemoryAsset.filter(
-      { memory_id: memory.id, archived: { $ne: true } },
-      { sort: "position", limit: 40 },
-    );
+    const assets = [];
+    for await (const asset of entityPages(db.MemoryAsset, { care_space_id: access.space.id, memory_id: memory.id, archived: { $ne: true } }, 200)) assets.push(asset);
+    assets.sort((a, b) => (a.position || 0) - (b.position || 0));
     return {
       can_edit: access.can("memories", "edit"),
       can_delete: access.can("memories", "delete"),
@@ -148,7 +142,7 @@ export const getMemory = createServerFn({ method: "POST" })
         created_by_name: memory.created_by_name || "",
         created_date: memory.created_date,
       },
-      assets: (assets.items || []).map((asset) => ({
+      assets: assets.map((asset) => ({
         id: asset.id,
         caption: asset.caption || "",
         kind: asset.kind || "image",
@@ -166,6 +160,7 @@ export const createMemory = createServerFn({ method: "POST" })
     const access = await requireMember(base44, context.user, "memories", "create");
     const db = base44.asServiceRole.entities;
     const assets = (data.assets || []).filter((asset) => asset.file_uri);
+    await requireOwnedUploads(db, access, context.user, "memory", assets.map((asset) => asset.file_uri));
 
     const memory = await db.Memory.create({
       care_space_id: access.space.id,
@@ -229,6 +224,13 @@ export const updateMemory = createServerFn({ method: "POST" })
     const db = base44.asServiceRole.entities;
     const memory = await db.Memory.get(data.memory_id).catch(() => null);
     if (!memory || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
+    await requireOwnedUploads(db, access, context.user, "memory", (data.assets || []).map((asset) => asset.file_uri));
+
+    // Preserve the exact prior text before making any changes. Revision data is
+    // service-role only and is exposed through the same memory permissions.
+    const snapshot = Object.fromEntries(["title", "body", "memory_date", "era", "place", "visibility", "people", "tags"].map((key) => [key, memory[key] ?? (key === "people" || key === "tags" ? [] : key === "visibility" ? "patient" : "")]));
+    const assetIds = await snapshotMemoryAssets(db.MemoryAsset, access.space.id, memory.id);
+    await db.MemoryRevision.create({ care_space_id: access.space.id, memory_id: memory.id, actor_user_id: context.user.id, saved_at: new Date().toISOString(), snapshot, asset_ids: assetIds });
 
     const removed = data.removed_asset_ids || [];
     if (removed.length) {
@@ -280,6 +282,46 @@ export const updateMemory = createServerFn({ method: "POST" })
       resource_id: memory.id,
       summary: `Memory edited: ${data.title}`,
     });
+    return { ok: true };
+  });
+
+export const listMemoryRevisions = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ memory_id: z.string().min(1).max(80) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "memories", "edit");
+    const db = base44.asServiceRole.entities;
+    const memory = await db.Memory.get(data.memory_id).catch(() => null);
+    if (!memory || memory.archived || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
+    const page = await db.MemoryRevision.filter({ care_space_id: access.space.id, memory_id: memory.id }, { sort: "-saved_at", limit: 20 });
+    return { items: (page.items || []).map((row) => ({ id: row.id, saved_at: row.saved_at, title: row.snapshot?.title || "", has_media_history: Array.isArray(row.asset_ids) })) };
+  });
+
+export const restoreMemoryRevision = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ memory_id: z.string().min(1).max(80), revision_id: z.string().min(1).max(80), restore_media: z.boolean().optional() }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "memories", "edit");
+    const db = base44.asServiceRole.entities;
+    const memory = await db.Memory.get(data.memory_id).catch(() => null);
+    const revision = await db.MemoryRevision.get(data.revision_id).catch(() => null);
+    if (!memory || memory.archived || memory.care_space_id !== access.space.id || !revision || revision.care_space_id !== access.space.id || revision.memory_id !== memory.id) throw fail(404, "That version could not be found.");
+    if (data.restore_media && !Array.isArray(revision.asset_ids)) throw fail(400, "This version has no media history available.");
+    const fields = ["title", "body", "memory_date", "era", "place", "visibility", "people", "tags"];
+    const snapshot = Object.fromEntries(fields.map((key) => [key, memory[key] ?? (key === "people" || key === "tags" ? [] : key === "visibility" ? "patient" : "")]));
+    const assetIds = await snapshotMemoryAssets(db.MemoryAsset, access.space.id, memory.id);
+    await db.MemoryRevision.create({ care_space_id: access.space.id, memory_id: memory.id, actor_user_id: context.user.id, saved_at: new Date().toISOString(), snapshot, asset_ids: assetIds });
+    try {
+      if (data.restore_media) await restoreMemoryAssets(db.MemoryAsset, access.space.id, memory.id, revision.asset_ids, access.member.full_name || access.member.email || "");
+      await db.Memory.update(memory.id, Object.fromEntries(fields.map((key) => [key, revision.snapshot?.[key] ?? (key === "people" || key === "tags" ? [] : key === "visibility" ? "patient" : "")])));
+    } catch (error) {
+      if (data.restore_media) await restoreMemoryAssets(db.MemoryAsset, access.space.id, memory.id, assetIds).catch(() => {});
+      throw error;
+    }
+    await ensureTags(db, access.space.id, revision.snapshot?.tags || []);
+    await audit(base44, access, { action: "memory.revision_restored", resource_type: "memory", resource_id: memory.id, summary: "An earlier memory version was restored" });
     return { ok: true };
   });
 
@@ -345,6 +387,7 @@ export const addVoiceNote = createServerFn({ method: "POST" })
     const db = base44.asServiceRole.entities;
     const memory = await db.Memory.get(data.memory_id).catch(() => null);
     if (!memory || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
+    await requireOwnedUploads(db, access, context.user, "memory", [data.file_uri]);
 
     const existing = await db.MemoryAsset.filter({ memory_id: memory.id }, { limit: 60 });
     const asset = await db.MemoryAsset.create({
@@ -380,6 +423,7 @@ export const transcribeVoiceNote = createServerFn({ method: "POST" })
     const asset = await ownedAsset(base44, access, data.asset_id);
     if (asset.kind !== "audio") throw fail(400, "Only a recording can be transcribed.");
 
+    await reserveAiAttempt(base44, access, context.user, "recording transcription");
     const transcript = await base44.asServiceRole.integrations.Core.TranscribeAudio({
       audio_url: asset.file_uri,
     });
@@ -482,6 +526,7 @@ export const draftMemoryText = createServerFn({ method: "POST" })
       .filter(Boolean)
       .join("\n");
 
+    await reserveAiAttempt(base44, access, context.user, "memory draft");
     const draft = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt: [
         "You help a family member write down a memory about someone living with dementia.",
@@ -556,7 +601,7 @@ export const findSimilarMemories = createServerFn({ method: "POST" })
     if (!mine.size) return { items: [] };
 
     const page = await db.Memory.filter(
-      { care_space_id: access.space.id, archived: { $ne: true } },
+      { care_space_id: access.space.id, archived: { $ne: true }, ...(access.role === "patient" ? { visibility: { $ne: "caregiver" } } : {}) },
       { sort: "-created_date", limit: 200 },
     );
 
@@ -614,6 +659,7 @@ export const transcribeOwnRecording = createServerFn({ method: "POST" })
     const access = await requireMember(base44, context.user, "memories", "view");
     const { asset } = await writableRecording(base44, access, context.user, data.asset_id);
 
+    await reserveAiAttempt(base44, access, context.user, "own recording transcription");
     const transcript = await base44.asServiceRole.integrations.Core.TranscribeAudio({
       audio_url: asset.file_uri,
     });

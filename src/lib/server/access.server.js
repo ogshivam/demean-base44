@@ -125,7 +125,7 @@ export async function audit(base44, access, { action, resource_type, resource_id
   });
 }
 
-export async function signFile(base44, fileUri, expiresIn = 1800) {
+export async function signFile(base44, fileUri, expiresIn = 300) {
   if (!fileUri) return null;
   // A full link typed into a file field is only usable when it is our own storage.
   if (/^https?:\/\//i.test(fileUri)) return isAppStorageUrl(fileUri) ? fileUri : null;

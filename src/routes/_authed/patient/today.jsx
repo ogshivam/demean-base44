@@ -1,3 +1,5 @@
+import { formatPatientGreeting } from "@/lib/patient-greeting";
+import { patientText } from "@/lib/patient-copy";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,7 +10,6 @@ import CompanionReminderDraftCard from "@/components/patient/CompanionReminderDr
 import DayTimeline from "@/components/patient/DayTimeline";
 import LiveStatus from "@/components/patient/LiveStatus";
 import NotificationSetup from "@/components/patient/NotificationSetup";
-import NotificationPreferences from "@/components/notifications/NotificationPreferences";
 import ReminderNudge from "@/components/patient/ReminderNudge";
 import { Button } from "@/components/ui/button";
 import { Image } from "@/components/ui/image";
@@ -29,11 +30,11 @@ export const Route = createFileRoute("/_authed/patient/today")({
 });
 
 function PatientTodayPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const { data: bootstrap } = useCareSpace();
-  const { data: live, isLoading, isError } = useQuery({ queryKey: ["today"], queryFn: () => getToday() });
+  const { data: live, isLoading, isError } = useQuery({ queryKey: ["today"], queryFn: () => getToday(), refetchInterval: 30_000 });
   // The saved copy belongs to one account in one care space; until both are
   // known it is neither read nor written.
   const scope =
@@ -122,7 +123,6 @@ function PatientTodayPage() {
     );
   }
 
-  const now = Date.now();
   const timeline = [
     ...data.reminders.map((reminder) => ({
       key: `reminder-${reminder.id}`,
@@ -152,7 +152,7 @@ function PatientTodayPage() {
       steps: routine.steps,
       cue: routine.cue,
     })),
-  ].filter((item) => !item.snoozed_until || new Date(item.snoozed_until).getTime() <= now);
+  ];
 
   const busy = done.isPending || snooze.isPending || help.isPending;
 
@@ -164,9 +164,9 @@ function PatientTodayPage() {
         </p>
       )}
       <header>
-        <p className="text-lg font-medium text-muted-foreground">{formatDateLong(new Date(), data.timezone)}</p>
+        <p className="text-lg font-medium text-muted-foreground">{formatDateLong(new Date(), data.timezone, language)}</p>
         <h1 className="mt-2 font-display text-4xl leading-tight text-foreground sm:text-5xl">
-          {data.greeting}, {data.patient.preferred_name}.
+          {formatPatientGreeting(patientText(language, data.greeting), data.patient.preferred_name)}
         </h1>
         {data.patient.daily_note ? (
           <p className="mt-3 text-xl leading-relaxed text-foreground/80">{data.patient.daily_note}</p>
@@ -180,6 +180,7 @@ function PatientTodayPage() {
         <DayTimeline
           items={timeline}
           minutes={data.minutes ?? 0}
+          timezone={data.timezone}
           urls={urls}
           busy={busy}
           onDone={(item) => done.mutate(item)}
@@ -281,7 +282,6 @@ function PatientTodayPage() {
       </section>
 
       <NotificationSetup />
-      <NotificationPreferences />
       <ReminderNudge reminders={data.reminders} timezone={data.timezone} />
     </div>
   );

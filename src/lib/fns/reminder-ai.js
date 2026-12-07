@@ -3,6 +3,8 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, fail, requireMember, zonedNow } from "@/lib/server/access.server";
 import { recordAiJob } from "@/lib/server/ai-job.server";
+import { isDateString } from "@/lib/recurrence";
+import { reserveAiAttempt } from "@/lib/server/ai-quota.server";
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -22,6 +24,7 @@ export const parseReminderRequest = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const access = await requireMember(base44, context.user, "reminders", "create");
+    await reserveAiAttempt(base44, access, context.user, "reminder proposal");
     const now = zonedNow(access.space.timezone || "UTC");
     const today = `${WEEKDAY_NAMES[now.weekday]} ${now.date}`;
     // Relative requests ("in two hours") can only be worked out from the time
@@ -125,7 +128,8 @@ export const parseReminderRequest = createServerFn({ method: "POST" })
     const dated = recurrence === "once" || recurrence === "custom";
 
     // The model's own "understood" is only trusted as far as the shape allows.
-    const complete = result?.understood === true && !!title && TIME_RE.test(time) && (!dated || DATE_RE.test(date));
+    const pastDate = dated && DATE_RE.test(date) && date < now.date;
+    const complete = result?.understood === true && !!title && TIME_RE.test(time) && (!dated || (isDateString(date) && !pastDate));
 
     await recordAiJob(base44, access, {
       job_type: "suggestion",
@@ -138,7 +142,7 @@ export const parseReminderRequest = createServerFn({ method: "POST" })
       return {
         understood: false,
         reminder: null,
-        question:
+        question: pastDate ? "That date has passed. What future day should I use?" :
           String(result?.question || "").trim().slice(0, 160) || "What time should I remind you, and on which day?",
       };
     }

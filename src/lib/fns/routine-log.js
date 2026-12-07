@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
+import { latestRoutineLog } from "@/lib/routine-log-order";
 import {
   audit,
   fail,
@@ -11,7 +12,7 @@ import {
 } from "@/lib/server/access.server";
 
 const logFor = async (db, access, routineId, date) =>
-  (await db.RoutineLog.filter({ care_space_id: access.space.id, routine_id: routineId, on_date: date }))[0] || null;
+  latestRoutineLog(await db.RoutineLog.filter({ care_space_id: access.space.id, routine_id: routineId, on_date: date }), routineId);
 
 /** "I've done this" — recorded for today only; tomorrow starts fresh. */
 export const completeRoutine = createServerFn({ method: "POST" })
