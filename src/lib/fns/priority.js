@@ -15,7 +15,7 @@ function quadrantFor(row) {
   }
   return {
     urgent: row.level === "urgent",
-    important: row.level === "urgent" || row.level === "high",
+    important: row.level === "urgent" || row.level === "high" || row.level === "normal",
   };
 }
 
