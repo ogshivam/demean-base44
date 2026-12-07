@@ -52,7 +52,7 @@ Baseline: `a71581a` (the current remote main when this work began). The original
 | B19 | Fixed | Search failure is distinct from no results. |
 | B20 | Fixed | Rate limits no longer produce the misleading missing-memory explanation. |
 | B21 | Fixed with limit | Failed calls are excluded from the Companion limit; counting is not atomic under concurrency. |
-| B22 | Partial | Session expiry is recorded; pagehide attempts cleanup and a later call reconciles expired sessions. No scheduled reaper or reliable unload delivery is verified. |
+| B22 | Partial | Session expiry is recorded; pagehide attempts cleanup and an admin-only scheduled workflow reconciles expired rows. Workflow activation, provider expiry and reliable unload delivery remain unverified. |
 | B23 | Partial | Hourly reservation and active-session cap are best effort, not atomic. |
 | B24 | Fixed | Suggestions do not apply to archived or patient-hidden memory records. |
 | B25 | Fixed | Accepted tags update the tag index. |
@@ -62,7 +62,7 @@ Baseline: `a71581a` (the current remote main when this work began). The original
 | B29 | Fixed in code | Each search group has independent cursor-based Show more; real backend cursor behavior remains unverified. |
 | B30 | Fixed | Preview object URLs are revoked. |
 | N1 | Already present | Archive UI existed in the current baseline; its icon now has an accessible name. |
-| N2 | Partial | Revision records support restoring edited text and are included in exports and care-space erasure. Previous edits and attachment history cannot be restored; entity provisioning is required. |
+| N2 | Partial | New edit revisions can explicitly restore text and media; legacy text-only revisions remain text-only. Revision records are exported and erased with the care space. Media-only changes outside the edit flow and edits before deployment have no earlier snapshot; entity provisioning is required. |
 
 ## Security and session
 

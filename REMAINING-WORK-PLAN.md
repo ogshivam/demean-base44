@@ -27,3 +27,7 @@ The platform does not document unique indexes for entities, so safeguards that r
 - Added named message interpolation and a visible fallback for new navigation labels. Patient screens wait for language preference resolution before displaying content, while preserving the partial-translation notice.
 
 - Story-review notifications now record pending work and have a scheduled recovery path with conditional claims. Provision the changed Story entity and activate/verify the new workflow; exactly-once delivery is not guaranteed.
+
+- New memory edit revisions capture scoped media record IDs and offer an explicit text-and-media restore. Legacy text-only revisions and media-only changes outside the edit flow are not reconstructed; restoring is soft-archive based and cannot guarantee rollback after every platform failure.
+
+- Added a scheduled admin-only reconciliation route for expired voice-session records. The workflow and provider expiration behavior still need platform verification.
