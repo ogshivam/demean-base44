@@ -21,7 +21,7 @@
 ## Batch 2
 
 - [-] S1 skipped — SDK defaults paramName when undefined; a secure callback preserving platform and social sign-in requires an integration-tested platform handoff.
-- [ ] S2  not started
+- [x] S2  a723ba9  reject grants the inviter lacks
 - [ ] S3  not started
 - [ ] S4  not started
 - [ ] S5  not started
