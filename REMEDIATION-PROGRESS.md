@@ -71,7 +71,7 @@
 - [x] E11  0c30742  show and restore dismissed observations
 - [-] E12 skipped — the request does not identify a reviewing administrator or an approved in-app contact channel; exposing arbitrary account data would be unsafe
 - [x] C1  aa95fbe  caregiver reminders load errors
-- [ ] C2  not started
+- [x] C2  8234f1a  caregiver routines load errors
 - [ ] C3  not started
 - [ ] C4  not started
 - [ ] C5  not started
