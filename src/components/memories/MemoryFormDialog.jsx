@@ -47,8 +47,9 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const fileInput = useRef(null);
+  const uploadAbort = useRef(null);
   const previews = useRef(new Set());
-  useEffect(() => () => { previews.current.forEach((url) => URL.revokeObjectURL(url)); previews.current.clear(); }, []);
+  useEffect(() => () => { uploadAbort.current?.abort(); previews.current.forEach((url) => URL.revokeObjectURL(url)); previews.current.clear(); }, []);
   const [form, setForm] = useState(emptyForm);
   const [photos, setPhotos] = useState([]);
   const [removed, setRemoved] = useState([]);
@@ -126,21 +127,28 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
     let warning = selected.length > remaining ? "You can add up to 12 photos at a time. Extra photos were not uploaded." : "";
     setError(warning);
     setUploading(true);
+    const controller = new AbortController();
+    uploadAbort.current = controller;
     try {
       for (const file of files) {
+        if (controller.signal.aborted) break;
         try {
           const compressed = await compressImage(file);
-          const { file_uri } = await uploadOwnedFile(compressed, "memory");
+          if (controller.signal.aborted) break;
+          const { file_uri } = await uploadOwnedFile(compressed, "memory", { signal: controller.signal });
+          if (controller.signal.aborted) break;
           const preview = URL.createObjectURL(compressed);
           previews.current.add(preview);
           setPhotos((current) => [...current, { file_uri, preview }]);
         } catch (error) {
+          if (controller.signal.aborted) break;
           const reason = error?.code === "IMAGE_PREPARATION_FAILED" ? error.message : "Please try again.";
           warning = `${warning ? `${warning} ` : ""}Could not upload ${file.name || "a photograph"}. ${reason}`;
           setError(warning);
         }
       }
     } finally {
+      if (uploadAbort.current === controller) uploadAbort.current = null;
       setUploading(false);
       if (fileInput.current) fileInput.current.value = "";
     }
@@ -388,7 +396,8 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
               </button>
               <input ref={fileInput} type="file" accept="image/*" multiple className="hidden" onChange={handleFiles} />
             </div>
-            <p className="text-xs text-muted-foreground">Photographs are stored privately (stored privately).</p>
+            {uploading ? <Button type="button" variant="outline" onClick={() => uploadAbort.current?.abort()}>Stop adding photos</Button> : null}
+            <p className="text-xs text-muted-foreground">Photographs are stored privately.</p>
           </div>
 
           {similar.length ? (

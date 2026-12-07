@@ -57,7 +57,7 @@ Baseline: `a71581a` (the current remote main when this work began). The original
 | B24 | Fixed | Suggestions do not apply to archived or patient-hidden memory records. |
 | B25 | Fixed | Accepted tags update the tag index. |
 | B26 | Fixed with limit | Media hook refreshes periodically; non-hook signed URL consumers remain. |
-| B27 | Partial | Dialog cannot close mid-upload; the SDK operation is not abortable here. |
+| B27 | Partial | A stop action aborts the client request and preserves completed photos. A server upload already accepted can still finish and leave unreferenced storage; platform cleanup remains unverified. |
 | B28 | Fixed | Single-character searches are accepted. |
 | B29 | Fixed in code | Each search group has independent cursor-based Show more; real backend cursor behavior remains unverified. |
 | B30 | Fixed | Preview object URLs are revoked. |

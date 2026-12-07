@@ -31,3 +31,5 @@ The platform does not document unique indexes for entities, so safeguards that r
 - New memory edit revisions capture scoped media record IDs and offer an explicit text-and-media restore. Legacy text-only revisions and media-only changes outside the edit flow are not reconstructed; restoring is soft-archive based and cannot guarantee rollback after every platform failure.
 
 - Added a scheduled admin-only reconciliation route for expired voice-session records. The workflow and provider expiration behavior still need platform verification.
+
+- Caregivers can stop adding photos without discarding completed uploads. Client abort does not prove that an already accepted server upload was cancelled or cleaned from storage.

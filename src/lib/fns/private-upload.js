@@ -25,9 +25,9 @@ export const uploadPrivateOwnedFile = createServerFn({ method: "POST" })
     return { file_uri };
   });
 
-export function uploadOwnedFile(file, purpose) {
+export function uploadOwnedFile(file, purpose, { signal } = {}) {
   const form = new FormData();
   form.set("file", file);
   form.set("purpose", purpose);
-  return uploadPrivateOwnedFile({ data: form });
+  return uploadPrivateOwnedFile({ data: form, signal });
 }
