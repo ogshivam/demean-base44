@@ -124,8 +124,15 @@ export const parseReminderRequest = createServerFn({ method: "POST" })
     // A one-off and a custom repeat both need a day to stand on.
     const dated = recurrence === "once" || recurrence === "custom";
 
+    // A date already past can never come round again: occursOn is false for
+    // every future day, so the reminder would be saved, listed as active and
+    // never fire. Treat it as not understood and ask rather than guess which
+    // year or month the person meant.
+    const datePast = dated && DATE_RE.test(date) && date < now.date;
+
     // The model's own "understood" is only trusted as far as the shape allows.
-    const complete = result?.understood === true && !!title && TIME_RE.test(time) && (!dated || DATE_RE.test(date));
+    const complete =
+      result?.understood === true && !!title && TIME_RE.test(time) && (!dated || DATE_RE.test(date)) && !datePast;
 
     await recordAiJob(base44, access, {
       job_type: "suggestion",
@@ -138,8 +145,9 @@ export const parseReminderRequest = createServerFn({ method: "POST" })
       return {
         understood: false,
         reminder: null,
-        question:
-          String(result?.question || "").trim().slice(0, 160) || "What time should I remind you, and on which day?",
+        question: datePast
+          ? `That date (${date}) has already passed, so the reminder would never come round. Which day did you mean?`
+          : String(result?.question || "").trim().slice(0, 160) || "What time should I remind you, and on which day?",
       };
     }
 

@@ -103,10 +103,23 @@ export const saveReminder = createServerFn({ method: "POST" })
       active: data.active,
     };
 
+    // A one-off dated before today can never occur: occursOn is false for
+    // every future day, so it would sit in the list looking active and never
+    // fire. A custom repeat is exempt - a past date is a legitimate anchor to
+    // count forward from.
+    const rejectIfPast = (timezone) => {
+      if (data.recurrence !== "once" || !data.active) return;
+      const { date: todayDate } = zonedNow(timezone || "UTC");
+      if (payload.date && payload.date < todayDate) {
+        throw fail(400, `That date has already passed, so this reminder would never come round. Today is ${todayDate}.`);
+      }
+    };
+
     if (data.id) {
       const access = await requireMember(base44, context.user, "reminders", "edit");
       const existing = await db.Reminder.get(data.id).catch(() => null);
       if (!existing || existing.care_space_id !== access.space.id) throw fail(404, "That reminder could not be found.");
+      rejectIfPast(access.space.timezone);
       const scheduleChanged = ["time_of_day", "recurrence", "weekday", "month_day", "interval_unit", "interval_count", "date"]
         .some((key) => (existing[key] ?? ({ recurrence: "daily", weekday: 1, month_day: 0, interval_unit: "days", interval_count: 1, date: "" })[key]) !== payload[key]);
       if (scheduleChanged) Object.assign(payload, {
@@ -123,6 +136,7 @@ export const saveReminder = createServerFn({ method: "POST" })
     }
 
     const access = await requireMember(base44, context.user, "reminders", "create");
+    rejectIfPast(access.space.timezone);
     const reminder = await db.Reminder.create({
       ...payload,
       care_space_id: access.space.id,
