@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { leaveCareSpace } from "@/lib/fns/access";
 import { useSignOut } from "@/lib/useSignOut";
 import { useCareSpace } from "@/lib/useCareSpace";
+import { LanguageSelect } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/settings")({
   head: () => ({ meta: [{ title: "Care space — Demean" }] }),
@@ -50,6 +51,11 @@ function SettingsPage() {
             : "What this care space contains. Only the owner can change these details."
         }
       />
+
+      <section className="rounded-3xl border border-border bg-card p-6">
+        <h2 className="mb-4 font-display text-xl">Personal preferences</h2>
+        <LanguageSelect />
+      </section>
 
       <CompanionVoiceCard />
 
