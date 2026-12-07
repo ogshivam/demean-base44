@@ -1,6 +1,7 @@
 import { entityPages } from "@/lib/entity-pages";
 import { ensureTags } from "@/lib/server/tags.server";
 import { createServerFn } from "@tanstack/react-start";
+import { requireOwnedUploads } from "@/lib/server/private-upload.server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, escapeRegex, fail, requireMember } from "@/lib/server/access.server";
@@ -158,6 +159,7 @@ export const createMemory = createServerFn({ method: "POST" })
     const access = await requireMember(base44, context.user, "memories", "create");
     const db = base44.asServiceRole.entities;
     const assets = (data.assets || []).filter((asset) => asset.file_uri);
+    await requireOwnedUploads(db, access, context.user, "memory", assets.map((asset) => asset.file_uri));
 
     const memory = await db.Memory.create({
       care_space_id: access.space.id,
@@ -221,6 +223,7 @@ export const updateMemory = createServerFn({ method: "POST" })
     const db = base44.asServiceRole.entities;
     const memory = await db.Memory.get(data.memory_id).catch(() => null);
     if (!memory || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
+    await requireOwnedUploads(db, access, context.user, "memory", (data.assets || []).map((asset) => asset.file_uri));
 
     // Preserve the exact prior text before making any changes. Revision data is
     // service-role only and is exposed through the same memory permissions.
@@ -374,6 +377,7 @@ export const addVoiceNote = createServerFn({ method: "POST" })
     const db = base44.asServiceRole.entities;
     const memory = await db.Memory.get(data.memory_id).catch(() => null);
     if (!memory || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
+    await requireOwnedUploads(db, access, context.user, "memory", [data.file_uri]);
 
     const existing = await db.MemoryAsset.filter({ memory_id: memory.id }, { limit: 60 });
     const asset = await db.MemoryAsset.create({
@@ -587,7 +591,7 @@ export const findSimilarMemories = createServerFn({ method: "POST" })
     if (!mine.size) return { items: [] };
 
     const page = await db.Memory.filter(
-      { care_space_id: access.space.id, archived: { $ne: true } },
+      { care_space_id: access.space.id, archived: { $ne: true }, ...(access.role === "patient" ? { visibility: { $ne: "caregiver" } } : {}) },
       { sort: "-created_date", limit: 200 },
     );
 

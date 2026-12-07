@@ -9,10 +9,10 @@ import { Switch } from "@/components/ui/switch";
 import { NOTIFICATION_TYPES } from "@/lib/notification-types";
 import { getNotificationPreferences, saveNotificationPreferences } from "@/lib/fns/notifications";
 
-/** What this person hears about, and when nothing should arrive at all. */
+/** What this person hears about, and when non-reminder notifications are quiet. */
 export default function NotificationPreferences({ className = "" }) {
   const queryClient = useQueryClient();
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["notification-preferences"],
     queryFn: () => getNotificationPreferences(),
   });
@@ -45,6 +45,7 @@ export default function NotificationPreferences({ className = "" }) {
     }));
 
   if (isLoading) return null;
+  if (isError || !data) return <div role="alert" className="rounded-2xl border border-border p-4 text-base">Notification choices could not be loaded. <Button variant="outline" onClick={() => refetch()}>Try again</Button></div>;
 
   return (
     <section className={`rounded-3xl border border-border bg-card px-5 py-5 ${className}`}>
@@ -55,6 +56,7 @@ export default function NotificationPreferences({ className = "" }) {
       <p className="mt-2 text-base leading-relaxed text-muted-foreground">
         Notifications only arrive after this phone is set up, and a quiet copy never shows a memory, a name or a message.
       </p>
+      <p className="mt-2 text-sm text-muted-foreground">Scheduled reminders can still arrive during quiet hours. Turn off Allow notifications to pause them.</p>
 
       <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl bg-secondary/50 px-4 py-3">
         <div>

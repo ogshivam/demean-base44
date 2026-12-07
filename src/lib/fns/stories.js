@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireOwnedUploads } from "@/lib/server/private-upload.server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import {
@@ -93,6 +94,7 @@ export const createStory = createServerFn({ method: "POST" })
     const access = await requireMember(base44, context.user, "stories", "create");
     const db = base44.asServiceRole.entities;
     const assets = data.assets || [];
+    await requireOwnedUploads(db, access, context.user, "story", assets.map((asset) => asset.file_uri));
 
     const story = await db.Story.create({
       care_space_id: access.space.id,

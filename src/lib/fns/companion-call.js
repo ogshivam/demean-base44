@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth-middleware";
 import { audit, requireActiveMember, zonedNow } from "@/lib/server/access.server";
 import { endVoiceSession, startVoiceSession } from "@/lib/voice.server";
 import { reserveAiAttempt } from "@/lib/server/ai-quota.server";
+import { expireVoiceSessions } from "@/lib/server/voice-session-expiry";
 
 // The spoken companion. A call is only opened when the family has agreed to it
 // and the person has not turned it away; every call is recorded as a session so
@@ -105,6 +106,7 @@ export const startCompanionCall = createServerFn({ method: "POST" })
     if (!schedule.voice_enabled) throw denied("The spoken companion has not been turned on for this care space.");
     if (schedule.patient_opt_out) throw denied("They have asked not to be prompted to talk.");
 
+    await expireVoiceSessions(db.AgentSession, access.space.id, context.user.id);
     const activeSessions = await db.AgentSession.count({
       care_space_id: access.space.id,
       user_id: context.user.id,

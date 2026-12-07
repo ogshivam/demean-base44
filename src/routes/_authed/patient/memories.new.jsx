@@ -1,3 +1,5 @@
+import { useLanguage } from "@/lib/language";
+import { patientText } from "@/lib/patient-copy";
 import { useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -9,7 +11,7 @@ import PatientVoiceRecorder from "@/components/patient/PatientVoiceRecorder";
 import { Image } from "@/components/ui/image";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { base44 } from "@/api/base44Client";
+import { uploadOwnedFile } from "@/lib/fns/private-upload";
 import { compressImage } from "@/lib/imageCompression";
 import { createMemory } from "@/lib/fns/memories";
 
@@ -27,6 +29,8 @@ function nameFor(title, story) {
 }
 
 function PatientNewMemoryPage() {
+  const { language, t } = useLanguage();
+  const tr = (text) => patientText(language, text);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const fileInput = useRef(null);
@@ -46,10 +50,10 @@ function PatientNewMemoryPage() {
     setError("");
     try {
       const compressed = await compressImage(file);
-      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file: compressed });
+      const { file_uri } = await uploadOwnedFile(compressed, "memory");
       setPhoto({ file_uri, preview: URL.createObjectURL(compressed) });
     } catch (error) {
-      setError(error?.code === "IMAGE_PREPARATION_FAILED" ? error.message : "That photograph could not be added. Please try again.");
+      setError(error?.code === "IMAGE_PREPARATION_FAILED" ? error.message : tr('That photograph could not be added. Please try again.'));
     } finally {
       setUploading(false);
       if (fileInput.current) fileInput.current.value = "";
@@ -63,7 +67,7 @@ function PatientNewMemoryPage() {
       if (clip) {
         const extension = clip.blob.type.includes("mp4") ? "m4a" : "webm";
         const file = new File([clip.blob], `my-memory.${extension}`, { type: clip.blob.type });
-        const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+        const { file_uri } = await uploadOwnedFile(file, "memory");
         assets.push({ file_uri, kind: "audio" });
       }
       return createMemory({
@@ -74,22 +78,22 @@ function PatientNewMemoryPage() {
       queryClient.invalidateQueries({ queryKey: ["memories"] });
       queryClient.invalidateQueries({ queryKey: ["today"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      toast.success("Your memory is saved");
+      toast.success(tr('Your memory is saved'));
       navigate({ to: "/patient/memories/$memoryId", params: { memoryId: created.id } });
     },
     onError: (saveError) => {
       setNote("");
-      setError(saveError?.message || "That memory could not be saved. Please try again.");
+      setError(saveError?.message || tr('That memory could not be saved. Please try again.'));
     },
   });
 
   const submit = () => {
     setError("");
     if (!title.trim() && !story.trim() && !clip && !photo) {
-      setError("There is nothing to save yet. Say something, type something, or add a photograph.");
+      setError(tr('There is nothing to save yet. Say something, type something, or add a photograph.'));
       return;
     }
-    setNote("Saving your memory.");
+    setNote(tr('Saving your memory.'));
     save.mutate();
   };
 
@@ -100,13 +104,13 @@ function PatientNewMemoryPage() {
         className="inline-flex min-h-[3rem] items-center gap-2 text-lg font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
-        My memories
+        {t("memories")}
       </Link>
 
       <header>
-        <h1 className="font-display text-4xl leading-tight text-foreground sm:text-5xl">Add a memory</h1>
+        <h1 className="font-display text-4xl leading-tight text-foreground sm:text-5xl">{tr('Add a memory')}</h1>
         <p className="mt-2 text-xl leading-relaxed text-muted-foreground">
-          Say it, type it, or add a photograph. Take your time.
+          {tr('Say it, type it, or add a photograph. Take your time.')}
         </p>
       </header>
 
@@ -114,25 +118,25 @@ function PatientNewMemoryPage() {
 
       <div className="space-y-3">
         <Label htmlFor="patient-memory-title" className="text-lg font-semibold text-foreground">
-          What is it called?
+          {tr('What is it called?')}
         </Label>
         <input
           id="patient-memory-title"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           maxLength={160}
-          placeholder="The bench in the garden"
+          placeholder={tr('The bench in the garden')}
           className="min-h-[4rem] w-full rounded-2xl border-2 border-input bg-card px-5 text-xl text-foreground placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:outline-none"
         />
-        <DictateButton label="Say the name instead" onTranscript={(text) => setTitle((current) => [current, text].filter(Boolean).join(" ").slice(0, 160))} />
+        <DictateButton label={tr('Say the name instead')} onTranscript={(text) => setTitle((current) => [current, text].filter(Boolean).join(" ").slice(0, 160))} />
         <p className="text-base leading-relaxed text-muted-foreground">
-          If you leave this empty, the first words of your story become the name.
+          {tr('If you leave this empty, the first words of your story become the name.')}
         </p>
       </div>
 
       <div className="space-y-3">
         <Label htmlFor="patient-memory-story" className="text-lg font-semibold text-foreground">
-          Tell the story
+          {tr('Tell the story')}
         </Label>
         <Textarea
           id="patient-memory-story"
@@ -140,26 +144,26 @@ function PatientNewMemoryPage() {
           onChange={(event) => setStory(event.target.value)}
           rows={7}
           maxLength={6000}
-          placeholder="We built it together one summer, and sanded it by hand."
+          placeholder={tr('We built it together one summer, and sanded it by hand.')}
           className="min-h-[12rem] rounded-2xl border-2 border-input bg-card px-5 py-4 text-xl leading-relaxed text-foreground placeholder:text-muted-foreground/70 focus-visible:border-primary"
         />
         <DictateButton
-          label="Say the story instead"
+          label={tr('Say the story instead')}
           onTranscript={(text) => setStory((current) => [current, text].filter(Boolean).join(" ").slice(0, 6000))}
         />
         <p className="text-base leading-relaxed text-muted-foreground">
-          You can read it back and change anything before saving.
+          {tr('You can read it back and change anything before saving.')}
         </p>
       </div>
 
       <div className="rounded-3xl border border-border bg-card px-5 py-5">
-        <p className="text-lg font-semibold text-foreground">A photograph</p>
-        <p className="mt-1 text-base leading-relaxed text-muted-foreground">If you have one to go with it.</p>
+        <p className="text-lg font-semibold text-foreground">{tr('A photograph')}</p>
+        <p className="mt-1 text-base leading-relaxed text-muted-foreground">{tr('If you have one to go with it.')}</p>
 
         {photo ? (
           <div className="mt-4 space-y-3">
             <div className="overflow-hidden rounded-2xl border border-border">
-              <Image src={photo.preview} alt="The photograph you chose" className="h-56 w-full object-cover" fittingType="fill" />
+              <Image src={photo.preview} alt={tr('The photograph you chose')} className="h-56 w-full object-cover" fittingType="fill" />
             </div>
             <button
               type="button"
@@ -167,7 +171,7 @@ function PatientNewMemoryPage() {
               className="flex min-h-[3.5rem] w-full items-center justify-center gap-2 rounded-2xl border-2 border-border px-4 text-lg font-medium text-foreground transition-colors hover:border-destructive/40"
             >
               <X className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
-              Remove the photograph
+              {tr('Remove the photograph')}
             </button>
           </div>
         ) : (
@@ -189,10 +193,10 @@ function PatientNewMemoryPage() {
               ) : (
                 <Camera className="h-6 w-6" strokeWidth={1.9} aria-hidden="true" />
               )}
-              {uploading ? "Adding the photograph…" : "Add a photograph"}
+              {tr(uploading ? "Adding the photograph…" : "Add a photograph")}
             </label>
             <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-              Photographs are stored privately, and only people in this care space can see them.
+              {tr('Photographs are stored privately, and only people in this care space can see them.')}
             </p>
           </>
         )}
@@ -218,13 +222,13 @@ function PatientNewMemoryPage() {
           ) : (
             <Plus className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
           )}
-          {save.isPending ? "Saving…" : "Save my memory"}
+          {tr(save.isPending ? "Saving…" : "Save my memory")}
         </button>
         <Link
           to="/patient/memories"
           className="flex min-h-[3.5rem] w-full items-center justify-center rounded-2xl px-6 text-lg font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
-          Not now
+          {tr('Not now')}
         </Link>
       </div>
     </div>

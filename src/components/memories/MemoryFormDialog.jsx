@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Loader2, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
-import { base44 } from "@/api/base44Client";
+import { uploadOwnedFile } from "@/lib/fns/private-upload";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -130,7 +130,7 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
       for (const file of files) {
         try {
           const compressed = await compressImage(file);
-          const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file: compressed });
+          const { file_uri } = await uploadOwnedFile(compressed, "memory");
           const preview = URL.createObjectURL(compressed);
           previews.current.add(preview);
           setPhotos((current) => [...current, { file_uri, preview }]);

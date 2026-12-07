@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useLanguage } from "@/lib/language";
+import { patientText } from "@/lib/patient-copy";
 import { Link } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { Check, Loader2, Mic, Square, Trash2 } from "lucide-react";
@@ -13,6 +15,8 @@ import { saveVoiceCheckIn, skipVoiceCheckIn } from "@/lib/fns/voice-checkins";
  * person has seen exactly what would be saved.
  */
 export default function VoiceCheckInFlow({ setup, onSaved }) {
+  const { language } = useLanguage();
+  const tr = (text, params) => patientText(language, text, params);
   const questions = setup.questions || [];
   const [step, setStep] = useState(setup.today ? (setup.today.status === "skipped" ? "skipped" : "done") : "intro");
   const [mode, setMode] = useState("speak");
@@ -29,6 +33,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
   }, [index]);
 
   const speech = useSpeechRecognition({
+    language: { en: "en-IN", hi: "hi-IN", mr: "mr-IN" }[language] || "en-IN",
     onTranscript: (text) =>
       setAnswers((previous) => {
         const next = [...previous];
@@ -68,17 +73,17 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
   const busy = save.isPending || skip.isPending;
   const name = setup.name || "";
   const tooLong = answers.some((answer) => answer.length > 800);
-  const actionError = (save.isError || skip.isError) ? <p role="alert" className="text-lg text-destructive">That did not work. Your answers are still here; please try again.</p> : null;
+  const actionError = (save.isError || skip.isError) ? <p role="alert" className="text-lg text-destructive">{tr('That did not work. Your answers are still here; please try again.')}</p> : null;
 
   if (step === "skipped") {
     return (
       <section className="rounded-3xl border border-border bg-card px-6 py-8 text-center">
-        <p className="font-display text-2xl text-foreground">That is completely fine.</p>
+        <p className="font-display text-2xl text-foreground">{tr('That is completely fine.')}</p>
         <p className="mt-2 text-lg leading-relaxed text-muted-foreground">
-          Nothing was saved. The day carries on as it was.
+          {tr('Nothing was saved. The day carries on as it was.')}
         </p>
         <Button asChild className="mt-5 min-h-[3rem] rounded-2xl text-base">
-          <Link to="/patient/today">Back to today</Link>
+          <Link to="/patient/today">{tr('Back to today')}</Link>
         </Button>
       </section>
     );
@@ -89,13 +94,13 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
       <section className="rounded-3xl border border-success/30 bg-success/[0.06] px-6 py-8 text-center">
         <p className="flex items-center justify-center gap-2 font-display text-2xl text-foreground">
           <Check className="h-6 w-6 text-success" strokeWidth={2.2} aria-hidden="true" />
-          Saved. Thank you.
+          {tr('Saved. Thank you.')}
         </p>
         <p className="mt-2 text-lg leading-relaxed text-muted-foreground">
-          Your family can read what you said, only inside your own care space.
+          {tr('Your family can read what you said, only inside your own care space.')}
         </p>
         <Button asChild className="mt-5 min-h-[3rem] rounded-2xl text-base">
-          <Link to="/patient/today">Back to today</Link>
+          <Link to="/patient/today">{tr('Back to today')}</Link>
         </Button>
       </section>
     );
@@ -104,16 +109,16 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
   if (step === "done") {
     return (
       <section className="rounded-3xl border border-border bg-card px-6 py-8 text-center">
-        <p className="font-display text-2xl text-foreground">You have already had a chat today.</p>
+        <p className="font-display text-2xl text-foreground">{tr('You have already had a chat today.')}</p>
         <p className="mt-2 text-lg leading-relaxed text-muted-foreground">
-          {setup.today?.transcript ? "What you said is saved below in your family's check-in page." : "Nothing more is needed today."}
+          {tr(setup.today?.transcript ? "What you said is saved below in your family's check-in page." : "Nothing more is needed today.")}
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           <Button className="min-h-[3rem] rounded-2xl text-base" onClick={() => setStep("review")}>
-            Change what I said
+            {tr('Change what I said')}
           </Button>
           <Button asChild variant="outline" className="min-h-[3rem] rounded-2xl text-base">
-            <Link to="/patient/today">Back to today</Link>
+            <Link to="/patient/today">{tr('Back to today')}</Link>
           </Button>
         </div>
       </section>
@@ -125,10 +130,10 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
       <section className="space-y-6">
         <div className="rounded-3xl border border-accent/25 bg-accent/[0.05] px-6 py-7">
           <p className="font-display text-3xl leading-snug text-foreground">
-            Hello{name ? ` ${name}` : ""}. Would you like to have a short chat?
+            {tr("Hello{{name}}. Would you like to have a short chat?", { name: name ? ` ${name}` : "" })}
           </p>
           <p className="mt-2 text-lg leading-relaxed text-muted-foreground">
-            Three easy questions. You can stop whenever you like, and nothing is kept until you say so.
+            {tr('Three easy questions. You can stop whenever you like, and nothing is kept until you say so.')}
           </p>
         </div>
 
@@ -142,7 +147,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
             }}
           >
             <Mic className="mr-3 h-6 w-6" strokeWidth={2} aria-hidden="true" />
-            Speak with me
+            {tr('Speak with me')}
           </Button>
           <Button
             variant="outline"
@@ -152,10 +157,10 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
               setStep("questions");
             }}
           >
-            I would rather type
+            {tr('I would rather type')}
           </Button>
           <Button asChild variant="outline" className="min-h-[4rem] rounded-2xl text-xl font-semibold">
-            <Link to="/patient/memories">Listen to a memory instead</Link>
+            <Link to="/patient/memories">{tr('Listen to a memory instead')}</Link>
           </Button>
           <Button
             variant="ghost"
@@ -164,7 +169,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
             disabled={busy}
           >
             {skip.isPending ? <Loader2 className="mr-2 h-5 w-5 motion-safe:animate-spin" aria-hidden="true" /> : null}
-            Not today
+            {tr('Not today')}
           </Button>
         </div>
       </section>
@@ -175,16 +180,16 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
     return (
       <section className="space-y-6">
         <div>
-          <h1 className="font-display text-3xl text-foreground">Here is what would be saved</h1>
+          <h1 className="font-display text-3xl text-foreground">{tr('Here is what would be saved')}</h1>
           <p className="mt-2 text-lg leading-relaxed text-muted-foreground">
-            Change anything you like, or delete it all. Only your family in this care space can read it.
+            {tr('Change anything you like, or delete it all. Only your family in this care space can read it.')}
           </p>
         </div>
 
         {questions.map((question, position) => (
           <div key={question} className="space-y-2">
             <label htmlFor={`answer-${position}`} className="text-lg font-medium text-foreground">
-              {question}
+              {tr(question)}
             </label>
             <Textarea
               id={`answer-${position}`}
@@ -193,11 +198,11 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
               rows={3}
               maxLength={800}
               className="text-lg leading-relaxed"
-              placeholder="Nothing said — that is fine too."
+              placeholder={tr("Nothing said — that is fine too.")}
             />
           </div>
         ))}
-        {tooLong ? <p role="alert" className="text-lg text-destructive">An answer is too long. Please shorten it to 800 characters before saving.</p> : null}
+        {tooLong ? <p role="alert" className="text-lg text-destructive">{tr('An answer is too long. Please shorten it to 800 characters before saving.')}</p> : null}
         {actionError}
 
         <div className="rounded-2xl bg-secondary/50 px-4 py-4">
@@ -208,7 +213,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
               checked={followup}
               onChange={(event) => setFollowup(event.target.checked)}
             />
-            Ask my family for help with something today
+            {tr('Ask my family for help with something today')}
           </label>
           {followup ? (
             <Textarea
@@ -217,8 +222,8 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
               rows={2}
               maxLength={300}
               className="mt-3 text-base"
-              placeholder="Anything you would like them to know?"
-              aria-label="What would you like help with?"
+              placeholder={tr("Anything you would like them to know?")}
+              aria-label={tr("What would you like help with?")}
             />
           ) : null}
         </div>
@@ -237,11 +242,11 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
             disabled={busy || tooLong}
           >
             {save.isPending ? <Loader2 className="mr-2 h-5 w-5 motion-safe:animate-spin" aria-hidden="true" /> : null}
-            Save this
+            {tr('Save this')}
           </Button>
           <Button variant="outline" className="min-h-[3.5rem] rounded-2xl text-lg" onClick={reset} disabled={busy}>
             <Trash2 className="mr-2 h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-            Delete everything
+            {tr('Delete everything')}
           </Button>
         </div>
         <Button
@@ -250,7 +255,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
           onClick={() => skip.mutate()}
           disabled={busy}
         >
-          Not today
+          {tr('Not today')}
         </Button>
       </section>
     );
@@ -262,9 +267,9 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
   return (
     <section className="space-y-6">
       <p className="text-base font-medium uppercase tracking-brand text-muted-foreground">
-        Question {index + 1} of {questions.length}
+        {tr("Question {{current}} of {{total}}", { current: index + 1, total: questions.length })}
       </p>
-      <h1 className="font-display text-3xl leading-snug text-foreground">{question}</h1>
+      <h1 className="font-display text-3xl leading-snug text-foreground">{tr(question)}</h1>
 
       {mode === "speak" ? (
         <div className="space-y-3">
@@ -278,14 +283,14 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
             ) : (
               <Mic className="mr-3 h-6 w-6" strokeWidth={2} aria-hidden="true" />
             )}
-            {speech.listening ? "I am listening — tap when you are done" : "Tap to speak"}
+            {tr(speech.listening ? "I am listening — tap when you are done" : "Tap to speak")}
           </Button>
           {speech.interimText ? (
             <p className="rounded-2xl bg-secondary/60 px-4 py-3 text-lg leading-relaxed text-foreground">{speech.interimText}</p>
           ) : null}
           {speech.supported === false ? (
             <p role="status" className="text-base leading-relaxed text-muted-foreground">
-              This browser cannot listen. You can type your answer instead.
+              {tr('This browser cannot listen. You can type your answer instead.')}
             </p>
           ) : null}
           {speech.error ? (
@@ -298,7 +303,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
 
       <div className="space-y-2">
         <label htmlFor="answer" className="text-base font-medium text-muted-foreground">
-          {mode === "speak" ? "What was heard — change it if you like" : "Your answer"}
+          {tr(mode === "speak" ? "What was heard — change it if you like" : "Your answer")}
         </label>
         <Textarea
           id="answer"
@@ -307,7 +312,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
           rows={4}
           maxLength={800}
           className="text-lg leading-relaxed"
-          placeholder="Nothing here yet — that is fine too."
+          placeholder={tr("Nothing here yet — that is fine too.")}
         />
       </div>
 
@@ -321,7 +326,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
               setIndex((current) => current - 1);
             }}
           >
-            Back
+            {tr('Back')}
           </Button>
         ) : null}
         <Button
@@ -332,7 +337,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
             else setIndex((current) => current + 1);
           }}
         >
-          {last ? "See what would be saved" : "Next"}
+          {tr(last ? "See what would be saved" : "Next")}
         </Button>
       </div>
       {actionError}
@@ -342,7 +347,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
         onClick={() => skip.mutate()}
         disabled={busy}
       >
-        Not today
+        {tr("Not today")}
       </Button>
     </section>
   );

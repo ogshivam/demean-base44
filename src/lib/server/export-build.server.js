@@ -82,9 +82,10 @@ export async function buildExport(base44, access) {
     for await (const item of entityPages(entity, query, limit)) items.push(item);
     return { items };
   };
-  const [memoryPage, assetPage, reminderPage, routinePage, priorityPage, tagPage, memberPage, profilePage, consentPage, activityPage, contactPage, healthPage] =
+  const [memoryPage, revisionPage, assetPage, reminderPage, routinePage, priorityPage, tagPage, memberPage, profilePage, consentPage, activityPage, contactPage, healthPage] =
     await Promise.all([
       collect(db.Memory, { care_space_id: spaceId }, 500),
+      collect(db.MemoryRevision, { care_space_id: spaceId }, 200),
       collect(db.MemoryAsset, { care_space_id: spaceId }, 800),
       collect(db.Reminder, { care_space_id: spaceId }, 500),
       collect(db.Routine, { care_space_id: spaceId }, 200),
@@ -242,6 +243,11 @@ export async function buildExport(base44, access) {
   }));
 
   memoryDocs.forEach(({ folder, doc }) => zip.add(`memories/${folder}/memory.md`, doc));
+  zip.add("memory-revisions.json", JSON.stringify((revisionPage.items || []).map((revision) => ({
+    memory_id: revision.memory_id,
+    saved_at: revision.saved_at || "",
+    snapshot: revision.snapshot || {},
+  })), null, 2));
 
   const people = new Set();
   const places = new Set();

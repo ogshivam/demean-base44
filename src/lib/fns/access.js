@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireOwnedUploads } from "@/lib/server/private-upload.server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { canDelegateGrants, CONTRIBUTOR_GRANTS, RESOURCES, sanitizeGrants } from "@/lib/permissions";
@@ -386,6 +387,7 @@ export const setMemberPhoto = createServerFn({ method: "POST" })
     const member = await db.Member.get(data.member_id).catch(() => null);
     if (!member || member.care_space_id !== access.space.id) throw fail(404, "That person is not in this care space.");
     if (member.role === "patient") throw fail(400, "The patient's own photograph belongs in the patient profile.");
+    await requireOwnedUploads(db, access, context.user, "member", [data.file_uri]);
 
     await db.Member.update(member.id, { photo_file_uri: data.file_uri || "" });
 
@@ -414,6 +416,7 @@ export const setMemberVoice = createServerFn({ method: "POST" })
     const member = await db.Member.get(data.member_id).catch(() => null);
     if (!member || member.care_space_id !== access.space.id) throw fail(404, "That person is not in this care space.");
     if (member.role === "patient") throw fail(400, "The patient's own voice belongs in their recordings, not here.");
+    await requireOwnedUploads(db, access, context.user, "member", [data.file_uri]);
 
     await db.Member.update(member.id, { voice_file_uri: data.file_uri || "" });
 

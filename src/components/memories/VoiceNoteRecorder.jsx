@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Mic, Square } from "lucide-react";
 import { toast } from "sonner";
-import { base44 } from "@/api/base44Client";
+import { uploadOwnedFile } from "@/lib/fns/private-upload";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -124,7 +124,7 @@ export default function VoiceNoteRecorder({ memoryId, open, onOpenChange }) {
     mutationFn: async () => {
       const extension = clip.blob.type.includes("mp4") ? "m4a" : "webm";
       const file = new File([clip.blob], `voice-note.${extension}`, { type: clip.blob.type });
-      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      const { file_uri } = await uploadOwnedFile(file, "memory");
       return addVoiceNote({ data: { memory_id: memoryId, file_uri, duration_seconds: seconds } });
     },
     onSuccess: () => {

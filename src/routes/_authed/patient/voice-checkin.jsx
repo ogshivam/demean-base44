@@ -1,3 +1,5 @@
+import { useLanguage } from "@/lib/language";
+import { patientText } from "@/lib/patient-copy";
 import QueryError from "@/components/common/QueryError";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,6 +16,8 @@ export const Route = createFileRoute("/_authed/patient/voice-checkin")({
 });
 
 function PatientVoiceCheckInPage() {
+  const { language, t } = useLanguage();
+  const tr = (text) => patientText(language, text);
   const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["voice-checkin-setup"],
@@ -30,7 +34,7 @@ function PatientVoiceCheckInPage() {
   if (isLoading || !data) {
     return (
       <div className="space-y-5 pt-2" aria-busy="true">
-        <LiveStatus>Opening your chat.</LiveStatus>
+        <LiveStatus>{tr('Opening your chat.')}</LiveStatus>
         <Skeleton className="h-10 w-40 rounded-lg" />
         <Skeleton className="h-64 rounded-3xl" />
       </div>
@@ -44,14 +48,14 @@ function PatientVoiceCheckInPage() {
         className="inline-flex min-h-[2.75rem] items-center gap-2 text-lg font-medium text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-        Today
+        {t("today")}
       </Link>
 
       {data.schedule.patient_opt_out ? (
         <section className="rounded-3xl border border-border bg-card px-6 py-8 text-center">
-          <p className="font-display text-2xl text-foreground">These chats are switched off.</p>
+          <p className="font-display text-2xl text-foreground">{tr('These chats are switched off.')}</p>
           <p className="mt-2 text-lg leading-relaxed text-muted-foreground">
-            You asked us not to ask. Nothing will appear until you say otherwise.
+            {tr('You asked us not to ask. Nothing will appear until you say otherwise.')}
           </p>
           <Button
             className="mt-5 min-h-[3rem] rounded-2xl text-base"
@@ -59,14 +63,14 @@ function PatientVoiceCheckInPage() {
             disabled={optOut.isPending}
           >
             {optOut.isPending ? <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" aria-hidden="true" /> : null}
-            Turn them back on
+            {tr('Turn them back on')}
           </Button>
         </section>
       ) : !data.can_check_in ? (
         <section className="rounded-3xl border border-border bg-card px-6 py-8">
-          <p className="font-display text-2xl text-foreground">Only the person can record this.</p>
+          <p className="font-display text-2xl text-foreground">{tr('Only the person can record this.')}</p>
           <p className="mt-2 text-lg leading-relaxed text-muted-foreground">
-            Check-ins belong to the person whose care space this is. They can start one from their own Today screen.
+            {tr('Check-ins belong to the person whose care space this is. They can start one from their own Today screen.')}
           </p>
         </section>
       ) : (
@@ -84,10 +88,10 @@ function PatientVoiceCheckInPage() {
             onClick={() => optOut.mutate(true)}
             disabled={optOut.isPending || data.role !== "patient"}
           >
-            Stop asking me about these chats
+            {tr('Stop asking me about these chats')}
           </Button>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            This turns them off for you. Your family is told, without any reason being guessed.
+            {tr('This turns them off for you. Your family is told, without any reason being guessed.')}
           </p>
         </div>
       ) : null}

@@ -52,7 +52,7 @@ Baseline: `a71581a` (the current remote main when this work began). The original
 | B19 | Fixed | Search failure is distinct from no results. |
 | B20 | Fixed | Rate limits no longer produce the misleading missing-memory explanation. |
 | B21 | Fixed with limit | Failed calls are excluded from the Companion limit; counting is not atomic under concurrency. |
-| B22 | Partial | Session expiry is recorded and the existing pagehide handler attempts cleanup; there is no reliable unload delivery or expiry reaper. |
+| B22 | Partial | Session expiry is recorded; pagehide attempts cleanup and a later call reconciles expired sessions. No scheduled reaper or reliable unload delivery is verified. |
 | B23 | Partial | Hourly reservation and active-session cap are best effort, not atomic. |
 | B24 | Fixed | Suggestions do not apply to archived or patient-hidden memory records. |
 | B25 | Fixed | Accepted tags update the tag index. |
@@ -62,7 +62,7 @@ Baseline: `a71581a` (the current remote main when this work began). The original
 | B29 | Fixed in code | Each search group has independent cursor-based Show more; real backend cursor behavior remains unverified. |
 | B30 | Fixed | Preview object URLs are revoked. |
 | N1 | Already present | Archive UI existed in the current baseline; its icon now has an accessible name. |
-| N2 | Partial | New service-role-only revision records support restoring edited text; previous edits and attachment history cannot be restored. Entity provisioning is required. |
+| N2 | Partial | Revision records support restoring edited text and are included in exports and care-space erasure. Previous edits and attachment history cannot be restored; entity provisioning is required. |
 
 ## Security and session
 
@@ -73,11 +73,11 @@ Baseline: `a71581a` (the current remote main when this work began). The original
 | S3 | Fixed | Signing requires memory-view permission and a visible, unarchived parent and asset. Bulk API omits forbidden IDs rather than returning 404. |
 | S4 | Fixed in code | A server 401 clears cached identity and offline copies and returns to sign-in; browser session-expiry journey remains to be checked. |
 | S5 | Fixed in code | Area-level beforeLoad role gates added; data operations still enforce server permissions. |
-| S6 | Partial | No-referrer policy and a client-side idle timeout added; CSP and platform-controlled token lifetime remain open. The timeout needs real-device and cross-tab testing and may interrupt an unattended voice call. |
+| S6 | Partial | No-referrer policy and a client-side idle timeout added; observed patient speech renews activity. CSP and platform-controlled token lifetime remain open; cross-tab and device testing remain necessary. |
 | S7 | Fixed with limit | Reset token removed from address bar; referrer policy helps but the initial request occurs before client cleanup. |
 | S8 | Partial | New signed URLs use five-minute validity and several consumers refresh; already issued or absolute URLs and other consumers remain. |
 | S9 | Partial | Best-effort per-caller AI reservations and a voice-session cap added; counters are not atomic and schema deployment must precede use. |
-| S10 | Skipped | The platform upload returns an unverified URI; trustworthy ownership requires platform metadata or a trusted upload flow. Self-attestation would not close the vulnerability. |
+| S10 | Partial | New uploads are mediated by an authenticated server operation and bound to the uploader, care space and purpose in a service-only registry. Entity provisioning and real Base44 upload verification are required; pre-existing storage objects remain a separate retention concern. |
 | S11 | Fixed | Roster email visibility is permission-gated; current profile endpoints were already gated. |
 | S12 | Already fixed with limit | Existing endpoint-owner check rejects another user's subscription; concurrent registration still lacks unique-index guarantees. |
 | S13 | Partial | Sign-out attempts server disable, browser unsubscribe and worker unregister; timeout/offline failure and real-device behavior remain. |
@@ -98,12 +98,12 @@ Baseline: `a71581a` (the current remote main when this work began). The original
 | Finding | Status | Evidence or limitation |
 | --- | --- | --- |
 | U1 | Fixed in code | Missing or unreviewed names no longer render “there”; the caregiver can see a review prompt when authorized. Original live cause remains unverified. |
-| U2 | Skipped | Complete Hindi/Marathi translation and locale-aware server messages remain incomplete. |
+| U2 | Partial | Patient check-in, memory creation and detail copy now include Hindi/Marathi translations; other screens, server messages and locale formatting remain incomplete. |
 | U3 | Fixed in code | Checkbox labels and targets enlarged; physical-device and screen-reader verification remains. |
 | U4 | Fixed | New check-ins default to private; existing saved choices are preserved. |
-| U5 | Skipped | Patient notification preferences remain on Today. |
+| U5 | Partial | Notification preferences moved from Today to the patient settings dialog. Caregivers cannot edit another person’s notification preferences; device setup remains on Today. |
 | U6 | Withdrawn / smaller issue fixed | No Member migration was run. Authorized circle viewers can distinguish identical names using email. |
-| U7 | Partial | Language moved to settings; the remaining header controls were not all relocated. |
+| U7 | Fixed in code | Language, care-space switcher and data link moved into patient settings; text-size settings remain available in the header. |
 | U8 | Open | Scheduler, secrets and real physical-device push delivery remain unverified. |
 | D2 | Skipped | Full translation infrastructure and initial-language flash remain open. |
 | D8 steps 1–4 | Fixed | Language selection moved to settings. |

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { useSignOut } from "@/lib/useSignOut";
-import { idleState } from "@/lib/idle-session";
+import { idleState, VOICE_ACTIVITY_EVENT } from "@/lib/idle-session";
 
 /** Shared devices should not leave a care-space session open indefinitely. */
 export function IdleSession() {
@@ -27,6 +27,7 @@ export function IdleSession() {
     if (channel) channel.onmessage = () => activity(false);
     const events = ["pointerdown", "keydown", "touchstart"];
     events.forEach((event) => window.addEventListener(event, onActivity, { passive: true }));
+    window.addEventListener(VOICE_ACTIVITY_EVENT, onActivity);
     const check = () => {
       const state = idleState(lastActivity);
       setWarning(state === "warning");
@@ -41,6 +42,7 @@ export function IdleSession() {
       stopped = true;
       window.clearInterval(timer);
       events.forEach((event) => window.removeEventListener(event, onActivity));
+      window.removeEventListener(VOICE_ACTIVITY_EVENT, onActivity);
       document.removeEventListener("visibilitychange", check);
       channel?.close();
       continueRef.current = () => {};

@@ -1,5 +1,8 @@
 import { Type } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
+import NotificationPreferences from "@/components/notifications/NotificationPreferences";
+import PatientSpaceSwitcher from "@/components/patient/PatientSpaceSwitcher";
 import {
   Dialog,
   DialogClose,
@@ -25,7 +28,7 @@ const SIZES = [
  * The one place the patient changes how the screen looks. It lives in the
  * header of every patient screen, and the choice is remembered on this device.
  */
-export default function PatientDisplaySettings() {
+export default function PatientDisplaySettings({ spaces = [] }) {
   const { textSize, setTextSize, contrast, setContrast } = usePatientDisplay();
 
   return (
@@ -36,13 +39,13 @@ export default function PatientDisplaySettings() {
           className="flex min-h-[3rem] items-center gap-2 rounded-full border border-border bg-card px-4 text-base font-medium text-foreground transition-colors hover:border-primary/40"
         >
           <Type className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
-          Text size
+          Text size & settings
         </button>
       </DialogTrigger>
 
       <DialogContent className="max-h-[85vh] overflow-y-auto rounded-3xl sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl leading-tight">Display and language</DialogTitle>
+          <DialogTitle className="font-display text-2xl leading-tight">Your settings</DialogTitle>
           <DialogDescription className="text-base leading-relaxed">
             Choose what is easiest to read. It stays this way on every screen.
           </DialogDescription>
@@ -99,6 +102,13 @@ export default function PatientDisplaySettings() {
         <div className="rounded-2xl border border-border bg-card px-5 py-4">
           <LanguageSelect />
         </div>
+
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card px-5 py-4">
+          <PatientSpaceSwitcher spaces={spaces} />
+          <DialogClose asChild><Link to="/data" className="min-h-11 content-center text-base font-medium text-primary">Your data</Link></DialogClose>
+        </div>
+
+        <NotificationPreferences />
 
         <DialogClose asChild>
           <Button className="min-h-[3.5rem] w-full rounded-2xl text-lg">Done</Button>
