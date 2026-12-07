@@ -28,7 +28,7 @@
 - [x] S7  5674e55  remove token after page hydration; initial request referrer policy remains separate
 - [x] S8  76837ba  shorten signed URL and cache lifetimes
 - [x] S12  c3a09bc  reject endpoints belonging to another user
-- [ ] S13  not started
+- [x] S13  7e74538  attempt subscription cleanup before sign-out; offline cleanup remains best effort
 - [ ] S14a  not started
 - [ ] S14b  not started
 - [ ] S14c  not started
