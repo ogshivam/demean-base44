@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth-middleware";
 import { audit, fail, requireMember, zonedNow } from "@/lib/server/access.server";
 
 const MAX_MOMENTS = 12;
+const dayHash = (value) => [...value].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) % 100000, 0);
 
 /** Does this memory's month and day fall on today? Year is deliberately ignored. */
 function onThisDay(memoryDate, today) {
@@ -29,13 +30,13 @@ export const getMoments = createServerFn({ method: "POST" })
 
     const [memoryPage, profilePage] = await Promise.all([
       db.Memory.filter(
-        { care_space_id: access.space.id, archived: { $ne: true }, visibility: { $ne: "caregiver" } },
+        { care_space_id: access.space.id, archived: { $ne: true }, visibility: { $ne: "caregiver" }, moment_excluded: { $ne: true } },
         { limit: 200 },
       ),
       db.PatientProfile.filter({ care_space_id: access.space.id }, { limit: 1 }),
     ]);
 
-    const memories = (memoryPage.items || []).filter((memory) => memory.moment_excluded !== true);
+    const memories = memoryPage.items || [];
     const profile = profilePage.items?.[0] || {};
     const ids = memories.map((memory) => memory.id);
 
@@ -54,7 +55,7 @@ export const getMoments = createServerFn({ method: "POST" })
       if (!held || (asset.position ?? 0) < (held.position ?? 0)) cover.set(asset.memory_id, asset);
     }
 
-    const items = memories
+    const ordered = memories
       .map((memory) => ({
         id: memory.id,
         title: memory.title,
@@ -71,8 +72,11 @@ export const getMoments = createServerFn({ method: "POST" })
         const byGroup = group(a) - group(b);
         if (byGroup !== 0) return byGroup;
         return String(b.memory_date || "").localeCompare(String(a.memory_date || ""));
-      })
-      .slice(0, MAX_MOMENTS);
+      });
+    const featured = ordered.filter((item) => item.pinned || item.on_this_day);
+    const rotating = ordered.filter((item) => !item.pinned && !item.on_this_day);
+    const start = rotating.length ? dayHash(today) % rotating.length : 0;
+    const items = [...featured, ...rotating.slice(start), ...rotating.slice(0, start)].slice(0, MAX_MOMENTS);
 
     return {
       items,
