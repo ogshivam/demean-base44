@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
+import { pickRoutineLog } from "@/lib/routine-log-pick";
 import {
   audit,
   fail,
@@ -10,8 +11,18 @@ import {
   zonedNow,
 } from "@/lib/server/access.server";
 
-const logFor = async (db, access, routineId, date) =>
-  (await db.RoutineLog.filter({ care_space_id: access.space.id, routine_id: routineId, on_date: date }))[0] || null;
+const logFor = async (db, access, routineId, date) => {
+  const rows = await db.RoutineLog.filter({ care_space_id: access.space.id, routine_id: routineId, on_date: date });
+  const winner = pickRoutineLog(rows);
+  // Self-heal a race that already happened, so "done" stops flipping between
+  // reloads. Best effort: losing the cleanup must not fail the user's tap.
+  if (rows && rows.length > 1) {
+    await Promise.all(
+      rows.filter((row) => row.id !== winner.id).map((row) => db.RoutineLog.delete(row.id).catch(() => {})),
+    );
+  }
+  return winner;
+};
 
 /** "I've done this" — recorded for today only; tomorrow starts fresh. */
 export const completeRoutine = createServerFn({ method: "POST" })

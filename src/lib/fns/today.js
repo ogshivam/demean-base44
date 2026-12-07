@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireUser } from "@/lib/auth-middleware";
 import { requireActiveMember, zonedNow } from "@/lib/server/access.server";
 import { occursOn } from "@/lib/recurrence";
+import { pickRoutineLog } from "@/lib/routine-log-pick";
 
 const greetingFor = (minutes) => {
   const hour = Math.floor(minutes / 60);
@@ -133,7 +134,9 @@ export const getToday = createServerFn({ method: "POST" })
       routines: (routinePage.items || [])
         .filter((routine) => !routine.days_of_week?.length || routine.days_of_week.includes(now.weekday))
         .map((routine) => {
-          const log = routineLogs.find((entry) => entry.routine_id === routine.id);
+          // Same deterministic winner the write path uses, so a duplicate row
+          // from a double tap cannot make "done" flip between reloads.
+          const log = pickRoutineLog(routineLogs.filter((entry) => entry.routine_id === routine.id));
           const cue = routine.memory_id ? memories.find((memory) => memory.id === routine.memory_id) : null;
           return {
             id: routine.id,
