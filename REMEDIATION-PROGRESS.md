@@ -55,7 +55,7 @@
 - [-] B22 skipped — a sendBeacon cannot call the authenticated server function with its bearer token; needs a secure tokenized endpoint and real voice-session testing
 - [x] B23  1a0c2d0  limit voice starts per user per hour; concurrent starts are not atomic
 - [x] B24  bd04071  reject archived memory for listing and applying suggestions
-- [ ] B25  not started
+- [x] B25  f3b6089  register accepted tags for filters
 - [ ] B26  not started
 - [ ] B27  not started
 - [ ] E1  not started
