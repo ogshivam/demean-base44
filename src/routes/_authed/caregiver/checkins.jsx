@@ -6,6 +6,7 @@ import CheckInList from "@/components/checkins/CheckInList";
 import EmptyState from "@/components/common/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listCheckIns } from "@/lib/fns/checkins";
+import QueryError from "@/components/common/QueryError";
 
 export const Route = createFileRoute("/_authed/caregiver/checkins")({
   head: () => ({ meta: [{ title: "Check-ins — Demean" }] }),
@@ -13,9 +14,10 @@ export const Route = createFileRoute("/_authed/caregiver/checkins")({
 });
 
 function CheckInsPage() {
-  const { data, isLoading, error } = useQuery({ queryKey: ["checkins"], queryFn: () => listCheckIns() });
+  const { data, isLoading, error, refetch } = useQuery({ queryKey: ["checkins"], queryFn: () => listCheckIns() });
 
   if (error) {
+    if (error.status !== 403) return <QueryError retry={refetch} />;
     return (
       <div className="space-y-6">
         <PageHeader title="Check-ins" />
