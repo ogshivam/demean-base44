@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
+import { ensureTags } from "@/lib/fns/memories";
 import { audit, fail, requireMember } from "@/lib/server/access.server";
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -243,6 +244,7 @@ export const applySuggestion = createServerFn({ method: "POST" })
     }
 
     if (Object.keys(patch).length) await db.Memory.update(memory.id, patch);
+    if (tags.length) await ensureTags(db, access.space.id, tags);
 
     const reminderTitle = String(suggestion.suggested_reminder_title || "").trim();
     const reminderTime = String(suggestion.suggested_reminder_time || "").trim();

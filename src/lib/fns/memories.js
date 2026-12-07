@@ -37,7 +37,7 @@ async function assetsByMemory(db, careSpaceId, memoryIds) {
   return grouped;
 }
 
-async function ensureTags(db, careSpaceId, labels) {
+export async function ensureTags(db, careSpaceId, labels) {
   const clean = [...new Set((labels || []).map((label) => label.trim()).filter(Boolean))];
   if (!clean.length) return;
   const existing = await db.Tag.filter({ care_space_id: careSpaceId }, { limit: 300 });
