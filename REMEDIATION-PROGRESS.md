@@ -23,7 +23,7 @@
 - [-] S1 skipped — SDK defaults paramName when undefined; a secure callback preserving platform and social sign-in requires an integration-tested platform handoff.
 - [x] S2  a723ba9  reject grants the inviter lacks
 - [x] S3  decfe60  authorize parent memories and exclude hidden or archived assets
-- [ ] S4  not started
+- [x] S4  b175d39  expire auth cache and redirect on query or mutation 401
 - [ ] S5  not started
 - [ ] S7  not started
 - [ ] S8  not started
