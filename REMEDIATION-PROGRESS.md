@@ -86,8 +86,16 @@
 
 - [x] A9   VoiceCheckInFlow had no onError on save/skip - patient's words lost silently
 - [x] A10  answer textareas unbounded vs server max(800) - save became a silent no-op
-- Note: A9 and A10 were HIGH findings that appeared in no Codex batch. Check the
-  remaining Part A table (A7, A13, A15-A20) for others in the same position.
+- [x] A7   snoozed card vanished from the timeline; now rests in place + 60s refetch
+- [x] A17  nudge matched the exact minute on a 30s tick; throttled tabs missed it
+- [x] A18  acknowledged_today was in the payload but unchecked
+- [x] A19  repeat acknowledge re-notified the family each time
+- [x] A15  past-dated one-off reminders rejected in both the AI and save paths
+- [x] A20  already fixed upstream (privateHelp grammar reads correctly)
+- [ ] A13  no end_date field anywhere - every repeat is perpetual. SCHEMA CHANGE,
+           needs Reminder.jsonc + recurrence.js + ReminderDialog. Not started.
+- [ ] A16  RoutineLog double-tap can create two rows for one routine/day. Not started.
+- Note: A7-A20 were HIGH/MEDIUM findings that appeared in no Codex batch.
 
 ## Batch 4
 
