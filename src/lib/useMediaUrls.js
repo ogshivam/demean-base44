@@ -17,7 +17,7 @@ export function useMediaUrls(assetIds = []) {
       return Object.assign({}, ...(await Promise.all(batches)));
     },
     enabled: ids.length > 0,
-    staleTime: 25 * 60 * 1000,
+    staleTime: 4 * 60 * 1000,
   });
   return data || {};
 }

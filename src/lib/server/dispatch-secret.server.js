@@ -28,11 +28,12 @@ function sameBytes(a, b) {
 }
 
 function clientKey(request) {
-  return request.headers.get("cf-connecting-ip") || "unknown";
+  return request.headers.get("cf-connecting-ip") || null;
 }
 
 export function isThrottled(request) {
   const key = clientKey(request);
+  if (!key) return false;
   const entry = failures.get(key);
   if (!entry) return false;
   if (Date.now() - entry.first > WINDOW_MS) {
@@ -44,10 +45,16 @@ export function isThrottled(request) {
 
 function noteFailure(request) {
   const key = clientKey(request);
+  if (!key) return;
   const now = Date.now();
   const entry = failures.get(key);
   if (!entry || now - entry.first > WINDOW_MS) {
-    if (failures.size >= MAX_TRACKED) failures.clear();
+    if (failures.size >= MAX_TRACKED) {
+      for (const [trackedKey, tracked] of failures) {
+        if (now - tracked.first > WINDOW_MS) failures.delete(trackedKey);
+      }
+      if (failures.size >= MAX_TRACKED) failures.delete(failures.keys().next().value);
+    }
     failures.set(key, { count: 1, first: now });
     return;
   }

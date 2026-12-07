@@ -328,7 +328,7 @@ export const listCircle = createServerFn({ method: "POST" })
         full_name: member.full_name || "Family member",
         relation: member.relation || "",
         role: member.role,
-        email: access.role === "patient" ? "" : member.email || "",
+        email: access.can("invitations", "view") ? member.email || "" : "",
         photo_url: photos[member.id] || "",
         voice_url: voices[member.id] || "",
         memory_count: together,

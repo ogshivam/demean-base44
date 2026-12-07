@@ -3,8 +3,10 @@ import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import LoadingScreen from "@/components/app/LoadingScreen";
 import PatientShell from "@/components/app/PatientShell";
 import { useCareSpace } from "@/lib/useCareSpace";
+import { requireArea } from "@/lib/area-access";
 
 export const Route = createFileRoute("/_authed/patient")({
+  beforeLoad: requireArea("patient"),
   component: PatientLayout,
 });
 
