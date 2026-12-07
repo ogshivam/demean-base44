@@ -256,7 +256,7 @@ function DashboardPage() {
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-foreground">
                   {initials(person.full_name)}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-sm text-foreground">{person.full_name}</span>
+                <span className="min-w-0 flex-1 text-sm text-foreground"><span className="block truncate">{person.full_name}</span>{person.email && person.email !== person.full_name ? <span className="block truncate text-xs text-muted-foreground">{person.email}</span> : null}</span>
                 <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium capitalize text-muted-foreground">
                   {person.role}
                 </span>

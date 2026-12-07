@@ -266,7 +266,7 @@ export const getCaregiverDashboard = createServerFn({ method: "POST" })
       })),
       circle: members
         .filter((member) => member.role !== "patient")
-        .map((member) => ({ id: member.id, full_name: member.full_name || member.email, role: member.role })),
+        .map((member) => ({ id: member.id, full_name: member.full_name || member.email, email: member.email || "", role: member.role })),
       notifications: (notifications.items || []).map((notification) => ({
         id: notification.id,
         title: notification.title,
