@@ -62,7 +62,7 @@ function shape(row) {
 /** A suggestion is only ever about a memory in the actor's own care space. */
 async function ownedMemory(db, access, memoryId) {
   const memory = await db.Memory.get(memoryId).catch(() => null);
-  if (!memory || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
+  if (!memory || memory.care_space_id !== access.space.id || memory.archived === true) throw fail(404, "That memory could not be found.");
   return memory;
 }
 
