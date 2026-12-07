@@ -62,7 +62,7 @@
 - [x] E2  c8908ea  exclude revoked memberships and label them if supplied
 - [-] E3 skipped — rollback deletes across multiple writes without transactions can erase partially established care spaces; safe idempotent recovery needs a platform-supported claim
 - [-] E4 skipped — accepting pending invitations without the secret token needs a verified-email identity contract and a secure claim flow
-- [ ] E5  not started
+- [x] E5  ad5d8b8  retry acceptance after transient failure
 - [ ] E6  not started
 - [ ] E7  not started
 - [ ] E8  not started
