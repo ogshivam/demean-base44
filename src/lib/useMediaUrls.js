@@ -18,6 +18,7 @@ export function useMediaUrls(assetIds = []) {
     },
     enabled: ids.length > 0,
     staleTime: 4 * 60 * 1000,
+    refetchInterval: 4 * 60 * 1000,
   });
   return data || {};
 }
