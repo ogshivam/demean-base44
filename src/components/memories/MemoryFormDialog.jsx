@@ -196,7 +196,7 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
   const visibleExisting = assets.filter((asset) => !removed.includes(asset.id));
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => { if (!uploading || next) onOpenChange(next); }}>
       <DialogContent className="max-h-[92vh] overflow-y-auto rounded-2xl sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">{memory ? "Edit memory" : "Add a memory"}</DialogTitle>
@@ -419,7 +419,7 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
         </div>
 
         <DialogFooter className="mt-2 gap-2">
-          <Button variant="ghost" className="rounded-full" onClick={() => onOpenChange(false)} disabled={mutation.isPending}>
+          <Button variant="ghost" className="rounded-full" onClick={() => onOpenChange(false)} disabled={mutation.isPending || uploading}>
             Cancel
           </Button>
           <Button className="rounded-full px-6" onClick={submit} disabled={mutation.isPending || uploading || checkingSimilar}>
