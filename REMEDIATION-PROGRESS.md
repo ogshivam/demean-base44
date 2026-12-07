@@ -94,7 +94,7 @@
 - [x] A20  already fixed upstream (privateHelp grammar reads correctly)
 - [ ] A13  no end_date field anywhere - every repeat is perpetual. SCHEMA CHANGE,
            needs Reminder.jsonc + recurrence.js + ReminderDialog. Not started.
-- [ ] A16  RoutineLog double-tap can create two rows for one routine/day. Not started.
+- [x] A16  deterministic pickRoutineLog + self-heal; write is still not atomic (no platform primitive)
 - Note: A7-A20 were HIGH/MEDIUM findings that appeared in no Codex batch.
 
 ## Batch 4
