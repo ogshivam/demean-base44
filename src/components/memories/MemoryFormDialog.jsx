@@ -126,8 +126,8 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
         prepared.push({ file_uri, preview: URL.createObjectURL(compressed) });
       }
       setPhotos((current) => [...current, ...prepared]);
-    } catch {
-      setError("That photograph could not be uploaded. Please try again.");
+    } catch (error) {
+      setError(error?.code === "IMAGE_PREPARATION_FAILED" ? error.message : "That photograph could not be uploaded. Please try again.");
     } finally {
       setUploading(false);
       if (fileInput.current) fileInput.current.value = "";

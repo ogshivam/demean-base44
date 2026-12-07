@@ -48,8 +48,8 @@ function PatientNewMemoryPage() {
       const compressed = await compressImage(file);
       const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file: compressed });
       setPhoto({ file_uri, preview: URL.createObjectURL(compressed) });
-    } catch {
-      setError("That photograph could not be added. Please try again.");
+    } catch (error) {
+      setError(error?.code === "IMAGE_PREPARATION_FAILED" ? error.message : "That photograph could not be added. Please try again.");
     } finally {
       setUploading(false);
       if (fileInput.current) fileInput.current.value = "";
