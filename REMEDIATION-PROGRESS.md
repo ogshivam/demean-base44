@@ -15,7 +15,7 @@
 - [x] A3  e8afd1c  done
 - [x] A2  1c95476  done
 - [x] A4 3a9a15d — prevent early acknowledgement on the server and timeline  not started
-- [ ] A6  not started
+- [x] A6 9c8ddc3 — reset delivery state when schedule changes  not started
 - [ ] B7  not started
 
 ## Batch 2
