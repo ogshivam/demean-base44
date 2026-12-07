@@ -37,3 +37,8 @@ test("a delayed scheduler catches up on a due reminder and an expired snooze", (
   assert.equal(reminderDue({ ...reminder, time_of_day: "07:59" }, now), false);
   assert.equal(reminderDue({ ...reminder, snoozed_until: "2026-12-06T09:30:00Z" }, now, Date.parse("2026-12-06T10:00:00Z")), true);
 });
+
+test("a one-off snoozed past midnight can still become due", () => {
+  const oneOff = { active: true, recurrence: "once", date: "2026-12-05", time_of_day: "23:50", snoozed_until: "2026-12-06T00:10:00Z" };
+  assert.equal(reminderDue(oneOff, { date: "2026-12-06", minutes: 15 }, Date.parse("2026-12-06T00:15:00Z")), true);
+});
