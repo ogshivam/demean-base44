@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { usePatientDisplay } from "@/lib/PatientDisplayContext";
 import { cn } from "@/lib/utils";
+import { LanguageSelect } from "@/lib/language";
 
 const SIZES = [
   { value: "standard", label: "Standard", preview: "text-lg" },
@@ -95,6 +96,7 @@ export default function PatientDisplaySettings() {
           />
         </div>
 
+        <LanguageSelect />
         <DialogClose asChild>
           <Button className="min-h-[3.5rem] w-full rounded-2xl text-lg">Done</Button>
         </DialogClose>
