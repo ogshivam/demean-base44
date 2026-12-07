@@ -36,7 +36,7 @@
 - [x] S14e  c623d72  return 503 on a full page; pagination still needed to deliver beyond limit
 - [x] S14f  431da24  restrict push navigation to same origin
 - [x] S14g  7f170bc  restrict care-space erasure requests
-- [ ] S14h  not started
+- [x] S14h  e3689db  use sign-out cleanup on access-revoked screen
 - [ ] S14i  not started
 - [ ] S14j  not started
 - [ ] S14k  not started
