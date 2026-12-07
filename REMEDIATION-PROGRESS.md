@@ -14,7 +14,7 @@
 - [x] A5  ff4ee61  done
 - [x] A3  e8afd1c  done
 - [x] A2  1c95476  done
-- [ ] A4  not started
+- [x] A4 3a9a15d — prevent early acknowledgement on the server and timeline  not started
 - [ ] A6  not started
 - [ ] B7  not started
 
