@@ -167,6 +167,7 @@ export default function MemberCard({ member, isOwner, onRevoke }) {
         {member.status === "pending" ? (
           <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-muted-foreground">Not signed in yet</span>
         ) : null}
+        {member.status === "revoked" ? <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-[11px] font-medium text-destructive">Access revoked</span> : null}
         {editable ? (
           <Button variant="ghost" size="sm" className="rounded-full text-xs" onClick={() => setOpen((current) => !current)}>
             Permissions
