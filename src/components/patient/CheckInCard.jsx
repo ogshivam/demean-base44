@@ -25,7 +25,7 @@ export default function CheckInCard() {
   const { data } = useQuery({ queryKey: ["checkin"], queryFn: () => getCheckIn() });
   const [mood, setMood] = useState("");
   const [note, setNote] = useState("");
-  const [shared, setShared] = useState(true);
+  const [shared, setShared] = useState(false);
   const [status, setStatus] = useState("");
 
   useEffect(() => {
