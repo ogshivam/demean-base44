@@ -20,6 +20,7 @@ function AcceptInvitationPage() {
   const navigate = useNavigate();
   const started = useRef(false);
   const [state, setState] = useState({ status: "idle", message: "" });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!token || started.current) return;
@@ -31,13 +32,18 @@ function AcceptInvitationPage() {
         setState({ status: "done", message: "" });
         navigate({ to: result?.role === "contributor" ? "/contribute" : "/caregiver/dashboard", replace: true });
       })
-      .catch((error) =>
+      .catch((error) => {
+        if (error?.status === 409 && attempt === 0) {
+          started.current = false;
+          setAttempt(1);
+          return;
+        }
         setState({
           status: "error",
           message: error?.message || "This invitation could not be accepted.",
-        }),
-      );
-  }, [token, queryClient, navigate]);
+        });
+      });
+  }, [token, queryClient, navigate, attempt]);
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -57,6 +63,7 @@ function AcceptInvitationPage() {
                 Invitations expire after seven days and only work once, for the email address they were sent to. Ask the
                 owner of the care space for a fresh one.
               </p>
+              <Button className="mt-6 rounded-full" onClick={() => { started.current = false; setAttempt((value) => value + 1); }}>Try again</Button>
               <Button asChild variant="ghost" className="mt-6 rounded-full">
                 <Link to="/">Back to the start</Link>
               </Button>
