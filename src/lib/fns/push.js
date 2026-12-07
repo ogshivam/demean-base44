@@ -41,6 +41,9 @@ export const savePushSubscription = createServerFn({ method: "POST" })
     };
 
     const existing = await db.PushSubscription.filter({ endpoint: data.endpoint });
+    if (existing.some((subscription) => subscription.user_id !== context.user.id)) {
+      throw fail(403, "This notification subscription belongs to another account.");
+    }
     if (existing[0]) await db.PushSubscription.update(existing[0].id, record);
     else await db.PushSubscription.create(record);
 
