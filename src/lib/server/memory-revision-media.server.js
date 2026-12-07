@@ -2,7 +2,9 @@ import { entityPages } from "../entity-pages.js";
 
 async function scopedAssets(entity, spaceId, memoryId) {
   const rows = [];
-  for await (const row of entityPages(entity, { care_space_id: spaceId, memory_id: memoryId })) rows.push(row);
+  for await (const row of entityPages(entity, { care_space_id: spaceId, memory_id: memoryId })) {
+    if (row.care_space_id === spaceId && row.memory_id === memoryId) rows.push(row);
+  }
   return rows;
 }
 
