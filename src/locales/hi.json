@@ -161,5 +161,9 @@
   "displayLarge": "बड़ा",
   "displayExtraLarge": "बहुत बड़ा",
   "displayContrast": "ज़्यादा कंट्रास्ट",
-  "displayContrastHelp": "गहरे अक्षर और स्पष्ट किनारे।"
+  "displayContrastHelp": "गहरे अक्षर और स्पष्ट किनारे।",
+  "vcNotToday": "आज नहीं",
+  "vcNothingSaid": "कुछ नहीं कहा — यह भी ठीक है।",
+  "vcNothingYet": "अभी यहाँ कुछ नहीं — यह भी ठीक है।",
+  "vcSaveFailed": "अभी यह सहेजा नहीं जा सका। आपने जो लिखा वह यहीं है — कृपया फिर कोशिश करें।"
 }

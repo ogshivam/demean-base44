@@ -6,6 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useSpeechRecognition } from "@/hooks/useSpeechRecognition";
 import { saveVoiceCheckIn, skipVoiceCheckIn } from "@/lib/fns/voice-checkins";
+import { useLanguage } from "@/lib/language";
+
+/**
+ * Mirrors the server's `z.string().max(800)` on each answer
+ * (`src/lib/fns/voice-checkins.js`). Without this the textarea accepted an
+ * unbounded dictation, the server rejected the whole save, and the patient's
+ * words were lost with no message. Keep the two numbers in step.
+ */
+const ANSWER_MAX = 800;
 
 /**
  * A short chat, entirely the patient's to control: speak or type, hear it read
@@ -13,6 +22,7 @@ import { saveVoiceCheckIn, skipVoiceCheckIn } from "@/lib/fns/voice-checkins";
  * person has seen exactly what would be saved.
  */
 export default function VoiceCheckInFlow({ setup, onSaved }) {
+  const { t } = useLanguage();
   const questions = setup.questions || [];
   const [step, setStep] = useState(setup.today ? (setup.today.status === "skipped" ? "skipped" : "done") : "intro");
   const [mode, setMode] = useState("speak");
@@ -32,7 +42,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
     onTranscript: (text) =>
       setAnswers((previous) => {
         const next = [...previous];
-        next[indexRef.current] = [next[indexRef.current], text].filter(Boolean).join(" ").trim();
+        next[indexRef.current] = [next[indexRef.current], text].filter(Boolean).join(" ").trim().slice(0, ANSWER_MAX);
         return next;
       }),
   });
@@ -53,8 +63,13 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
     },
   });
 
+  // A failed save used to stop the spinner and show the same screen, so the
+  // patient could not tell their words had not been kept. Their answers stay
+  // on screen either way, so retrying never costs them the dictation.
+  const saveError = save.isError || skip.isError;
+
   const setAnswer = (position, value) =>
-    setAnswers((previous) => previous.map((item, i) => (i === position ? value : item)));
+    setAnswers((previous) => previous.map((item, i) => (i === position ? value.slice(0, ANSWER_MAX) : item)));
 
   const reset = () => {
     speech.cancel();
@@ -161,9 +176,14 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
             disabled={busy}
           >
             {skip.isPending ? <Loader2 className="mr-2 h-5 w-5 motion-safe:animate-spin" aria-hidden="true" /> : null}
-            Not today
+            {t("vcNotToday")}
           </Button>
         </div>
+        {saveError ? (
+          <p role="alert" className="rounded-2xl border border-destructive/30 bg-destructive/[0.06] px-4 py-3 text-lg leading-relaxed text-foreground">
+            {t("vcSaveFailed")}
+          </p>
+        ) : null}
       </section>
     );
   }
@@ -188,8 +208,9 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
               value={answers[position] || ""}
               onChange={(event) => setAnswer(position, event.target.value)}
               rows={3}
+              maxLength={ANSWER_MAX}
               className="text-lg leading-relaxed"
-              placeholder="Nothing said — that is fine too."
+              placeholder={t("vcNothingSaid")}
             />
           </div>
         ))}
@@ -216,6 +237,12 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
             />
           ) : null}
         </div>
+
+        {saveError ? (
+          <p role="alert" className="rounded-2xl border border-destructive/30 bg-destructive/[0.06] px-4 py-3 text-lg leading-relaxed text-foreground">
+            {t("vcSaveFailed")}
+          </p>
+        ) : null}
 
         <div className="flex flex-wrap gap-3">
           <Button
@@ -244,7 +271,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
           onClick={() => skip.mutate()}
           disabled={busy}
         >
-          Not today
+          {t("vcNotToday")}
         </Button>
       </section>
     );
@@ -299,8 +326,9 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
           value={answers[index] || ""}
           onChange={(event) => setAnswer(index, event.target.value)}
           rows={4}
+          maxLength={ANSWER_MAX}
           className="text-lg leading-relaxed"
-          placeholder="Nothing here yet — that is fine too."
+          placeholder={t("vcNothingYet")}
         />
       </div>
 
@@ -334,8 +362,13 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
         onClick={() => skip.mutate()}
         disabled={busy}
       >
-        Not today
+        {t("vcNotToday")}
       </Button>
+      {saveError ? (
+        <p role="alert" className="rounded-2xl border border-destructive/30 bg-destructive/[0.06] px-4 py-3 text-lg leading-relaxed text-foreground">
+          {t("vcSaveFailed")}
+        </p>
+      ) : null}
     </section>
   );
 }
