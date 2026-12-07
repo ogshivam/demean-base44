@@ -56,7 +56,7 @@
 - [x] B23  1a0c2d0  limit voice starts per user per hour; concurrent starts are not atomic
 - [x] B24  bd04071  reject archived memory for listing and applying suggestions
 - [x] B25  f3b6089  register accepted tags for filters
-- [ ] B26  not started
+- [x] B26  914fda0  refetch URLs before their shortened expiry
 - [ ] B27  not started
 - [ ] E1  not started
 - [ ] E2  not started
