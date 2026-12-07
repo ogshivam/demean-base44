@@ -34,7 +34,7 @@ function PatientTodayPage() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const { data: bootstrap } = useCareSpace();
-  const { data: live, isLoading, isError } = useQuery({ queryKey: ["today"], queryFn: () => getToday() });
+  const { data: live, isLoading, isError } = useQuery({ queryKey: ["today"], queryFn: () => getToday(), refetchInterval: 30_000 });
   // The saved copy belongs to one account in one care space; until both are
   // known it is neither read nor written.
   const scope =
@@ -123,7 +123,6 @@ function PatientTodayPage() {
     );
   }
 
-  const now = Date.now();
   const timeline = [
     ...data.reminders.map((reminder) => ({
       key: `reminder-${reminder.id}`,
@@ -153,7 +152,7 @@ function PatientTodayPage() {
       steps: routine.steps,
       cue: routine.cue,
     })),
-  ].filter((item) => !item.snoozed_until || new Date(item.snoozed_until).getTime() <= now);
+  ];
 
   const busy = done.isPending || snooze.isPending || help.isPending;
 
@@ -181,6 +180,7 @@ function PatientTodayPage() {
         <DayTimeline
           items={timeline}
           minutes={data.minutes ?? 0}
+          timezone={data.timezone}
           urls={urls}
           busy={busy}
           onDone={(item) => done.mutate(item)}

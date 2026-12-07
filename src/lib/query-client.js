@@ -1,4 +1,5 @@
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
+import { clearOfflineCopies } from "./useOfflineCopy.js";
 
 // One client per router: on the server getRouter() runs per request, so a shared
 // client would render one visitor's cached query data into another visitor's page.
@@ -8,6 +9,7 @@ export const createQueryClient = () => {
   const onError = (error) => {
     if (typeof window === "undefined" || error?.status !== 401 || redirecting) return;
     redirecting = true;
+    clearOfflineCopies();
     client.setQueryData(["auth", "me"], { user: null, error: null });
     const { pathname, search, hash } = window.location;
     if (pathname === "/login") return;

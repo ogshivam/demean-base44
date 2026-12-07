@@ -67,6 +67,8 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
 
   const busy = save.isPending || skip.isPending;
   const name = setup.name || "";
+  const tooLong = answers.some((answer) => answer.length > 800);
+  const actionError = (save.isError || skip.isError) ? <p role="alert" className="text-lg text-destructive">That did not work. Your answers are still here; please try again.</p> : null;
 
   if (step === "skipped") {
     return (
@@ -131,6 +133,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
         </div>
 
         <div className="grid gap-3">
+          {actionError}
           <Button
             className="min-h-[4rem] rounded-2xl text-xl font-semibold"
             onClick={() => {
@@ -188,11 +191,14 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
               value={answers[position] || ""}
               onChange={(event) => setAnswer(position, event.target.value)}
               rows={3}
+              maxLength={800}
               className="text-lg leading-relaxed"
               placeholder="Nothing said — that is fine too."
             />
           </div>
         ))}
+        {tooLong ? <p role="alert" className="text-lg text-destructive">An answer is too long. Please shorten it to 800 characters before saving.</p> : null}
+        {actionError}
 
         <div className="rounded-2xl bg-secondary/50 px-4 py-4">
           <label className="flex min-h-11 cursor-pointer items-center gap-3 text-lg text-foreground">
@@ -228,7 +234,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
                 followup_note: note,
               })
             }
-            disabled={busy}
+            disabled={busy || tooLong}
           >
             {save.isPending ? <Loader2 className="mr-2 h-5 w-5 motion-safe:animate-spin" aria-hidden="true" /> : null}
             Save this
@@ -299,6 +305,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
           value={answers[index] || ""}
           onChange={(event) => setAnswer(index, event.target.value)}
           rows={4}
+          maxLength={800}
           className="text-lg leading-relaxed"
           placeholder="Nothing here yet — that is fine too."
         />
@@ -328,6 +335,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
           {last ? "See what would be saved" : "Next"}
         </Button>
       </div>
+      {actionError}
       <Button
         variant="ghost"
         className="min-h-[3rem] w-full rounded-2xl text-lg text-muted-foreground"

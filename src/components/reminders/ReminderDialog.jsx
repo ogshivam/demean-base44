@@ -28,6 +28,7 @@ const blank = {
   interval_unit: "weeks",
   interval_count: 2,
   date: "",
+  end_date: "",
   priority: "normal",
   requires_ack: true,
   active: true,
@@ -54,6 +55,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
             interval_unit: reminder.interval_unit || "weeks",
             interval_count: reminder.interval_count || 2,
             date: reminder.date || "",
+            end_date: reminder.end_date || "",
             priority: reminder.priority || "normal",
             requires_ack: reminder.requires_ack !== false,
             active: reminder.active !== false,
@@ -78,6 +80,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
           interval_unit: form.interval_unit,
           interval_count: Number(form.interval_count),
           date: form.date,
+          end_date: form.recurrence === "once" ? "" : form.end_date,
           priority: form.priority,
           requires_ack: form.requires_ack,
           active: form.active,
@@ -229,6 +232,14 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
             <div className="space-y-2">
               <Label htmlFor="reminder-date">{form.recurrence === "once" ? "Date" : "Starting from"}</Label>
               <Input id="reminder-date" type="date" value={form.date} onChange={(event) => set("date")(event.target.value)} />
+            </div>
+          ) : null}
+
+          {form.recurrence !== "once" ? (
+            <div className="space-y-2">
+              <Label htmlFor="reminder-end-date">Last day (optional)</Label>
+              <Input id="reminder-end-date" type="date" value={form.end_date} onChange={(event) => set("end_date")(event.target.value)} />
+              <p className="text-xs text-muted-foreground">The reminder stops after this day.</p>
             </div>
           ) : null}
 

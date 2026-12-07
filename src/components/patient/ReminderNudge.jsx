@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 const minutesOf = (timeOfDay) => {
   const [hours, minutes] = String(timeOfDay || "00:00").split(":").map(Number);
@@ -28,28 +28,28 @@ const minutesNow = (timeZone) => {
  * sent today, or one announced once in this session, stays quiet.
  */
 export default function ReminderNudge({ reminders, timezone }) {
+  const announced = useRef(new Set());
   useEffect(() => {
     if (!reminders?.length) return;
     if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
     if (!("serviceWorker" in navigator)) return;
 
-    const announced = new Set();
-
     const tick = async () => {
       const minutes = minutesNow(timezone);
       for (const reminder of reminders) {
-        if (reminder.delivered_today || announced.has(reminder.id)) continue;
+        const occurrence = `${reminder.id}:${reminder.snoozed_until || new Intl.DateTimeFormat("en-CA", { timeZone: timezone || "UTC", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())}`;
+        if (reminder.acknowledged_today || (reminder.delivered_today && !reminder.snoozed_until) || announced.current.has(occurrence)) continue;
         // A reminder put off for later stays quiet until its new time.
-        if (reminder.snoozed_until && new Date(reminder.snoozed_until).getTime() > Date.now()) continue;
-        if (minutesOf(reminder.time_of_day) !== minutes) continue;
-        announced.add(reminder.id);
+        const age = reminder.snoozed_until ? (Date.now() - new Date(reminder.snoozed_until).getTime()) / 60000 : minutes - minutesOf(reminder.time_of_day);
+        if (!Number.isFinite(age) || age < 0 || age >= 10) continue;
         try {
           const registration = await navigator.serviceWorker.ready;
-          await registration.showNotification(reminder.title, {
-            body: reminder.note || "It is time.",
+          await registration.showNotification("A gentle reminder", {
+            body: "Something for today is ready when you are.",
             tag: `reminder-${reminder.id}`,
             data: { url: "/patient/today" },
           });
+          announced.current.add(occurrence);
         } catch {
           // A device that cannot show notifications still shows the list.
         }

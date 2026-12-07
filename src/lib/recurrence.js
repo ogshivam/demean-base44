@@ -76,6 +76,7 @@ const ordinal = (value) => {
  */
 export function occursOn(reminder, dateISO) {
   if (!reminder || !isDateString(dateISO)) return false;
+  if (reminder.end_date && (!isDateString(reminder.end_date) || dateISO > reminder.end_date)) return false;
 
   const recurrence = reminder.recurrence || "daily";
   const start = isDateString(reminder.date) ? reminder.date : "";
