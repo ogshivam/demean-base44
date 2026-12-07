@@ -69,7 +69,7 @@
 - [x] E9  c28ceac  count distinct active routine IDs
 - [x] E10  1d46088  check all space exports; simultaneous starts remain non-atomic
 - [x] E11  0c30742  show and restore dismissed observations
-- [ ] E12  not started
+- [-] E12 skipped — the request does not identify a reviewing administrator or an approved in-app contact channel; exposing arbitrary account data would be unsafe
 - [ ] C1  not started
 - [ ] C2  not started
 - [ ] C3  not started
