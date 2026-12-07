@@ -107,6 +107,11 @@ export const saveReminder = createServerFn({ method: "POST" })
       const access = await requireMember(base44, context.user, "reminders", "edit");
       const existing = await db.Reminder.get(data.id).catch(() => null);
       if (!existing || existing.care_space_id !== access.space.id) throw fail(404, "That reminder could not be found.");
+      const scheduleChanged = ["time_of_day", "recurrence", "weekday", "month_day", "interval_unit", "interval_count", "date"]
+        .some((key) => (existing[key] ?? ({ recurrence: "daily", weekday: 1, month_day: 0, interval_unit: "days", interval_count: 1, date: "" })[key]) !== payload[key]);
+      if (scheduleChanged) Object.assign(payload, {
+        last_delivered_on: "", last_acknowledged_on: "", last_acknowledged_at: "", snoozed_until: "", dismissed_on: "",
+      });
       await db.Reminder.update(existing.id, payload);
       await audit(base44, access, {
         action: "reminder.updated",
