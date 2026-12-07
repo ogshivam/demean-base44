@@ -1,3 +1,4 @@
+import QueryError from "@/components/common/QueryError";
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -28,7 +29,7 @@ function MemoryDetailPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [recorderOpen, setRecorderOpen] = useState(false);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["memory", memoryId],
     queryFn: () => getMemory({ data: { memory_id: memoryId } }),
   });
@@ -46,6 +47,7 @@ function MemoryDetailPage() {
     onError: (error) => toast.error(error?.message || "That could not be removed."),
   });
 
+  if (isError) return <QueryError retry={refetch} />;
   if (isLoading || !data) {
     return (
       <div className="space-y-6">
