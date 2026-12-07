@@ -1,4 +1,5 @@
 import { getAccessToken } from "@base44/sdk";
+import { acceptAuthCallback } from "@/lib/auth-callback";
 
 const isBrowser = typeof window !== "undefined";
 
@@ -12,6 +13,7 @@ const clearStoredAccessToken = () => {
 
 export function getAppParams() {
   if (isClearAccessTokenRequested()) clearStoredAccessToken();
+  if (isBrowser) acceptAuthCallback(window);
   return {
     appId: import.meta.env.VITE_BASE44_APP_ID,
     token: isBrowser ? getAccessToken() : null,

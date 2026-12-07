@@ -2,6 +2,7 @@ import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { currentUrl } from "@/lib/authReturnTo";
+import { beginAuthCallback } from "@/lib/auth-callback";
 
 /**
  * The visitor, resolved once per page load and cached in the router's QueryClient:
@@ -26,7 +27,7 @@ export const authQuery = queryOptions({
       throw err;
     }
   },
-  staleTime: Infinity,
+  staleTime: 5 * 60 * 1000,
   retry: false,
 });
 
@@ -55,7 +56,7 @@ export function AuthProvider({ children }) {
       // Full-page sign-in: /login with the current page as the way back. A hard
       // navigation on purpose — on an app served behind the platform login the
       // platform answers /login itself; an app with its own auth pages serves its /login route.
-      navigateToLogin: () => base44.auth.redirectToLogin(currentUrl()),
+      navigateToLogin: () => base44.auth.redirectToLogin(beginAuthCallback(window, currentUrl())),
     }),
     [data, error, isPending, queryClient],
   );
