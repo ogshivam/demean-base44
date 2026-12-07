@@ -29,6 +29,7 @@ export const Route = createFileRoute("/api/reminders/dispatch")({
 
         let sent = 0;
         let considered = 0;
+        let truncated = Boolean(spaces.has_more || (spaces.items || []).length >= 200);
 
         for (const space of spaces.items || []) {
           if (space.status === "archived" || !space.patient_user_id) continue;
@@ -38,6 +39,7 @@ export const Route = createFileRoute("/api/reminders/dispatch")({
             { care_space_id: space.id, active: true, archived: { $ne: true } },
             { limit: 200 },
           );
+          if (page.has_more || (page.items || []).length >= 200) truncated = true;
           const due = (page.items || []).filter((reminder) => {
             if (reminder.last_delivered_on === now.date && !reminder.snoozed_until) return false;
             // Finished, put off or set aside for today: never ring again.
@@ -73,7 +75,7 @@ export const Route = createFileRoute("/api/reminders/dispatch")({
           }
         }
 
-        return Response.json({ ok: true, considered, sent });
+        return Response.json({ ok: !truncated, considered, sent, ...(truncated ? { error: "Dispatch results may be incomplete; pagination is required." } : {}) }, { status: truncated ? 503 : 200 });
       },
     },
   },
