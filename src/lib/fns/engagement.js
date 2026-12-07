@@ -49,9 +49,11 @@ export const getEngagement = createServerFn({ method: "POST" })
     const skippedThis = countBy(thisWeek, (row) => row.status === "skipped");
     const followups = checkIns.filter((row) => row.followup_requested === true && !row.reviewed_at);
 
-    const doneToday = countBy(logs, (log) => log.on_date === today && log.status === "done");
-    const snoozedToday = countBy(logs, (log) => log.on_date === today && log.status === "snoozed");
-    const unmarkedToday = Math.max(0, routines.length - doneToday - snoozedToday);
+    const markedIds = new Set(logs.filter((log) => log.on_date === today && (log.status === "done" || log.status === "snoozed")).map((log) => log.routine_id));
+    const activeIds = new Set(routines.map((routine) => routine.id));
+    const doneToday = new Set(logs.filter((log) => log.on_date === today && log.status === "done" && activeIds.has(log.routine_id)).map((log) => log.routine_id)).size;
+    const snoozedToday = new Set(logs.filter((log) => log.on_date === today && log.status === "snoozed" && activeIds.has(log.routine_id)).map((log) => log.routine_id)).size;
+    const unmarkedToday = routines.filter((routine) => !markedIds.has(routine.id)).length;
     const moodsThisWeek = moods.filter((row) => row.on_date >= weekStart && row.shared !== false);
 
     const draft = [];
