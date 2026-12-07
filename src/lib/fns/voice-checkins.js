@@ -400,6 +400,7 @@ export const convertVoiceCheckInToMemory = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const access = await requireMember(base44, context.user, "memories", "create");
+    if (!access.can("checkins", "view")) throw fail(403, "You cannot view check-ins.");
     const db = base44.asServiceRole.entities;
 
     const row = await db.VoiceCheckIn.get(data.check_in_id).catch(() => null);
