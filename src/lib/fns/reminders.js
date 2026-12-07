@@ -188,6 +188,13 @@ export const acknowledgeReminder = createServerFn({ method: "POST" })
 
     const now = zonedNow(access.space.timezone || "UTC");
     if (!canAcknowledgeAt(reminder.time_of_day, now.minutes)) throw fail(400, "This reminder is not due yet.");
+
+    // Already settled today. The write is idempotent but notifyMembers is not,
+    // so returning early keeps the family from getting "marked done" again
+    // every time the patient taps, or when a caregiver marks the same item.
+    if (reminder.last_acknowledged_on === now.date) {
+      return { ok: true, acknowledged_on: now.date };
+    }
     // Marking it done settles today's occurrence: a pending "later" or "not
     // today" no longer applies to something already finished.
     await db.Reminder.update(reminder.id, {
