@@ -52,7 +52,7 @@ function CompanionPage() {
 
         <div className="rounded-3xl border border-border bg-card px-6 py-7">
           <p className="whitespace-pre-line text-2xl leading-relaxed text-foreground">{exchange.answer}</p>
-          {exchange.grounded ? null : (
+          {exchange.grounded || exchange.limited ? null : (
             <p className="mt-4 border-t border-border/70 pt-4 text-base text-muted-foreground">
               {t("noAnswerMemory")}
             </p>
