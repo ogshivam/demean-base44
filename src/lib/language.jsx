@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useId, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { toast } from "sonner";
+import { formatMessage } from "@/lib/message-format";
 
 const words = {
   en: { language: "Language", partial: "Navigation translated; other content remains in English.", today: "Today", memories: "My memories", people: "My people", overview: "Overview", reminders: "Reminders", routines: "Routines", priority: "Priority board", access: "People & access", invitations: "Invitations", activity: "Activity", archived: "Archived", space: "Care space", data: "Your data", signout: "Sign out", preview: "Preview their view", stories: "Stories to review", checkins: "Check-ins", chats: "Check-in chats", engagement: "Care engagement", moments: "Moments", trends: "Care trends", search: "Search" },
@@ -35,18 +36,23 @@ Object.assign(words.en, { aboutMe: "About me", careProfile: "Care profile", kind
 Object.assign(words.hi, { aboutMe: "मेरे बारे में", careProfile: "देखभाल प्रोफ़ाइल", kindCareNote: "देखभाल नोट", kindClinician: "डॉक्टर या क्लिनिक", places: "अन्य जगहें" });
 Object.assign(words.mr, { aboutMe: "माझ्याबद्दल", careProfile: "काळजी प्रोफाइल", kindCareNote: "काळजी नोंद", kindClinician: "डॉक्टर किंवा दवाखाना", places: "इतर ठिकाणे" });
 
-const LanguageContext = createContext({ language: "en", setLanguage: () => {}, t: (key) => words.en[key] || key });
+const LanguageContext = createContext({ language: "en", ready: false, setLanguage: () => {}, t: (key, params) => formatMessage(words.en[key] || key, params) });
 export const useLanguage = () => useContext(LanguageContext);
 
 export function LanguageProvider({ children }) {
-  const { user } = useAuth();
+  const { user, isLoadingAuth } = useAuth();
   const [language, setLanguage] = useState("en");
+  const [deviceReady, setDeviceReady] = useState(false);
+  const [accountReady, setAccountReady] = useState(false);
   useEffect(() => {
     try { const saved = localStorage.getItem("demean-language"); if (words[saved]) setLanguage(saved); } catch { /* Device storage is optional. */ }
+    setDeviceReady(true);
   }, []);
   useEffect(() => {
+    if (isLoadingAuth) { setAccountReady(false); return; }
     if (user?.preferred_language && words[user.preferred_language]) setLanguage(user.preferred_language);
-  }, [user?.id, user?.preferred_language]);
+    setAccountReady(true);
+  }, [isLoadingAuth, user?.id, user?.preferred_language]);
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   const selectLanguage = (value) => {
     if (!words[value]) return;
@@ -54,7 +60,7 @@ export function LanguageProvider({ children }) {
     try { localStorage.setItem("demean-language", value); } catch { /* Keep the preference for this visit. */ }
     if (user) base44.auth.updateMe({ preferred_language: value }).catch(() => toast.error("Language was changed on this device but could not be saved to your account."));
   };
-  return <LanguageContext.Provider value={{ language, setLanguage: selectLanguage, t: (key) => words[language][key] || words.en[key] || key }}>{children}</LanguageContext.Provider>;
+  return <LanguageContext.Provider value={{ language, ready: deviceReady && accountReady, setLanguage: selectLanguage, t: (key, params) => formatMessage(words[language][key] || words.en[key] || key, params) }}>{children}</LanguageContext.Provider>;
 }
 
 export function LanguageSelect() {

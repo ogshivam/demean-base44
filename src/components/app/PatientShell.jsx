@@ -21,8 +21,10 @@ const DESTINATIONS = [
  */
 export default function PatientShell({ children, role, spaces = [] }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const { t } = useLanguage();
+  const { t, ready } = useLanguage();
   const isCaregiverPreview = role && role !== "patient";
+
+  if (!ready) return <div aria-busy="true" className="min-h-screen bg-background" />;
 
   return (
     <PatientDisplayProvider>

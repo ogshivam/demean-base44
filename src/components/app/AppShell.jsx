@@ -64,7 +64,7 @@ function NavList({ membership, onNavigate }) {
             )}
           >
             <item.icon className="h-4 w-4 shrink-0" strokeWidth={1.7} />
-            {t(labels[item.label])}
+            {labels[item.label] ? t(labels[item.label]) : item.label}
           </Link>
         );
       })}
