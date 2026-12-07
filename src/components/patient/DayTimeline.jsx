@@ -1,6 +1,6 @@
 import { BellRing, Check, HandHeart, Sunrise, Timer } from "lucide-react";
 import { Image } from "@/components/ui/image";
-import { formatTime12 } from "@/lib/datetime";
+import { formatInstantTime12, formatTime12 } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/language";
 import { canAcknowledgeAt } from "@/lib/recurrence";
@@ -43,6 +43,7 @@ function DayItem({ item, url, busy, minutes, onDone, onSnooze, onHelp }) {
       className={cn(
         "rounded-3xl border bg-card p-6",
         item.done ? "border-primary/25 bg-primary/[0.04]" : "border-border",
+        item.resting && !item.done ? "opacity-70" : null,
       )}
     >
       <div className="flex items-center gap-2 text-lg font-semibold tabular-nums text-primary">
@@ -82,6 +83,10 @@ function DayItem({ item, url, busy, minutes, onDone, onSnooze, onHelp }) {
         <p className="mt-4 flex items-center gap-2 text-lg font-medium text-primary">
           <Check className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
           {t("done")}
+        </p>
+      ) : item.resting ? (
+        <p className="mt-4 text-lg font-medium text-muted-foreground">
+          {t("comingBackAt", { time: formatInstantTime12(item.snoozed_until) })}
         </p>
       ) : item.canAct === false ? null : (
         <>

@@ -10,6 +10,30 @@ export function formatTime12(value) {
   return `${hour}:${String(m).padStart(2, "0")} ${suffix}`;
 }
 
+/**
+ * An ISO instant -> "3:45 pm". `formatTime12` takes a wall-clock "HH:MM" and
+ * returns anything else untouched, so a timestamp such as `snoozed_until`
+ * needs this instead. Defaults to the device clock, which is what the person
+ * holding the phone is reading.
+ */
+export function formatInstantTime12(value, timeZone) {
+  if (!value) return "";
+  const at = new Date(value);
+  if (Number.isNaN(at.getTime())) return "";
+  try {
+    return new Intl.DateTimeFormat("en-GB", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+      ...(timeZone ? { timeZone } : {}),
+    })
+      .format(at)
+      .toLowerCase();
+  } catch {
+    return formatTime12(`${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`);
+  }
+}
+
 /** A long, calm date for the patient screen, in the care space's timezone. */
 export function formatDateLong(date = new Date(), timeZone = "UTC") {
   return new Intl.DateTimeFormat("en-GB", {

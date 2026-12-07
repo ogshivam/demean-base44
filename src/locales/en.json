@@ -165,5 +165,6 @@
   "vcNotToday": "Not today",
   "vcNothingSaid": "Nothing said — that is fine too.",
   "vcNothingYet": "Nothing here yet — that is fine too.",
-  "vcSaveFailed": "That could not be saved just now. What you wrote is still here — please try again."
+  "vcSaveFailed": "That could not be saved just now. What you wrote is still here — please try again.",
+  "comingBackAt": "Coming back at {time}"
 }

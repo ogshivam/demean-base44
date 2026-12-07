@@ -32,7 +32,17 @@ function PatientTodayPage() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const { data: bootstrap } = useCareSpace();
-  const { data: live, isLoading, isError } = useQuery({ queryKey: ["today"], queryFn: () => getToday() });
+  const {
+    data: live,
+    isLoading,
+    isError,
+  } = useQuery({
+    queryKey: ["today"],
+    queryFn: () => getToday(),
+    // A resting reminder has to come back on its own: this screen is often
+    // left open all day and the patient will not think to reload it.
+    refetchInterval: 60_000,
+  });
   // The saved copy belongs to one account in one care space; until both are
   // known it is neither read nor written.
   const scope =
@@ -151,7 +161,14 @@ function PatientTodayPage() {
       steps: routine.steps,
       cue: routine.cue,
     })),
-  ].filter((item) => !item.snoozed_until || new Date(item.snoozed_until).getTime() <= now);
+  ]
+    // A snoozed item used to be dropped from the list entirely, so "remind me
+    // later" made the card vanish with nothing in its place. It stays, marked,
+    // showing when it comes back.
+    .map((item) => ({
+      ...item,
+      resting: !!item.snoozed_until && new Date(item.snoozed_until).getTime() > now,
+    }));
 
   const busy = done.isPending || snooze.isPending || help.isPending;
 
