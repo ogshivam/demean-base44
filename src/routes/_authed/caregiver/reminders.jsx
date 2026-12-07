@@ -1,3 +1,4 @@
+import QueryError from "@/components/common/QueryError";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -32,7 +33,7 @@ function RemindersPage() {
   const [pendingDelete, setPendingDelete] = useState(null);
   const [describeOpen, setDescribeOpen] = useState(false);
 
-  const { data, isLoading } = useQuery({ queryKey: ["reminders"], queryFn: () => listReminders() });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["reminders"], queryFn: () => listReminders() });
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["reminders"] });
@@ -95,6 +96,7 @@ function RemindersPage() {
     onError: (error) => toast.error(error?.message || "That could not be set aside."),
   });
 
+  if (isError) return <QueryError retry={refetch} />;
   if (isLoading || !data) {
     return (
       <div className="space-y-6">
