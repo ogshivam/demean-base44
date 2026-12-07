@@ -26,7 +26,7 @@
 - [x] S4  b175d39  expire auth cache and redirect on query or mutation 401
 - [x] S5  fc2acc1  gate area layouts before loading
 - [x] S7  5674e55  remove token after page hydration; initial request referrer policy remains separate
-- [ ] S8  not started
+- [x] S8  76837ba  shorten signed URL and cache lifetimes
 - [ ] S12  not started
 - [ ] S13  not started
 - [ ] S14a  not started
