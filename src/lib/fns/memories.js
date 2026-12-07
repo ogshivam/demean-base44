@@ -26,6 +26,14 @@ const memorySchema = z.object({
   assets: z.array(assetSchema).max(12).optional(),
 });
 
+const REVISION_FIELDS = ["title", "body", "memory_date", "era", "place", "visibility", "people", "tags"];
+const revisionSnapshot = (memory) => Object.fromEntries(REVISION_FIELDS.map((key) => [key, memory[key] ?? (key === "people" || key === "tags" ? [] : key === "visibility" ? "patient" : "")]));
+async function saveMemoryRevision(db, access, user, memory) {
+  const assetIds = await snapshotMemoryAssets(db.MemoryAsset, access.space.id, memory.id);
+  await db.MemoryRevision.create({ care_space_id: access.space.id, memory_id: memory.id, actor_user_id: user.id, saved_at: new Date().toISOString(), snapshot: revisionSnapshot(memory), asset_ids: assetIds });
+  return assetIds;
+}
+
 async function assetsByMemory(db, careSpaceId, memoryIds) {
   if (!memoryIds.length) return new Map();
   const grouped = new Map();
@@ -228,9 +236,7 @@ export const updateMemory = createServerFn({ method: "POST" })
 
     // Preserve the exact prior text before making any changes. Revision data is
     // service-role only and is exposed through the same memory permissions.
-    const snapshot = Object.fromEntries(["title", "body", "memory_date", "era", "place", "visibility", "people", "tags"].map((key) => [key, memory[key] ?? (key === "people" || key === "tags" ? [] : key === "visibility" ? "patient" : "")]));
-    const assetIds = await snapshotMemoryAssets(db.MemoryAsset, access.space.id, memory.id);
-    await db.MemoryRevision.create({ care_space_id: access.space.id, memory_id: memory.id, actor_user_id: context.user.id, saved_at: new Date().toISOString(), snapshot, asset_ids: assetIds });
+    await saveMemoryRevision(db, access, context.user, memory);
 
     const removed = data.removed_asset_ids || [];
     if (removed.length) {
@@ -309,13 +315,10 @@ export const restoreMemoryRevision = createServerFn({ method: "POST" })
     const revision = await db.MemoryRevision.get(data.revision_id).catch(() => null);
     if (!memory || memory.archived || memory.care_space_id !== access.space.id || !revision || revision.care_space_id !== access.space.id || revision.memory_id !== memory.id) throw fail(404, "That version could not be found.");
     if (data.restore_media && !Array.isArray(revision.asset_ids)) throw fail(400, "This version has no media history available.");
-    const fields = ["title", "body", "memory_date", "era", "place", "visibility", "people", "tags"];
-    const snapshot = Object.fromEntries(fields.map((key) => [key, memory[key] ?? (key === "people" || key === "tags" ? [] : key === "visibility" ? "patient" : "")]));
-    const assetIds = await snapshotMemoryAssets(db.MemoryAsset, access.space.id, memory.id);
-    await db.MemoryRevision.create({ care_space_id: access.space.id, memory_id: memory.id, actor_user_id: context.user.id, saved_at: new Date().toISOString(), snapshot, asset_ids: assetIds });
+    const assetIds = await saveMemoryRevision(db, access, context.user, memory);
     try {
       if (data.restore_media) await restoreMemoryAssets(db.MemoryAsset, access.space.id, memory.id, revision.asset_ids, access.member.full_name || access.member.email || "");
-      await db.Memory.update(memory.id, Object.fromEntries(fields.map((key) => [key, revision.snapshot?.[key] ?? (key === "people" || key === "tags" ? [] : key === "visibility" ? "patient" : "")])));
+      await db.Memory.update(memory.id, revisionSnapshot(revision.snapshot || {}));
     } catch (error) {
       if (data.restore_media) await restoreMemoryAssets(db.MemoryAsset, access.space.id, memory.id, assetIds).catch(() => {});
       throw error;
@@ -386,8 +389,9 @@ export const addVoiceNote = createServerFn({ method: "POST" })
     const access = await requireMember(base44, context.user, "memories", "edit");
     const db = base44.asServiceRole.entities;
     const memory = await db.Memory.get(data.memory_id).catch(() => null);
-    if (!memory || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
+    if (!memory || memory.archived || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
     await requireOwnedUploads(db, access, context.user, "memory", [data.file_uri]);
+    await saveMemoryRevision(db, access, context.user, memory);
 
     const existing = await db.MemoryAsset.filter({ memory_id: memory.id }, { limit: 60 });
     const asset = await db.MemoryAsset.create({
@@ -421,6 +425,8 @@ export const transcribeVoiceNote = createServerFn({ method: "POST" })
     const base44 = context.getBase44();
     const access = await requireMember(base44, context.user, "memories", "edit");
     const asset = await ownedAsset(base44, access, data.asset_id);
+    const memory = await base44.asServiceRole.entities.Memory.get(asset.memory_id).catch(() => null);
+    if (asset.archived || !memory || memory.archived || memory.care_space_id !== access.space.id) throw fail(404, "That recording could not be found.");
     if (asset.kind !== "audio") throw fail(400, "Only a recording can be transcribed.");
 
     await reserveAiAttempt(base44, access, context.user, "recording transcription");
@@ -450,15 +456,16 @@ export const saveTranscript = createServerFn({ method: "POST" })
     const access = await requireMember(base44, context.user, "memories", "edit");
     const db = base44.asServiceRole.entities;
     const asset = await ownedAsset(base44, access, data.asset_id);
+    if (asset.kind !== "audio" || asset.archived) throw fail(404, "That recording could not be found.");
+    const memory = await db.Memory.get(asset.memory_id).catch(() => null);
+    if (!memory || memory.archived || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
+    if (data.append_to_body) await saveMemoryRevision(db, access, context.user, memory);
 
     await db.MemoryAsset.update(asset.id, { transcript: data.transcript });
 
     if (data.append_to_body) {
-      const memory = await db.Memory.get(asset.memory_id).catch(() => null);
-      if (memory && memory.care_space_id === access.space.id) {
-        const body = [memory.body, data.transcript].filter(Boolean).join("\n\n").slice(0, 6000);
-        await db.Memory.update(memory.id, { body });
-      }
+      const body = [memory.body, data.transcript].filter(Boolean).join("\n\n").slice(0, 6000);
+      await db.Memory.update(memory.id, { body });
     }
 
     await audit(base44, access, {
@@ -477,6 +484,12 @@ export const deleteVoiceNote = createServerFn({ method: "POST" })
     const base44 = context.getBase44();
     const access = await requireMember(base44, context.user, "memories", "edit");
     const asset = await ownedAsset(base44, access, data.asset_id);
+    if (asset.kind !== "audio") throw fail(400, "Only a recording can be removed here.");
+    if (asset.archived) return { ok: true };
+    const db = base44.asServiceRole.entities;
+    const memory = await db.Memory.get(asset.memory_id).catch(() => null);
+    if (!memory || memory.archived || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
+    await saveMemoryRevision(db, access, context.user, memory);
     await base44.asServiceRole.entities.MemoryAsset.update(asset.id, {
       archived: true,
       archived_at: new Date().toISOString(),
@@ -641,10 +654,10 @@ export const findSimilarMemories = createServerFn({ method: "POST" })
 async function writableRecording(base44, access, user, assetId) {
   const db = base44.asServiceRole.entities;
   const asset = await db.MemoryAsset.get(assetId).catch(() => null);
-  if (!asset || asset.care_space_id !== access.space.id) throw fail(404, "That recording could not be found.");
+  if (!asset || asset.archived || asset.care_space_id !== access.space.id) throw fail(404, "That recording could not be found.");
   if (asset.kind !== "audio") throw fail(400, "Only a recording can be written down.");
   const memory = await db.Memory.get(asset.memory_id).catch(() => null);
-  if (!memory || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
+  if (!memory || memory.archived || memory.care_space_id !== access.space.id || (access.role === "patient" && memory.visibility === "caregiver")) throw fail(404, "That memory could not be found.");
   const mayWrite = access.can("memories", "edit") || memory.created_by_id === user.id;
   if (!mayWrite) throw fail(403, "You can only write down your own recordings.");
   return { asset, memory };
@@ -686,6 +699,10 @@ export const saveOwnTranscript = createServerFn({ method: "POST" })
     const access = await requireMember(base44, context.user, "memories", "view");
     const { asset, memory } = await writableRecording(base44, access, context.user, data.asset_id);
     const db = base44.asServiceRole.entities;
+
+    if (data.append_to_body && !String(memory.body || "").trim()) {
+      await saveMemoryRevision(db, access, context.user, memory);
+    }
 
     await db.MemoryAsset.update(asset.id, { transcript: data.transcript });
 

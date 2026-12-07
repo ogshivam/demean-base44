@@ -62,7 +62,7 @@ Baseline: `a71581a` (the current remote main when this work began). The original
 | B29 | Fixed in code | Each search group has independent cursor-based Show more; real backend cursor behavior remains unverified. |
 | B30 | Fixed | Preview object URLs are revoked. |
 | N1 | Already present | Archive UI existed in the current baseline; its icon now has an accessible name. |
-| N2 | Partial | New edit revisions can explicitly restore text and media; legacy text-only revisions remain text-only. Revision records are exported and erased with the care space. Media-only changes outside the edit flow and edits before deployment have no earlier snapshot; entity provisioning is required. |
+| N2 | Partial | New edit revisions can explicitly restore text and media; legacy text-only revisions remain text-only. Revision records are exported and erased with the care space. Voice-note additions and removals also save a revision. Transcript-only edits and edits before deployment have no earlier snapshot; entity provisioning is required. |
 
 ## Security and session
 
