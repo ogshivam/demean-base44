@@ -875,12 +875,24 @@ export const getMediaUrls = createServerFn({ method: "POST" })
   .validator(z.object({ asset_ids: z.array(z.string().max(80)).max(30) }))
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
-    const access = await requireActiveMember(base44, context.user);
+    const access = await requireMember(base44, context.user, "memories", "view");
     if (!data.asset_ids.length) return {};
-    const assets = await base44.asServiceRole.entities.MemoryAsset.filter({
+    const db = base44.asServiceRole.entities;
+    const candidates = await db.MemoryAsset.filter({
       id: { $in: data.asset_ids },
       care_space_id: access.space.id,
+      archived: { $ne: true },
     });
+    const parentIds = [...new Set(candidates.map((asset) => asset.memory_id).filter(Boolean))];
+    if (!parentIds.length) return {};
+    const parents = await db.Memory.filter({
+      id: { $in: parentIds },
+      care_space_id: access.space.id,
+      archived: { $ne: true },
+      ...(access.role === "patient" ? { visibility: { $ne: "caregiver" } } : {}),
+    });
+    const visibleParents = new Set(parents.map((memory) => memory.id));
+    const assets = candidates.filter((asset) => visibleParents.has(asset.memory_id));
     if (!assets.length) return {};
 
     // Opening one photograph is recorded; loading a whole gallery is not, so the
