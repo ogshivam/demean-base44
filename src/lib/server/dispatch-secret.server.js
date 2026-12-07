@@ -47,7 +47,12 @@ function noteFailure(request) {
   const now = Date.now();
   const entry = failures.get(key);
   if (!entry || now - entry.first > WINDOW_MS) {
-    if (failures.size >= MAX_TRACKED) failures.clear();
+    if (failures.size >= MAX_TRACKED) {
+      for (const [trackedKey, tracked] of failures) {
+        if (now - tracked.first > WINDOW_MS) failures.delete(trackedKey);
+      }
+      if (failures.size >= MAX_TRACKED) return;
+    }
     failures.set(key, { count: 1, first: now });
     return;
   }
