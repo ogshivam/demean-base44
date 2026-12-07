@@ -1,3 +1,4 @@
+import QueryError from "@/components/common/QueryError";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, HeartHandshake } from "lucide-react";
@@ -51,7 +52,7 @@ function CaregiverVoiceCheckInsPage() {
             <Skeleton className="h-28 rounded-3xl" />
             <Skeleton className="h-28 rounded-3xl" />
           </>
-        ) : items.length ? (
+        ) : list.isError ? <QueryError retry={list.refetch} /> : items.length ? (
           items.map((entry) => <VoiceCheckInRow key={entry.id} entry={entry} canReview={list.data?.can_review} />)
         ) : (
           <EmptyState
