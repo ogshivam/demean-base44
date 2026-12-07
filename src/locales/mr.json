@@ -153,5 +153,13 @@
   "memoryOfDay": "आजची आठवण",
   "waiting": "बाकी आहे",
   "important": "महत्त्वाचे",
-  "dismissNotification": "सूचना काढा"
+  "dismissNotification": "सूचना काढा",
+  "displayTextSize": "अक्षरांचा आकार",
+  "displayTitle": "अक्षरांचा आकार आणि कॉन्ट्रास्ट",
+  "displayDescription": "वाचायला जे सोपे वाटेल ते निवडा. प्रत्येक स्क्रीनवर हीच निवड राहील.",
+  "displayStandard": "सामान्य",
+  "displayLarge": "मोठा",
+  "displayExtraLarge": "अधिक मोठा",
+  "displayContrast": "अधिक कॉन्ट्रास्ट",
+  "displayContrastHelp": "अधिक गडद अक्षरे आणि स्पष्ट कडा."
 }

@@ -153,5 +153,13 @@
   "memoryOfDay": "Memory of the day",
   "waiting": "Waiting",
   "important": "Important",
-  "dismissNotification": "Dismiss notification"
+  "dismissNotification": "Dismiss notification",
+  "displayTextSize": "Text size",
+  "displayTitle": "Text size and contrast",
+  "displayDescription": "Choose what is easiest to read. It stays this way on every screen.",
+  "displayStandard": "Standard",
+  "displayLarge": "Large",
+  "displayExtraLarge": "Extra large",
+  "displayContrast": "Higher contrast",
+  "displayContrastHelp": "Darker words and stronger outlines."
 }
