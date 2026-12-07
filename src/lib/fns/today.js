@@ -91,7 +91,11 @@ export const getToday = createServerFn({ method: "POST" })
     );
 
     const memories = memoryPage.items || [];
-    const ofDay = memories.length ? memories[dayHash(now.date) % memories.length] : null;
+    const selectedMemories = memoryTotal ? await db.Memory.filter(
+      { care_space_id: access.space.id, archived: { $ne: true }, visibility: { $ne: "caregiver" } },
+      "-created_date", 1, dayHash(now.date) % memoryTotal,
+    ) : [];
+    const ofDay = selectedMemories[0] || null;
     const profile = profiles[0] || null;
 
     return {
