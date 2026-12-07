@@ -124,7 +124,7 @@ export async function audit(base44, access, { action, resource_type, resource_id
   });
 }
 
-export async function signFile(base44, fileUri, expiresIn = 1800) {
+export async function signFile(base44, fileUri, expiresIn = 300) {
   if (!fileUri) return null;
   if (/^https?:\/\//.test(fileUri)) return fileUri;
   const { signed_url } = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({

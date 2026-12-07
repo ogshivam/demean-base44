@@ -11,7 +11,7 @@ export function useMediaUrls(assetIds = []) {
     queryKey: ["media", ids],
     queryFn: () => getMediaUrls({ data: { asset_ids: ids } }),
     enabled: ids.length > 0,
-    staleTime: 25 * 60 * 1000,
+    staleTime: 4 * 60 * 1000,
   });
   return data || {};
 }
