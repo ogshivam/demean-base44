@@ -1,3 +1,4 @@
+import QueryError from "@/components/common/QueryError";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -27,7 +28,7 @@ function ReviewPage() {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(null);
   const [returning, setReturning] = useState(null);
-  const { data, isLoading, error } = useQuery({ queryKey: ["stories"], queryFn: () => listStories() });
+  const { data, isLoading, error, refetch } = useQuery({ queryKey: ["stories"], queryFn: () => listStories() });
 
   const review = useMutation({
     mutationFn: (payload) => reviewStory({ data: payload }),
@@ -44,6 +45,7 @@ function ReviewPage() {
   });
 
   if (error) {
+    if (error.status !== 403) return <QueryError retry={refetch} />;
     return (
       <div className="space-y-6">
         <PageHeader title="Stories to review" />
