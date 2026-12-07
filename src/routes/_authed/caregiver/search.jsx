@@ -7,6 +7,7 @@ import EmptyState from "@/components/common/EmptyState";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { searchEverything } from "@/lib/fns/search";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/search")({
   head: () => ({ meta: [{ title: "Search — Demean" }] }),
@@ -32,6 +33,7 @@ function useDebounced(value, delay = 300) {
 }
 
 function SearchPage() {
+  const { t } = useLanguage();
   const [term, setTerm] = useState("");
   const query = useDebounced(term.trim());
 
@@ -44,8 +46,8 @@ function SearchPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Search"
-        description="One place to look across memories, reminders, routines and people in this care space."
+        title={t("search")}
+        description={t("searchIntro")}
       />
 
       <div className="relative">
@@ -57,8 +59,8 @@ function SearchPage() {
         <Input
           value={term}
           onChange={(event) => setTerm(event.target.value)}
-          placeholder="A name, a place, a word from a story"
-          aria-label="Search this care space"
+          placeholder={t("searchPlaceholder")}
+          aria-label={t("searchLabel")}
           className="h-12 rounded-2xl pl-9 text-base"
           autoFocus
         />
@@ -66,7 +68,7 @@ function SearchPage() {
 
       {query.length < 2 ? (
         <p className="rounded-2xl border border-border bg-secondary/40 px-5 py-4 text-sm leading-relaxed text-muted-foreground">
-          Type at least two letters. Only what you are allowed to see in this care space is searched.
+          {t("searchHint")}
         </p>
       ) : isFetching ? (
         <>
@@ -81,7 +83,7 @@ function SearchPage() {
               <section key={group.key} className="space-y-2">
                 <div className="flex items-center gap-2">
                   <Icon className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
-                  <h2 className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{group.label}</h2>
+                  <h2 className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{t(({ memories: "caregiverMemories", reminders: "reminders", routines: "routines", people: "caregiverPeople" })[group.key])}</h2>
                 </div>
                 <ul className="space-y-2">
                   {group.items.map((item) => (
@@ -103,8 +105,8 @@ function SearchPage() {
       ) : (
         <EmptyState
           icon={SearchIcon}
-          title="Nothing matches that"
-          body="Try a shorter word, or a name the family would have used."
+          title={t("searchEmpty")}
+          body={t("searchEmptyHelp")}
         />
       )}
     </div>

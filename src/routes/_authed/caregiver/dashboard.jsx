@@ -15,6 +15,7 @@ import { markNotificationRead } from "@/lib/fns/access";
 import { getCaregiverDashboard } from "@/lib/fns/today";
 import { useMediaUrls } from "@/lib/useMediaUrls";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/dashboard")({
   head: () => ({ meta: [{ title: "Overview — Demean" }] }),
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/_authed/caregiver/dashboard")({
 });
 
 function DashboardPage() {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ["dashboard"], queryFn: () => getCaregiverDashboard() });
   const [memoryOpen, setMemoryOpen] = useState(false);
@@ -64,12 +66,12 @@ function DashboardPage() {
             {data.can.memories_create ? (
               <Button className="rounded-full" onClick={() => setMemoryOpen(true)}>
                 <Plus className="mr-2 h-4 w-4" strokeWidth={1.9} />
-                Add memory
+                {t("addMemory")}
               </Button>
             ) : null}
             {data.can.reminders_create ? (
               <Button variant="outline" className="rounded-full" onClick={() => setReminderOpen(true)}>
-                Add reminder
+                {t("addReminder")}
               </Button>
             ) : null}
           </>
@@ -77,14 +79,14 @@ function DashboardPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatTile label="Memories kept" value={stats.memories} icon={Images} />
+        <StatTile label={t("memoriesKept")} value={stats.memories} icon={Images} />
         <StatTile
-          label="Done today"
+          label={t("doneToday")}
           value={`${stats.done_today} of ${stats.due_today}`}
           icon={Check}
-          hint="Marked done — not a medical record"
+          hint={t("notMedicalRecord")}
         />
-        <StatTile label="People close by" value={stats.people} icon={Users} />
+        <StatTile label={t("peopleClose")} value={stats.people} icon={Users} />
       </div>
 
       {data.notifications.length ? (
@@ -101,7 +103,7 @@ function DashboardPage() {
                     type="button"
                     onClick={() => dismiss.mutate(notification.id)}
                     className="shrink-0 rounded-full p-1 text-muted-foreground transition-colors hover:bg-accent/20 hover:text-foreground"
-                    aria-label="Dismiss notification"
+                    aria-label={t("dismissNotification")}
                   >
                     <X className="h-3.5 w-3.5" strokeWidth={2} />
                   </button>
@@ -117,9 +119,9 @@ function DashboardPage() {
       <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
         <section className="rounded-3xl border border-border/70 bg-card p-6">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-xl text-foreground">Today’s reminders</h2>
+            <h2 className="font-display text-xl text-foreground">{t("todaysReminders")}</h2>
             <Link to="/caregiver/reminders" className="text-xs font-medium text-primary hover:underline">
-              All reminders
+              {t("allReminders")}
             </Link>
           </div>
           {data.reminders_today.length ? (
@@ -133,11 +135,11 @@ function DashboardPage() {
                   {reminder.acknowledged_today ? (
                     <span className="flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">
                       <Check className="h-3 w-3" strokeWidth={2.4} />
-                      Done
+                      {t("done")}
                     </span>
                   ) : (
                     <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
-                      {reminder.priority === "high" ? "Important" : "Waiting"}
+                      {t(reminder.priority === "high" ? "important" : "waiting")}
                     </span>
                   )}
                 </li>
@@ -153,7 +155,7 @@ function DashboardPage() {
 
         <section className="overflow-hidden rounded-3xl border border-border/70 bg-card">
           <div className="flex items-center justify-between px-6 pt-6">
-            <h2 className="font-display text-xl text-foreground">Memory of the day</h2>
+            <h2 className="font-display text-xl text-foreground">{t("memoryOfDay")}</h2>
             <BellRing className="h-4 w-4 text-muted-foreground" strokeWidth={1.6} />
           </div>
           {data.memory_of_the_day ? (

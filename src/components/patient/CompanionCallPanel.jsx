@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import useCompanionCall from "@/hooks/useCompanionCall";
 import { COMPANION_NAME } from "@/lib/companion-persona";
 import { saveCompanionConversation } from "@/lib/fns/companion-call";
+import { useLanguage } from "@/lib/language";
 
 /**
  * The conversation itself. One screen at a time, one large action per screen,
@@ -16,6 +17,7 @@ import { saveCompanionConversation } from "@/lib/fns/companion-call";
  * stay mounted from the moment the call connects, or the remote voice is lost.
  */
 export default function CompanionCallPanel({ patientName, onClose, onSaved }) {
+  const { t } = useLanguage();
   const call = useCompanionCall();
   const [outcome, setOutcome] = useState(""); // "" | kept | failed
 
@@ -34,10 +36,10 @@ export default function CompanionCallPanel({ patientName, onClose, onSaved }) {
     <div className="space-y-5 py-4" role="status">
       <div className="flex items-center gap-3 text-lg text-muted-foreground">
         <Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" />
-        Connecting…
+        {t("connecting")}
       </div>
       <p className="text-lg leading-relaxed text-muted-foreground">
-        {COMPANION_NAME} will say hello in a moment.
+        {COMPANION_NAME} {t("willSayHello")}
       </p>
     </div>
   );
@@ -46,18 +48,18 @@ export default function CompanionCallPanel({ patientName, onClose, onSaved }) {
     <div className="space-y-6 py-2">
       <div className="rounded-3xl border border-accent/40 bg-accent/[0.06] px-5 py-6" aria-live="polite">
         <p className="text-xl leading-relaxed text-foreground">
-          {call.captions.ada || `${COMPANION_NAME} is listening…`}
+          {call.captions.ada || `${COMPANION_NAME} ${t("listening")}`}
         </p>
         {call.captions.you ? (
           <p className="mt-3 border-t border-border/60 pt-3 text-base leading-relaxed text-muted-foreground">
-            You said: {call.captions.you}
+            {t("youSaid")} {call.captions.you}
           </p>
         ) : null}
       </div>
 
       {call.needsAudioTap ? (
         <Button onClick={call.resumeAudio} className="min-h-[3.5rem] w-full rounded-2xl text-lg">
-          Turn on the sound
+          {t("turnSoundOn")}
         </Button>
       ) : null}
 
@@ -68,16 +70,16 @@ export default function CompanionCallPanel({ patientName, onClose, onSaved }) {
           ) : (
             <Mic className="mr-2 h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
           )}
-          {call.muted ? "Turn my microphone on" : "Mute my microphone"}
+          {t(call.muted ? "micOn" : "micMute")}
         </Button>
         <Button variant="secondary" onClick={call.hangUp} className="min-h-[3.5rem] rounded-2xl text-lg">
           <PhoneOff className="mr-2 h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-          Finish
+          {t("finish")}
         </Button>
       </div>
 
       <p className="text-base leading-relaxed text-muted-foreground">
-        {COMPANION_NAME} is an AI helper, not a person. You can stop at any time.
+        {COMPANION_NAME} {t("aiHelper")}
       </p>
     </div>
   );
@@ -88,10 +90,10 @@ export default function CompanionCallPanel({ patientName, onClose, onSaved }) {
     outcome === "kept" ? (
       <div className="space-y-6 py-4" role="status">
         <p className="text-xl leading-relaxed text-foreground">
-          Kept. Your family can read it when they look at your day.
+          {t("keptFamily")}
         </p>
         <Button onClick={onClose} className="min-h-[3.5rem] w-full rounded-2xl text-lg">
-          Close
+          {t("close")}
         </Button>
       </div>
     ) : (
@@ -106,15 +108,15 @@ export default function CompanionCallPanel({ patientName, onClose, onSaved }) {
           </div>
         ) : (
           <p className="text-xl leading-relaxed text-foreground">
-            Thank you for talking{greeting}. That was a good few minutes.
+            {t("thankTalking")}{greeting}. {t("goodMinutes")}
           </p>
         )}
 
         {nothingToKeep ? null : (
           <div className="space-y-3">
-            <p className="text-lg font-medium text-foreground">Would you like to keep what we talked about?</p>
+            <p className="text-lg font-medium text-foreground">{t("keepConversation")}</p>
             <p className="text-base leading-relaxed text-muted-foreground">
-              Nothing is kept unless you choose. Only your family in this care space can read it.
+              {t("keepExplanation")}
             </p>
             <Button
               onClick={() => keep.mutate()}
@@ -126,11 +128,11 @@ export default function CompanionCallPanel({ patientName, onClose, onSaved }) {
               ) : (
                 <Sparkles className="mr-2 h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
               )}
-              Keep it
+              {t("keepIt")}
             </Button>
             {outcome === "failed" ? (
               <p role="alert" className="text-base text-destructive">
-                That didn't save. Please try again.
+                {t("saveError")}
               </p>
             ) : null}
           </div>
@@ -139,11 +141,11 @@ export default function CompanionCallPanel({ patientName, onClose, onSaved }) {
         <div className="grid gap-3 sm:grid-cols-2">
           {call.status === "error" ? (
             <Button variant="outline" onClick={call.connect} className="min-h-[3.5rem] rounded-2xl text-lg">
-              Try again
+              {t("retry")}
             </Button>
           ) : null}
           <Button variant="outline" onClick={onClose} className="min-h-[3.5rem] rounded-2xl text-lg">
-            {nothingToKeep ? "Close" : "Don't keep it"}
+            {t(nothingToKeep ? "close" : "dontKeep")}
           </Button>
         </div>
 
@@ -152,7 +154,7 @@ export default function CompanionCallPanel({ patientName, onClose, onSaved }) {
             to="/patient/companion"
             className="block text-center text-lg font-medium text-primary underline-offset-4 hover:underline"
           >
-            Ask in writing instead
+            {t("askWriting")}
           </Link>
         ) : null}
       </div>
@@ -162,18 +164,17 @@ export default function CompanionCallPanel({ patientName, onClose, onSaved }) {
     <div className="space-y-6 py-4">
       <div>
         <h3 className="font-display text-2xl leading-snug text-foreground">
-          Talk with {COMPANION_NAME}
+          {t("talkWith")} {COMPANION_NAME}
           {greeting}
         </h3>
         <p className="mt-3 text-lg leading-relaxed text-muted-foreground">
-          Out loud, for as long as you like. {COMPANION_NAME} only knows what your family has written down.
+          {t("voiceIntro")} {COMPANION_NAME} {t("voiceKnowledge")}
         </p>
       </div>
 
       <div className="rounded-2xl border border-border bg-secondary/50 px-5 py-4">
         <p className="text-base leading-relaxed text-foreground/80">
-          {COMPANION_NAME} will ask to use your microphone. Nothing is recorded, and nothing is kept unless you
-          choose to keep it at the end.
+          {COMPANION_NAME} {t("micConsent")}
         </p>
       </div>
 
@@ -186,10 +187,10 @@ export default function CompanionCallPanel({ patientName, onClose, onSaved }) {
       <div className="space-y-3">
         <Button onClick={call.connect} className="min-h-[4rem] w-full rounded-2xl text-xl">
           <Mic className="mr-2 h-6 w-6" strokeWidth={1.8} aria-hidden="true" />
-          Start talking
+          {t("startTalking")}
         </Button>
         <Button variant="ghost" onClick={onClose} className="min-h-[3rem] w-full rounded-2xl text-lg">
-          Not now
+          {t("notNow")}
         </Button>
       </div>
     </div>

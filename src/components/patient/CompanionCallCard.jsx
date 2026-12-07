@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import CompanionCallPanel from "@/components/patient/CompanionCallPanel";
 import { COMPANION_NAME } from "@/lib/companion-persona";
 import { getCompanionVoiceSetup } from "@/lib/fns/companion-call";
+import { useLanguage } from "@/lib/language";
 
 /**
  * The one tap that starts a conversation. It is only on screen when the family
@@ -13,6 +14,7 @@ import { getCompanionVoiceSetup } from "@/lib/fns/companion-call";
  * a button that cannot work.
  */
 export default function CompanionCallCard() {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const { data } = useQuery({ queryKey: ["companion-voice"], queryFn: () => getCompanionVoiceSetup() });
@@ -22,7 +24,7 @@ export default function CompanionCallCard() {
   return (
     <section aria-labelledby="companion-talk">
       <h2 id="companion-talk" className="text-lg font-semibold text-foreground">
-        A few minutes together
+        {t("togetherMinutes")}
       </h2>
       <button
         type="button"
@@ -34,17 +36,17 @@ export default function CompanionCallCard() {
         </span>
         <span>
           <span className="block font-display text-2xl leading-snug text-foreground">
-            Talk with {COMPANION_NAME}
+            {t("talkWith")} {COMPANION_NAME}
           </span>
           <span className="mt-1 block text-lg leading-relaxed text-muted-foreground">
-            Out loud, for as long as you like.
+            {t("talkOutLoud")}
           </span>
         </span>
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[92vh] max-w-lg overflow-y-auto rounded-3xl p-6">
-          <DialogTitle className="sr-only">Talk with {COMPANION_NAME}</DialogTitle>
+          <DialogTitle className="sr-only">{t("talkWith")} {COMPANION_NAME}</DialogTitle>
           <CompanionCallPanel
             patientName={data.patient_name}
             onClose={() => setOpen(false)}

@@ -15,6 +15,7 @@ import { formatTime12 } from "@/lib/datetime";
 import { describeRecurrence } from "@/lib/recurrence";
 import { deleteReminder, dismissReminder, listReminders, saveReminder, snoozeReminder } from "@/lib/fns/reminders";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/reminders")({
   head: () => ({ meta: [{ title: "Reminders — Demean" }] }),
@@ -24,6 +25,7 @@ export const Route = createFileRoute("/_authed/caregiver/reminders")({
 
 
 function RemindersPage() {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -118,18 +120,18 @@ function RemindersPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Reminders"
-        description="Routines for the day. They appear on the Today screen at their time — a reminder is never treated as proof that something was done."
+        title={t("reminders")}
+        description={t("reminderIntro")}
         actions={
           data.can_create ? (
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" className="rounded-full" onClick={() => setDescribeOpen(true)}>
                 <Sparkles className="mr-2 h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-                Describe it
+                {t("describeIt")}
               </Button>
               <Button className="rounded-full" onClick={openNew}>
                 <Plus className="mr-2 h-4 w-4" strokeWidth={1.9} />
-                New reminder
+                {t("newReminder")}
               </Button>
             </div>
           ) : null
@@ -139,7 +141,7 @@ function RemindersPage() {
       {data.items.length ? (
         <>
           <ReminderGroup
-            title="Active routines"
+            title={t("activeRoutines")}
             reminders={active}
             data={data}
             onEdit={openEdit}
@@ -150,7 +152,7 @@ function RemindersPage() {
           />
           {paused.length ? (
             <ReminderGroup
-              title="Paused"
+              title={t("paused")}
               reminders={paused}
               data={data}
               onEdit={openEdit}
@@ -162,12 +164,12 @@ function RemindersPage() {
       ) : (
         <EmptyState
           icon={BellRing}
-          title="No reminders yet"
-          body="Add the small anchors of the day — morning tablets, a walk after lunch, tea at four."
+          title={t("noReminders")}
+          body={t("noRemindersBody")}
           action={
             data.can_create ? (
               <Button className="rounded-full" onClick={openNew}>
-                Add the first reminder
+                {t("firstReminder")}
               </Button>
             ) : null
           }

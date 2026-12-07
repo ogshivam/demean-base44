@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import LiveStatus from "@/components/patient/LiveStatus";
 import VoiceQuestionInput from "@/components/patient/VoiceQuestionInput";
 import { askCompanion, getCompanion } from "@/lib/fns/companion";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/patient/companion")({
   head: () => ({ meta: [{ title: "Ask about your life — Demean" }] }),
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/_authed/patient/companion")({
 });
 
 function CompanionPage() {
+  const { t } = useLanguage();
   const { data } = useQuery({ queryKey: ["companion"], queryFn: () => getCompanion() });
   const [question, setQuestion] = useState("");
   const [exchange, setExchange] = useState(null);
@@ -45,20 +47,20 @@ function CompanionPage() {
   if (exchange) {
     return (
       <div className="space-y-6 pt-2">
-        <LiveStatus>Your answer is ready. It is below your question.</LiveStatus>
+        <LiveStatus>{t("answerReady")}</LiveStatus>
         <h1 className="font-display text-3xl leading-tight text-foreground">{exchange.question}</h1>
 
         <div className="rounded-3xl border border-border bg-card px-6 py-7">
           <p className="whitespace-pre-line text-2xl leading-relaxed text-foreground">{exchange.answer}</p>
           {exchange.grounded ? null : (
             <p className="mt-4 border-t border-border/70 pt-4 text-base text-muted-foreground">
-              This isn't in the memories your family has added.
+              {t("noAnswerMemory")}
             </p>
           )}
 
           {exchange.sources?.length ? (
             <div className="mt-4 border-t border-border/70 pt-4">
-              <p className="text-base text-muted-foreground">From your memories</p>
+              <p className="text-base text-muted-foreground">{t("fromMemories")}</p>
               <ul className="mt-2 space-y-1">
                 {exchange.sources.map((source) => (
                   <li key={source.id}>
@@ -81,7 +83,7 @@ function CompanionPage() {
           className="min-h-[3.5rem] w-full rounded-2xl text-lg"
           onClick={() => setExchange(null)}
         >
-          Ask something else
+          {t("askAnother")}
         </Button>
       </div>
     );
@@ -90,9 +92,9 @@ function CompanionPage() {
   return (
     <div className="space-y-7 pt-2">
       <div>
-        <h1 className="font-display text-4xl leading-tight text-foreground">Ask about your life</h1>
+        <h1 className="font-display text-4xl leading-tight text-foreground">{t("askLife")}</h1>
         <p className="mt-3 text-lg leading-relaxed text-muted-foreground">
-          I only know what your family has written down. If I don't know something, I'll say so.
+          {t("companionIntro")}
         </p>
       </div>
 
@@ -102,15 +104,15 @@ function CompanionPage() {
           className="flex items-center gap-3 rounded-3xl border border-border bg-card px-6 py-7 text-xl text-muted-foreground"
         >
           <Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" />
-          Thinking…
+          {t("thinking")}
         </div>
       ) : null}
 
       {data && !data.has_memories ? (
         <div className="rounded-3xl border border-dashed border-border bg-card/50 px-6 py-12 text-center">
-          <p className="text-xl text-foreground">Nothing has been written down yet.</p>
+          <p className="text-xl text-foreground">{t("nothingWritten")}</p>
           <p className="mt-2 text-lg text-muted-foreground">
-            Ask your family to add a memory, and I'll be able to help.
+            {t("askFamilyAdd")}
           </p>
         </div>
       ) : null}
@@ -146,13 +148,13 @@ function CompanionPage() {
 
             <div className="space-y-3">
               <label htmlFor="companion-question" className="block text-lg font-medium text-foreground">
-                Or ask in your own words
+                {t("askOwnWords")}
               </label>
               <Input
                 id="companion-question"
                 value={question}
                 onChange={(event) => setQuestion(event.target.value)}
-                placeholder="What was my garden like?"
+                placeholder={t("exampleQuestion")}
                 maxLength={300}
                 className="h-14 rounded-2xl text-lg"
               />
@@ -162,7 +164,7 @@ function CompanionPage() {
                 disabled={question.trim().length < 2}
               >
                 <Sparkles className="mr-2 h-5 w-5" strokeWidth={1.8} />
-                Ask
+                {t("ask")}
               </Button>
             </div>
           </form>
@@ -175,7 +177,7 @@ function CompanionPage() {
           className="flex items-start gap-3 rounded-2xl border border-destructive/40 bg-destructive/[0.06] px-5 py-4"
         >
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" strokeWidth={1.8} aria-hidden="true" />
-          <p className="text-lg leading-relaxed text-foreground">That didn't work. Please try again in a moment.</p>
+          <p className="text-lg leading-relaxed text-foreground">{t("askError")}</p>
         </div>
       ) : null}
     </div>
