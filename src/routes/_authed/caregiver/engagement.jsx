@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, Mic } from "lucide-react";
 import PageHeader from "@/components/app/PageHeader";
@@ -15,7 +16,9 @@ export const Route = createFileRoute("/_authed/caregiver/engagement")({
 
 function CareEngagementPage() {
   const { data, isLoading } = useQuery({ queryKey: ["engagement"], queryFn: () => getEngagement() });
-  const visible = (data?.observations || []).filter((observation) => !observation.dismissed);
+  const [showDismissed, setShowDismissed] = useState(false);
+  const dismissedCount = (data?.observations || []).filter((observation) => observation.dismissed).length;
+  const visible = (data?.observations || []).filter((observation) => showDismissed || !observation.dismissed);
 
   return (
     <div className="space-y-6">
@@ -36,6 +39,7 @@ function CareEngagementPage() {
         This is an activity observation, not medical advice. Nothing here measures memory, thinking or health, and
         nothing is sent automatically to anyone.
       </p>
+      {dismissedCount ? <Button variant="outline" onClick={() => setShowDismissed(!showDismissed)}>{showDismissed ? "Hide dismissed" : `Show dismissed (${dismissedCount})`}</Button> : null}
 
       {isLoading ? (
         <>

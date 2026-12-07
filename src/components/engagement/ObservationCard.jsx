@@ -15,10 +15,10 @@ export default function ObservationCard({ observation }) {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["engagement"] });
 
   const dismiss = useMutation({
-    mutationFn: () => dismissObservation({ data: { key: observation.key, dismissed: true } }),
+    mutationFn: () => dismissObservation({ data: { key: observation.key, dismissed: !observation.dismissed } }),
     onSuccess: () => {
       refresh();
-      toast.success("Observation dismissed");
+      toast.success(observation.dismissed ? "Observation restored" : "Observation dismissed");
     },
     onError: (error) => toast.error(error?.message || "That could not be dismissed."),
   });
@@ -38,13 +38,13 @@ export default function ObservationCard({ observation }) {
         <p className="text-lg leading-relaxed text-foreground">{observation.text}</p>
         <Button
           variant="ghost"
-          size="icon"
-          className="h-9 w-9 shrink-0 rounded-full text-muted-foreground"
+          size={observation.dismissed ? "sm" : "icon"}
+          className="h-9 shrink-0 rounded-full text-muted-foreground"
           onClick={() => dismiss.mutate()}
           disabled={dismiss.isPending}
-          aria-label="Dismiss this observation"
+          aria-label={observation.dismissed ? "Restore this observation" : "Dismiss this observation"}
         >
-          {dismiss.isPending ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : <X className="h-4 w-4" />}
+          {dismiss.isPending ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : observation.dismissed ? "Restore" : <X className="h-4 w-4" />}
         </Button>
       </div>
 
