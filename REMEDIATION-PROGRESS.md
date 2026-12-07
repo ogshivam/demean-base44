@@ -68,7 +68,7 @@
 - [-] E8 skipped — marking a live export failed or cancelled without coordination can race the synchronous builder and misreport its outcome; needs a cancellable job lifecycle
 - [x] E9  c28ceac  count distinct active routine IDs
 - [x] E10  1d46088  check all space exports; simultaneous starts remain non-atomic
-- [ ] E11  not started
+- [x] E11  0c30742  show and restore dismissed observations
 - [ ] E12  not started
 - [ ] C1  not started
 - [ ] C2  not started
