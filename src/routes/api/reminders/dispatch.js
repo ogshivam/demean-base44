@@ -62,6 +62,7 @@ export const Route = createFileRoute("/api/reminders/dispatch")({
               body: "Something for today is ready when you are.",
               url: "/patient/today",
               relatedId: reminder.id,
+              bypassQuietHours: true,
             });
             if (result?.sent > 0) {
               await db.Reminder.update(reminder.id, { last_delivered_on: now.date, last_delivery_error: "", ...(reminder.snoozed_until ? { snoozed_until: "" } : {}) });

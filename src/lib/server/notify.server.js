@@ -33,7 +33,7 @@ export function inQuietHours(pref, timeZone) {
  * still hears from us; only their own stored choices can hold a notification
  * back. Nothing sensitive ever goes in the title or body.
  */
-export async function notifyPerson(base44, { careSpaceId, timeZone, userId, kind, title, body, url, relatedId }) {
+export async function notifyPerson(base44, { careSpaceId, timeZone, userId, kind, title, body, url, relatedId, bypassQuietHours = false }) {
   try {
     if (!userId) return { sent: 0, reason: "Nobody to notify." };
     const db = base44.asServiceRole.entities;
@@ -46,7 +46,7 @@ export async function notifyPerson(base44, { careSpaceId, timeZone, userId, kind
     if (pref) {
       if (pref.enabled === false) return { sent: 0, reason: "Notifications are paused." };
       if (pref.patient_paused === true) return { sent: 0, reason: "Notifications are paused." };
-      if (inQuietHours(pref, timeZone)) return { sent: 0, reason: "Quiet hours." };
+      if (!bypassQuietHours && inQuietHours(pref, timeZone)) return { sent: 0, reason: "Quiet hours." };
       const types = pref.types || [];
       if (kind && Array.isArray(pref.types) && !types.includes(kind)) return { sent: 0, reason: "That kind is switched off." };
     }
