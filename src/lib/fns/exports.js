@@ -43,7 +43,6 @@ export const requestExport = createServerFn({ method: "POST" })
     const open = await db.ExportRequest.filter(
       {
         care_space_id: access.space.id,
-        requested_by_user_id: context.user.id,
         status: "preparing",
       },
       { limit: 5 },
