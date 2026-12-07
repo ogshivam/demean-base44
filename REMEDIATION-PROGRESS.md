@@ -1,0 +1,104 @@
+# Remediation progress
+
+## Assumptions
+
+- Baseline lint included an unrelated untracked nested build; ignore nested dist directories without changing or deleting that project.
+- U6 remains withdrawn; no Member deduplication migration will run.
+- Each Part C entry tracks one error-state site; the audit says eleven but identifies ten route files.
+- Physical-device delivery and separate-account role checks require environments outside this batch and will not be claimed as verified.
+
+## Batch 1
+
+- [ ] B1  not started
+- [ ] A1  not started
+- [ ] A5  not started
+- [ ] A3  not started
+- [ ] A2  not started
+- [ ] A4  not started
+- [ ] A6  not started
+- [ ] B7  not started
+
+## Batch 2
+
+- [ ] S1  not started
+- [ ] S2  not started
+- [ ] S3  not started
+- [ ] S4  not started
+- [ ] S5  not started
+- [ ] S7  not started
+- [ ] S8  not started
+- [ ] S12  not started
+- [ ] S13  not started
+- [ ] S14a  not started
+- [ ] S14b  not started
+- [ ] S14c  not started
+- [ ] S14d  not started
+- [ ] S14e  not started
+- [ ] S14f  not started
+- [ ] S14g  not started
+- [ ] S14h  not started
+- [ ] S14i  not started
+- [ ] S14j  not started
+- [ ] S14k  not started
+
+## Batch 3
+
+- [ ] B2  not started
+- [ ] B3  not started
+- [ ] B9  not started
+- [ ] B10  not started
+- [ ] B11  not started
+- [ ] B12  not started
+- [ ] B15  not started
+- [ ] B20  not started
+- [ ] B21  not started
+- [ ] B22  not started
+- [ ] B23  not started
+- [ ] B24  not started
+- [ ] B25  not started
+- [ ] B26  not started
+- [ ] B27  not started
+- [ ] E1  not started
+- [ ] E2  not started
+- [ ] E3  not started
+- [ ] E4  not started
+- [ ] E5  not started
+- [ ] E6  not started
+- [ ] E7  not started
+- [ ] E8  not started
+- [ ] E9  not started
+- [ ] E10  not started
+- [ ] E11  not started
+- [ ] E12  not started
+- [ ] C1  not started
+- [ ] C2  not started
+- [ ] C3  not started
+- [ ] C4  not started
+- [ ] C5  not started
+- [ ] C6  not started
+- [ ] C7  not started
+- [ ] C8  not started
+- [ ] C9  not started
+- [ ] C10  not started
+- [ ] C11  not started
+
+## Batch 4
+
+- [ ] D8.1  not started
+- [ ] D8.2  not started
+- [ ] D8.3  not started
+- [ ] D8.4  not started
+- [ ] D8.5  not started
+- [ ] D8.6  not started
+- [ ] D8.7  not started
+- [ ] D8.8  not started
+- [ ] D8.9  not started
+- [ ] D8.10  not started
+- [ ] D8.11  not started
+- [ ] D8.12  not started
+- [ ] D8.13  not started
+- [ ] D8.14  not started
+- [ ] D8.15  not started
+- [ ] D8.16  not started
+- [ ] N1  not started
+
