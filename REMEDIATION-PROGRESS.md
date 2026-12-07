@@ -59,7 +59,7 @@
 - [x] B26  914fda0  refetch URLs before their shortened expiry
 - [-] B27 partial  bafc727  block dialog dismissal during upload; cancellation after upload can still leave orphan files, SDK abort/cleanup unverified
 - [-] E1 skipped — reactivating a membership and replacing grants requires recoverable invitation claiming without transactions; avoid risking lost access or privilege restoration
-- [ ] E2  not started
+- [x] E2  c8908ea  exclude revoked memberships and label them if supplied
 - [ ] E3  not started
 - [ ] E4  not started
 - [ ] E5  not started
