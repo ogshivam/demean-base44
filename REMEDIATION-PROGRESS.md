@@ -74,7 +74,7 @@
 - [x] C2  8234f1a  caregiver routines load errors
 - [x] C3  b01b624  patient voice check-in load errors
 - [x] C4  c140424  check-ins distinguish 403 from other failures
-- [ ] C5  not started
+- [x] C5  6dbb399  caregiver voice check-in list errors
 - [ ] C6  not started
 - [ ] C7  not started
 - [ ] C8  not started
