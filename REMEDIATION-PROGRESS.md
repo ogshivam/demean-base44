@@ -16,7 +16,7 @@
 - [x] A2  1c95476  done
 - [x] A4 3a9a15d — prevent early acknowledgement on the server and timeline  not started
 - [x] A6 9c8ddc3 — reset delivery state when schedule changes  not started
-- [ ] B7  not started
+- [x] B7 57fc506 — re-encode photos and reject unsafe inputs  not started
 
 ## Batch 2
 
