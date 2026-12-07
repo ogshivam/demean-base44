@@ -1,3 +1,4 @@
+import { careProfileReviewState, patientGreetingName } from "@/lib/patient-greeting";
 import { createServerFn } from "@tanstack/react-start";
 import { requireUser } from "@/lib/auth-middleware";
 import { fail, requireActiveMember, zonedNow } from "@/lib/server/access.server";
@@ -104,7 +105,7 @@ export const getToday = createServerFn({ method: "POST" })
       weekday: now.weekday,
       minutes: now.minutes,
       patient: {
-        preferred_name: access.can("contacts", "view") && profile?.profile_reviewed_at ? profile.preferred_name || "there" : "there",
+        preferred_name: patientGreetingName(profile, access.can("contacts", "view")),
         daily_note: profile?.daily_note || "",
       },
       reminders: due
@@ -205,6 +206,7 @@ export const getCaregiverDashboard = createServerFn({ method: "POST" })
     const ofDay = memories.length ? memories[dayHash(now.date) % memories.length] : null;
 
     return {
+      profile_review_state: careProfileReviewState(profile, canProfile),
       space: { name: access.space.name || "Care space", timezone },
       today: { date: now.date, weekday: now.weekday },
       role: access.role,

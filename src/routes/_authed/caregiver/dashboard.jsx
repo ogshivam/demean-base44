@@ -76,6 +76,15 @@ function DashboardPage() {
         }
       />
 
+      {data.profile_review_state ? (
+        <div className="rounded-2xl border border-accent/30 bg-accent/[0.07] px-5 py-4 text-sm text-foreground">
+          {data.profile_review_state === "missing"
+            ? "The care profile could not be found. Please check the care profile."
+            : "Please review and save the care profile so their name can appear on Today."}{" "}
+          <Link to="/caregiver/profile" className="font-semibold text-primary underline">Open care profile</Link>
+        </div>
+      ) : null}
+
       <div className="grid gap-4 sm:grid-cols-3">
         <StatTile label="Memories kept" value={stats.memories} icon={Images} />
         <StatTile

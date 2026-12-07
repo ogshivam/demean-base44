@@ -64,6 +64,7 @@ export default function NotificationPreferences({ className = "" }) {
         <Switch
           checked={form.enabled}
           onCheckedChange={(checked) => setForm((current) => ({ ...current, enabled: checked }))}
+          className="min-h-11 min-w-11"
           aria-label="Allow notifications"
         />
       </div>
@@ -71,10 +72,10 @@ export default function NotificationPreferences({ className = "" }) {
       <fieldset className="mt-4 space-y-2" disabled={!form.enabled}>
         <legend className="text-sm font-medium text-muted-foreground">What to tell me about</legend>
         {NOTIFICATION_TYPES.map((type) => (
-          <label key={type.key} className="flex items-center gap-3 rounded-2xl px-2 py-2 text-base text-foreground">
+          <label key={type.key} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl px-2 py-2 text-base text-foreground">
             <input
               type="checkbox"
-              className="h-5 w-5 rounded border-input"
+              className="h-6 w-6 shrink-0 rounded border-input"
               checked={form.types.includes(type.key)}
               onChange={() => toggleType(type.key)}
             />

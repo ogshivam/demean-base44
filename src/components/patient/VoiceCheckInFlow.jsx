@@ -195,10 +195,10 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
         ))}
 
         <div className="rounded-2xl bg-secondary/50 px-4 py-4">
-          <label className="flex items-start gap-3 text-lg text-foreground">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-lg text-foreground">
             <input
               type="checkbox"
-              className="mt-1 h-5 w-5 rounded border-input"
+              className="h-6 w-6 shrink-0 rounded border-input"
               checked={followup}
               onChange={(event) => setFollowup(event.target.checked)}
             />
