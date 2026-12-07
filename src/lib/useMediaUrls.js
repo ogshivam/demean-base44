@@ -9,7 +9,13 @@ export function useMediaUrls(assetIds = []) {
   const ids = [...new Set(assetIds.filter(Boolean))].sort();
   const { data } = useQuery({
     queryKey: ["media", ids],
-    queryFn: () => getMediaUrls({ data: { asset_ids: ids } }),
+    queryFn: async () => {
+      const batches = [];
+      for (let index = 0; index < ids.length; index += 30) {
+        batches.push(getMediaUrls({ data: { asset_ids: ids.slice(index, index + 30) } }));
+      }
+      return Object.assign({}, ...(await Promise.all(batches)));
+    },
     enabled: ids.length > 0,
     staleTime: 4 * 60 * 1000,
   });
