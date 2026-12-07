@@ -9,7 +9,7 @@
 
 ## Batch 1
 
-- [ ] B1  not started
+- [x] B1  a5fbfeb  done
 - [ ] A1  not started
 - [ ] A5  not started
 - [ ] A3  not started
