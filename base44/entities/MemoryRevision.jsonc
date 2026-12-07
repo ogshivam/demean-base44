@@ -5,6 +5,7 @@
     "care_space_id": { "type": "string" },
     "memory_id": { "type": "string" },
     "snapshot": { "type": "object" },
+    "asset_ids": { "type": "array", "items": { "type": "string" } },
     "actor_user_id": { "type": "string" },
     "saved_at": { "type": "string" }
   },

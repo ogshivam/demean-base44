@@ -40,8 +40,8 @@ function MemoryDetailPage() {
     enabled: !!data?.can_edit,
   });
   const restoreRevision = useMutation({
-    mutationFn: (revisionId) => restoreMemoryRevision({ data: { memory_id: memoryId, revision_id: revisionId } }),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["memory", memoryId] }); queryClient.invalidateQueries({ queryKey: ["memory-revisions", memoryId] }); queryClient.invalidateQueries({ queryKey: ["memories"] }); toast.success("Earlier text restored"); },
+    mutationFn: ({ revisionId, restoreMedia = false }) => restoreMemoryRevision({ data: { memory_id: memoryId, revision_id: revisionId, restore_media: restoreMedia } }),
+    onSuccess: (_result, input) => { queryClient.invalidateQueries({ queryKey: ["memory", memoryId] }); queryClient.invalidateQueries({ queryKey: ["memory-revisions", memoryId] }); queryClient.invalidateQueries({ queryKey: ["memories"] }); queryClient.invalidateQueries({ queryKey: ["media"] }); toast.success(input.restoreMedia ? "Earlier version and media restored" : "Earlier text restored"); },
     onError: (error) => toast.error(error?.message || "That version could not be restored."),
   });
 
@@ -203,10 +203,10 @@ function MemoryDetailPage() {
 
           {data.can_edit ? (
             <section className="border-t border-border/70 pt-5">
-              <h2 className="font-semibold">Earlier text versions</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Restoring a version changes the story details, not its photographs or recordings. The current text is saved first.</p>
+              <h2 className="font-semibold">Earlier versions</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Restore the story details alone, or restore its photographs and recordings too when available. The current version is saved first.</p>
               {revisions.isError ? <p role="alert">Versions could not be loaded. <button className="underline" onClick={() => revisions.refetch()}>Try again</button></p> : null}
-              {(revisions.data?.items || []).map((version) => <div key={version.id} className="mt-2 flex items-center justify-between gap-2 text-sm"><span>{version.title || "Untitled"} · {version.saved_at ? new Date(version.saved_at).toLocaleString() : "Earlier version"}</span><Button variant="outline" disabled={restoreRevision.isPending} onClick={() => { if (window.confirm("Restore this earlier text? The current text will be saved as a version.")) restoreRevision.mutate(version.id); }}>Restore</Button></div>)}
+              {(revisions.data?.items || []).map((version) => <div key={version.id} className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm"><span>{version.title || "Untitled"} · {version.saved_at ? new Date(version.saved_at).toLocaleString() : "Earlier version"}</span><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={restoreRevision.isPending} onClick={() => { if (window.confirm("Restore this earlier text? The current version will be saved.")) restoreRevision.mutate({ revisionId: version.id }); }}>Restore text</Button>{version.has_media_history ? <Button variant="outline" disabled={restoreRevision.isPending} onClick={() => { if (window.confirm("Restore this version's text and media? Current media not in that version will be archived, and the current version will be saved.")) restoreRevision.mutate({ revisionId: version.id, restoreMedia: true }); }}>Restore text and media</Button> : null}</div></div>)}
             </section>
           ) : null}
 

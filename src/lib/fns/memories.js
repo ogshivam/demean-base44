@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, escapeRegex, fail, requireMember } from "@/lib/server/access.server";
 import { reserveAiAttempt } from "@/lib/server/ai-quota.server";
+import { snapshotMemoryAssets, restoreMemoryAssets } from "@/lib/server/memory-revision-media.server";
 
 const assetSchema = z.object({
   file_uri: z.string().min(1).max(800),
@@ -228,7 +229,8 @@ export const updateMemory = createServerFn({ method: "POST" })
     // Preserve the exact prior text before making any changes. Revision data is
     // service-role only and is exposed through the same memory permissions.
     const snapshot = Object.fromEntries(["title", "body", "memory_date", "era", "place", "visibility", "people", "tags"].map((key) => [key, memory[key] ?? (key === "people" || key === "tags" ? [] : key === "visibility" ? "patient" : "")]));
-    await db.MemoryRevision.create({ care_space_id: access.space.id, memory_id: memory.id, actor_user_id: context.user.id, saved_at: new Date().toISOString(), snapshot });
+    const assetIds = await snapshotMemoryAssets(db.MemoryAsset, access.space.id, memory.id);
+    await db.MemoryRevision.create({ care_space_id: access.space.id, memory_id: memory.id, actor_user_id: context.user.id, saved_at: new Date().toISOString(), snapshot, asset_ids: assetIds });
 
     const removed = data.removed_asset_ids || [];
     if (removed.length) {
@@ -293,12 +295,12 @@ export const listMemoryRevisions = createServerFn({ method: "POST" })
     const memory = await db.Memory.get(data.memory_id).catch(() => null);
     if (!memory || memory.archived || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
     const page = await db.MemoryRevision.filter({ care_space_id: access.space.id, memory_id: memory.id }, { sort: "-saved_at", limit: 20 });
-    return { items: (page.items || []).map((row) => ({ id: row.id, saved_at: row.saved_at, title: row.snapshot?.title || "" })) };
+    return { items: (page.items || []).map((row) => ({ id: row.id, saved_at: row.saved_at, title: row.snapshot?.title || "", has_media_history: Array.isArray(row.asset_ids) })) };
   });
 
 export const restoreMemoryRevision = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ memory_id: z.string().min(1).max(80), revision_id: z.string().min(1).max(80) }))
+  .validator(z.object({ memory_id: z.string().min(1).max(80), revision_id: z.string().min(1).max(80), restore_media: z.boolean().optional() }))
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const access = await requireMember(base44, context.user, "memories", "edit");
@@ -306,10 +308,18 @@ export const restoreMemoryRevision = createServerFn({ method: "POST" })
     const memory = await db.Memory.get(data.memory_id).catch(() => null);
     const revision = await db.MemoryRevision.get(data.revision_id).catch(() => null);
     if (!memory || memory.archived || memory.care_space_id !== access.space.id || !revision || revision.care_space_id !== access.space.id || revision.memory_id !== memory.id) throw fail(404, "That version could not be found.");
+    if (data.restore_media && !Array.isArray(revision.asset_ids)) throw fail(400, "This version has no media history available.");
     const fields = ["title", "body", "memory_date", "era", "place", "visibility", "people", "tags"];
     const snapshot = Object.fromEntries(fields.map((key) => [key, memory[key] ?? (key === "people" || key === "tags" ? [] : key === "visibility" ? "patient" : "")]));
-    await db.MemoryRevision.create({ care_space_id: access.space.id, memory_id: memory.id, actor_user_id: context.user.id, saved_at: new Date().toISOString(), snapshot });
-    await db.Memory.update(memory.id, Object.fromEntries(fields.map((key) => [key, revision.snapshot?.[key] ?? (key === "people" || key === "tags" ? [] : key === "visibility" ? "patient" : "")])));
+    const assetIds = await snapshotMemoryAssets(db.MemoryAsset, access.space.id, memory.id);
+    await db.MemoryRevision.create({ care_space_id: access.space.id, memory_id: memory.id, actor_user_id: context.user.id, saved_at: new Date().toISOString(), snapshot, asset_ids: assetIds });
+    try {
+      if (data.restore_media) await restoreMemoryAssets(db.MemoryAsset, access.space.id, memory.id, revision.asset_ids, access.member.full_name || access.member.email || "");
+      await db.Memory.update(memory.id, Object.fromEntries(fields.map((key) => [key, revision.snapshot?.[key] ?? (key === "people" || key === "tags" ? [] : key === "visibility" ? "patient" : "")])));
+    } catch (error) {
+      if (data.restore_media) await restoreMemoryAssets(db.MemoryAsset, access.space.id, memory.id, assetIds).catch(() => {});
+      throw error;
+    }
     await ensureTags(db, access.space.id, revision.snapshot?.tags || []);
     await audit(base44, access, { action: "memory.revision_restored", resource_type: "memory", resource_id: memory.id, summary: "An earlier memory version was restored" });
     return { ok: true };

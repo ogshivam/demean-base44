@@ -247,6 +247,7 @@ export async function buildExport(base44, access) {
     memory_id: revision.memory_id,
     saved_at: revision.saved_at || "",
     snapshot: revision.snapshot || {},
+    ...(Array.isArray(revision.asset_ids) ? { asset_ids: revision.asset_ids } : {}),
   })), null, 2));
 
   const people = new Set();
