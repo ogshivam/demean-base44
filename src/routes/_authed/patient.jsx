@@ -1,3 +1,4 @@
+import { requireArea } from "@/lib/area-access";
 import { useEffect } from "react";
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import LoadingScreen from "@/components/app/LoadingScreen";
@@ -5,6 +6,7 @@ import PatientShell from "@/components/app/PatientShell";
 import { useCareSpace } from "@/lib/useCareSpace";
 
 export const Route = createFileRoute("/_authed/patient")({
+  beforeLoad: requireArea("patient"),
   component: PatientLayout,
 });
 

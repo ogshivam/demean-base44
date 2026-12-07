@@ -1,3 +1,4 @@
+import { requireArea } from "@/lib/area-access";
 import { useEffect } from "react";
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import AppShell from "@/components/app/AppShell";
@@ -5,6 +6,7 @@ import LoadingScreen from "@/components/app/LoadingScreen";
 import { useCareSpace } from "@/lib/useCareSpace";
 
 export const Route = createFileRoute("/_authed/caregiver")({
+  beforeLoad: requireArea("caregiver"),
   component: CaregiverLayout,
 });
 

@@ -1,3 +1,4 @@
+import { requireArea } from "@/lib/area-access";
 import { useEffect } from "react";
 import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { History, LayoutGrid, LogOut, ShieldAlert, UserPlus, Users } from "lucide-react";
@@ -9,6 +10,7 @@ import { useCareSpace } from "@/lib/useCareSpace";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authed/admin")({
+  beforeLoad: requireArea("admin"),
   component: AdminLayout,
 });
 
