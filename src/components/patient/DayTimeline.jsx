@@ -3,6 +3,7 @@ import { Image } from "@/components/ui/image";
 import { formatTime12 } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/language";
+import { canAcknowledgeAt } from "@/lib/recurrence";
 
 const toMinutes = (value) => {
   const [hours, minutes] = String(value || "09:00").split(":").map(Number);
@@ -35,7 +36,7 @@ const SECTIONS = [
   { key: "later", label: "Later today" },
 ];
 
-function DayItem({ item, url, busy, onDone, onSnooze, onHelp }) {
+function DayItem({ item, url, busy, minutes, onDone, onSnooze, onHelp }) {
   const { t } = useLanguage();
   return (
     <li
@@ -84,7 +85,7 @@ function DayItem({ item, url, busy, onDone, onSnooze, onHelp }) {
         </p>
       ) : item.canAct === false ? null : (
         <>
-          {item.actionable === false ? null : (
+          {item.actionable === false || (item.kind === "reminder" && !canAcknowledgeAt(item.time_of_day, minutes)) ? null : (
             <button
               type="button"
               onClick={() => onDone(item)}
@@ -151,6 +152,7 @@ export default function DayTimeline({ items, minutes, urls = {}, busy = false, o
                   item={item}
                   url={item.cue?.cover_asset_id ? urls[item.cue.cover_asset_id] : ""}
                   busy={busy}
+                  minutes={minutes}
                   onDone={onDone}
                   onSnooze={onSnooze}
                   onHelp={onHelp}

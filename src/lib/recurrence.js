@@ -12,6 +12,12 @@
 
 export const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
+export function canAcknowledgeAt(timeOfDay, nowMinutes) {
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(timeOfDay || "") || !Number.isFinite(nowMinutes)) return false;
+  const [hours, minutes] = timeOfDay.split(":").map(Number);
+  return hours * 60 + minutes <= nowMinutes;
+}
+
 export function reminderInCatchupWindow(timeOfDay, nowMinutes) {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(timeOfDay || "")) return false;
   const [hours, minutes] = timeOfDay.split(":").map(Number);

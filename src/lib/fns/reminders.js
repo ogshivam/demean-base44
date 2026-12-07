@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, fail, notifyMembers, requireMember, zonedNow } from "@/lib/server/access.server";
 import { notifyUserDevices } from "@/lib/server/push.server";
-import { isSnoozed, reminderState } from "@/lib/recurrence";
+import { canAcknowledgeAt, isSnoozed, reminderState } from "@/lib/recurrence";
 
 const reminderSchema = z.object({
   id: z.string().max(80).optional(),
@@ -182,6 +182,7 @@ export const acknowledgeReminder = createServerFn({ method: "POST" })
     if (!reminder || reminder.care_space_id !== access.space.id) throw fail(404, "That reminder could not be found.");
 
     const now = zonedNow(access.space.timezone || "UTC");
+    if (!canAcknowledgeAt(reminder.time_of_day, now.minutes)) throw fail(400, "This reminder is not due yet.");
     // Marking it done settles today's occurrence: a pending "later" or "not
     // today" no longer applies to something already finished.
     await db.Reminder.update(reminder.id, {
