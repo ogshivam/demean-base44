@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_authed/contribute/")({
 
 function ContributePage() {
   const queryClient = useQueryClient();
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["stories"], queryFn: () => listStories() });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["stories"], queryFn: () => listStories(), refetchInterval: 4 * 60 * 1000 });
 
   const create = useMutation({
     mutationFn: (payload) => createStory({ data: payload }),

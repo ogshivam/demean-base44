@@ -28,7 +28,7 @@ function ReviewPage() {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(null);
   const [returning, setReturning] = useState(null);
-  const { data, isLoading, error, refetch } = useQuery({ queryKey: ["stories"], queryFn: () => listStories() });
+  const { data, isLoading, error, refetch } = useQuery({ queryKey: ["stories"], queryFn: () => listStories(), refetchInterval: 4 * 60 * 1000 });
 
   const review = useMutation({
     mutationFn: (payload) => reviewStory({ data: payload }),

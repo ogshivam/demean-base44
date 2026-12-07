@@ -21,7 +21,7 @@ function PermissionsPage() {
   const queryClient = useQueryClient();
   const [pendingRevoke, setPendingRevoke] = useState(null);
 
-  const { data, isLoading, error } = useQuery({ queryKey: ["members"], queryFn: () => listMembers() });
+  const { data, isLoading, error } = useQuery({ queryKey: ["members"], queryFn: () => listMembers(), refetchInterval: 4 * 60 * 1000 });
 
   const revoke = useMutation({
     mutationFn: (memberId) => revokeMember({ data: { member_id: memberId } }),
