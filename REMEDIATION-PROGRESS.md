@@ -67,7 +67,7 @@
 - [x] E7  73fb9da  only activate an unambiguous patient seat and log its role
 - [-] E8 skipped — marking a live export failed or cancelled without coordination can race the synchronous builder and misreport its outcome; needs a cancellable job lifecycle
 - [x] E9  c28ceac  count distinct active routine IDs
-- [ ] E10  not started
+- [x] E10  1d46088  check all space exports; simultaneous starts remain non-atomic
 - [ ] E11  not started
 - [ ] E12  not started
 - [ ] C1  not started
