@@ -1,3 +1,4 @@
+import QueryError from "@/components/common/QueryError";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -37,7 +38,7 @@ function SearchPage() {
   const [term, setTerm] = useState("");
   const query = useDebounced(term.trim());
 
-  const { data, isFetching } = useQuery({
+  const { data, isFetching, isError, refetch } = useQuery({
     queryKey: ["search", query],
     queryFn: () => searchEverything({ data: { query } }),
     enabled: query.length >= 2,
@@ -75,7 +76,7 @@ function SearchPage() {
           <Skeleton className="h-20 rounded-2xl" />
           <Skeleton className="h-20 rounded-2xl" />
         </>
-      ) : data?.total ? (
+      ) : isError ? <QueryError retry={refetch} /> : data?.total ? (
         <div className="space-y-6">
           {data.groups.map((group) => {
             const Icon = GROUP_ICON[group.key];
