@@ -45,7 +45,7 @@
 
 - [x] B2  e913f85  chunk media requests
 - [x] B3  e913f85  same shared hook fixes detail requests
-- [ ] B9  not started
+- [x] B9  c1a61cf  exclude archived covers; signed URL check in S3
 - [ ] B10  not started
 - [ ] B11  not started
 - [ ] B12  not started
