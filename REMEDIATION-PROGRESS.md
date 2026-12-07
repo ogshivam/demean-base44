@@ -34,7 +34,7 @@
 - [x] S14c  bea91bf  avoid blocking scheduler when client IP is unavailable
 - [-] S14d skipped — Base44-managed error-capture.server.js is explicitly protected; platform fix required
 - [x] S14e  c623d72  return 503 on a full page; pagination still needed to deliver beyond limit
-- [ ] S14f  not started
+- [x] S14f  431da24  restrict push navigation to same origin
 - [ ] S14g  not started
 - [ ] S14h  not started
 - [ ] S14i  not started
