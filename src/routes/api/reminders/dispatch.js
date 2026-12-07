@@ -73,8 +73,12 @@ export const Route = createFileRoute("/api/reminders/dispatch")({
               url: "/patient/today",
               relatedId: reminder.id,
             });
-            await db.Reminder.update(reminder.id, { last_delivered_on: now.date });
-            if (result?.sent) sent += 1;
+            if (result?.sent > 0) {
+              await db.Reminder.update(reminder.id, { last_delivered_on: now.date, last_delivery_error: "" });
+              sent += 1;
+            } else {
+              await db.Reminder.update(reminder.id, { last_delivery_error: String(result?.reason || "Delivery not confirmed.").slice(0, 200), last_delivery_attempt_on: now.date });
+            }
           }
         }
 
