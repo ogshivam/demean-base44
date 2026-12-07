@@ -52,7 +52,7 @@
 - [x] B15  6dccc6d  edit and resubmit returned stories with ownership check
 - [x] B20  fba9a7a  do not show memory absence on rate limit
 - [x] B21  af00ce7  count pending and successful jobs, excluding gateway failures
-- [ ] B22  not started
+- [-] B22 skipped — a sendBeacon cannot call the authenticated server function with its bearer token; needs a secure tokenized endpoint and real voice-session testing
 - [ ] B23  not started
 - [ ] B24  not started
 - [ ] B25  not started
