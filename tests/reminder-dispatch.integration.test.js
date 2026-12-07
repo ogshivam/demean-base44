@@ -42,3 +42,19 @@ test("a provider-accepted reminder is marked delivered", async () => {
   assert.equal(reminder.last_delivered_on, "2026-12-06");
   assert.equal(reminder.last_delivery_outcome, "provider_accepted");
 });
+
+test("a snoozed reminder is dispatched after a missed scheduler tick", async () => {
+  const { reminder, base44 } = fixture({ sent: 1, failed: 0 });
+  reminder.snoozed_until = new Date(Date.now() - 30 * 60000).toISOString();
+  reminder.last_delivered_on = "2026-12-06";
+  await dispatchDueReminders(base44);
+  assert.equal(reminder.last_delivery_outcome, "provider_accepted");
+  assert.equal(reminder.snoozed_until, "");
+});
+
+test("a delayed scheduler still dispatches a reminder within the catch-up window", async () => {
+  const { reminder, base44 } = fixture({ sent: 1, failed: 0 });
+  reminder.time_of_day = "08:30";
+  await dispatchDueReminders(base44);
+  assert.equal(reminder.last_delivered_on, "2026-12-06");
+});
