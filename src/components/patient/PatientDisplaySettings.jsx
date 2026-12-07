@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { LanguageSelect } from "@/lib/language";
 import { usePatientDisplay } from "@/lib/PatientDisplayContext";
 import { cn } from "@/lib/utils";
 
@@ -41,7 +42,7 @@ export default function PatientDisplaySettings() {
 
       <DialogContent className="max-h-[85vh] overflow-y-auto rounded-3xl sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl leading-tight">Text size and contrast</DialogTitle>
+          <DialogTitle className="font-display text-2xl leading-tight">Display and language</DialogTitle>
           <DialogDescription className="text-base leading-relaxed">
             Choose what is easiest to read. It stays this way on every screen.
           </DialogDescription>
@@ -93,6 +94,10 @@ export default function PatientDisplaySettings() {
             onCheckedChange={setContrast}
             className="mt-1 shrink-0"
           />
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card px-5 py-4">
+          <LanguageSelect />
         </div>
 
         <DialogClose asChild>

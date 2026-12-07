@@ -5,7 +5,7 @@ import PatientDisplaySettings from "@/components/patient/PatientDisplaySettings"
 import PatientSpaceSwitcher from "@/components/patient/PatientSpaceSwitcher";
 import { PatientDisplayProvider } from "@/lib/PatientDisplayContext";
 import { cn } from "@/lib/utils";
-import { LanguageSelect, useLanguage } from "@/lib/language";
+import { useLanguage } from "@/lib/language";
 
 const DESTINATIONS = [
   { to: "/patient/today", label: "today", icon: Sun },
@@ -45,7 +45,6 @@ export default function PatientShell({ children, role, spaces = [] }) {
               {t("data")}
             </Link>
             <PatientDisplaySettings />
-            <LanguageSelect />
             {isCaregiverPreview ? (
               <Link
                 to="/caregiver/dashboard"
