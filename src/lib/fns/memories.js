@@ -1,7 +1,9 @@
+import { ensureTags } from "@/lib/server/tags.server";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, escapeRegex, fail, requireMember } from "@/lib/server/access.server";
+import { reserveAiAttempt } from "@/lib/server/ai-quota.server";
 
 const assetSchema = z.object({
   file_uri: z.string().min(1).max(800),
@@ -21,9 +23,10 @@ const memorySchema = z.object({
   assets: z.array(assetSchema).max(12).optional(),
 });
 
-async function assetsByMemory(db, careSpaceId) {
+async function assetsByMemory(db, careSpaceId, memoryIds) {
+  if (!memoryIds.length) return new Map();
   const page = await db.MemoryAsset.filter(
-    { care_space_id: careSpaceId, archived: { $ne: true } },
+    { care_space_id: careSpaceId, memory_id: { $in: memoryIds }, archived: { $ne: true } },
     { limit: 600 },
   );
   const grouped = new Map();
@@ -36,16 +39,6 @@ async function assetsByMemory(db, careSpaceId) {
   return grouped;
 }
 
-async function ensureTags(db, careSpaceId, labels) {
-  const clean = [...new Set((labels || []).map((label) => label.trim()).filter(Boolean))];
-  if (!clean.length) return;
-  const existing = await db.Tag.filter({ care_space_id: careSpaceId }, { limit: 300 });
-  const known = new Set((existing.items || []).map((tag) => tag.label.toLowerCase()));
-  const missing = clean.filter((label) => !known.has(label.toLowerCase()));
-  if (missing.length) {
-    await db.Tag.bulkCreate(missing.map((label) => ({ care_space_id: careSpaceId, label })));
-  }
-}
 
 export const listMemories = createServerFn({ method: "POST" })
   .middleware([requireUser])
@@ -54,6 +47,7 @@ export const listMemories = createServerFn({ method: "POST" })
       .object({
         query: z.string().max(120).optional(),
         tag: z.string().max(60).optional(),
+        cursor: z.string().max(1000).optional(),
       })
       .optional(),
   )
@@ -78,15 +72,16 @@ export const listMemories = createServerFn({ method: "POST" })
       ];
     }
 
-    const [page, assets, tags, total] = await Promise.all([
-      db.Memory.filter(filter, { sort: "-created_date", limit: 60 }),
-      assetsByMemory(db, access.space.id),
+    const page = await db.Memory.filter(filter, { sort: "-created_date", limit: 60, ...(data?.cursor ? { cursor: data.cursor } : {}) });
+    const [assets, tags, total] = await Promise.all([
+      assetsByMemory(db, access.space.id, (page.items || []).map((memory) => memory.id)),
       db.Tag.filter({ care_space_id: access.space.id }, { limit: 300 }),
-      db.Memory.count({ care_space_id: access.space.id }),
+      db.Memory.count(filter),
     ]);
 
     return {
       total,
+      next_cursor: page.has_more ? page.next_cursor : null,
       can_create: access.can("memories", "create"),
       tags: (tags.items || []).map((tag) => tag.label).sort((a, b) => a.localeCompare(b)),
       items: (page.items || []).map((memory) => {
@@ -230,6 +225,11 @@ export const updateMemory = createServerFn({ method: "POST" })
     const memory = await db.Memory.get(data.memory_id).catch(() => null);
     if (!memory || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
 
+    // Preserve the exact prior text before making any changes. Revision data is
+    // service-role only and is exposed through the same memory permissions.
+    const snapshot = Object.fromEntries(["title", "body", "memory_date", "era", "place", "visibility", "people", "tags"].map((key) => [key, memory[key] ?? (key === "people" || key === "tags" ? [] : key === "visibility" ? "patient" : "")]));
+    await db.MemoryRevision.create({ care_space_id: access.space.id, memory_id: memory.id, actor_user_id: context.user.id, saved_at: new Date().toISOString(), snapshot });
+
     const removed = data.removed_asset_ids || [];
     if (removed.length) {
       const owned = await db.MemoryAsset.filter({ memory_id: memory.id, id: { $in: removed } });
@@ -280,6 +280,38 @@ export const updateMemory = createServerFn({ method: "POST" })
       resource_id: memory.id,
       summary: `Memory edited: ${data.title}`,
     });
+    return { ok: true };
+  });
+
+export const listMemoryRevisions = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ memory_id: z.string().min(1).max(80) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "memories", "edit");
+    const db = base44.asServiceRole.entities;
+    const memory = await db.Memory.get(data.memory_id).catch(() => null);
+    if (!memory || memory.archived || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
+    const page = await db.MemoryRevision.filter({ care_space_id: access.space.id, memory_id: memory.id }, { sort: "-saved_at", limit: 20 });
+    return { items: (page.items || []).map((row) => ({ id: row.id, saved_at: row.saved_at, title: row.snapshot?.title || "" })) };
+  });
+
+export const restoreMemoryRevision = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ memory_id: z.string().min(1).max(80), revision_id: z.string().min(1).max(80) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "memories", "edit");
+    const db = base44.asServiceRole.entities;
+    const memory = await db.Memory.get(data.memory_id).catch(() => null);
+    const revision = await db.MemoryRevision.get(data.revision_id).catch(() => null);
+    if (!memory || memory.archived || memory.care_space_id !== access.space.id || !revision || revision.care_space_id !== access.space.id || revision.memory_id !== memory.id) throw fail(404, "That version could not be found.");
+    const fields = ["title", "body", "memory_date", "era", "place", "visibility", "people", "tags"];
+    const snapshot = Object.fromEntries(fields.map((key) => [key, memory[key] ?? (key === "people" || key === "tags" ? [] : key === "visibility" ? "patient" : "")]));
+    await db.MemoryRevision.create({ care_space_id: access.space.id, memory_id: memory.id, actor_user_id: context.user.id, saved_at: new Date().toISOString(), snapshot });
+    await db.Memory.update(memory.id, Object.fromEntries(fields.map((key) => [key, revision.snapshot?.[key] ?? (key === "people" || key === "tags" ? [] : key === "visibility" ? "patient" : "")])));
+    await ensureTags(db, access.space.id, revision.snapshot?.tags || []);
+    await audit(base44, access, { action: "memory.revision_restored", resource_type: "memory", resource_id: memory.id, summary: "An earlier memory version was restored" });
     return { ok: true };
   });
 
@@ -380,6 +412,7 @@ export const transcribeVoiceNote = createServerFn({ method: "POST" })
     const asset = await ownedAsset(base44, access, data.asset_id);
     if (asset.kind !== "audio") throw fail(400, "Only a recording can be transcribed.");
 
+    await reserveAiAttempt(base44, access, context.user, "recording transcription");
     const transcript = await base44.asServiceRole.integrations.Core.TranscribeAudio({
       audio_url: asset.file_uri,
     });
@@ -482,6 +515,7 @@ export const draftMemoryText = createServerFn({ method: "POST" })
       .filter(Boolean)
       .join("\n");
 
+    await reserveAiAttempt(base44, access, context.user, "memory draft");
     const draft = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt: [
         "You help a family member write down a memory about someone living with dementia.",
@@ -614,6 +648,7 @@ export const transcribeOwnRecording = createServerFn({ method: "POST" })
     const access = await requireMember(base44, context.user, "memories", "view");
     const { asset } = await writableRecording(base44, access, context.user, data.asset_id);
 
+    await reserveAiAttempt(base44, access, context.user, "own recording transcription");
     const transcript = await base44.asServiceRole.integrations.Core.TranscribeAudio({
       audio_url: asset.file_uri,
     });

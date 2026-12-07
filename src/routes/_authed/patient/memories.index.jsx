@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { Images, Plus, Search } from "lucide-react";
 import MemoryTile from "@/components/memories/MemoryTile";
 import LiveStatus from "@/components/patient/LiveStatus";
@@ -53,10 +53,14 @@ function PatientMemoriesPage() {
   const [search, setSearch] = useState("");
   const query = useDebounced(search);
 
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["memories", query, ""],
-    queryFn: () => listMemories({ data: { query: query || undefined } }),
+  const { data: pages, isLoading, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
+    queryKey: ["memories", "library", query],
+    initialPageParam: null,
+    queryFn: ({ pageParam }) => listMemories({ data: { query: query || undefined, cursor: pageParam || undefined } }),
+    getNextPageParam: (page) => page.next_cursor || undefined,
   });
+  const data = pages ? { ...pages.pages[0], items: pages.pages.flatMap((page) => page.items) } : undefined;
+
   const urls = useMediaUrls((data?.items || []).map((memory) => memory.cover_asset_id));
   const groups = groupByEra(data?.items || []);
 
@@ -130,6 +134,8 @@ function PatientMemoriesPage() {
           </p>
         </div>
       )}
+
+      {hasNextPage ? <button type="button" className="min-h-12 rounded-xl border border-border px-6" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>{isFetchingNextPage ? "Loading…" : "Load more memories"}</button> : null}
 
       <LiveStatus>
         {isLoading

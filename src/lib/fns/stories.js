@@ -109,23 +109,6 @@ export const createStory = createServerFn({ method: "POST" })
       asset_count: assets.length,
     });
 
-    // Caregivers hear about a new story; the copy carries no story text.
-    const reviewers = await db.Member.filter({ care_space_id: access.space.id, status: "active" }, { limit: 50 });
-    for (const member of reviewers.items || []) {
-      if (member.role !== "owner" && member.role !== "caregiver") continue;
-      if (!member.user_id || member.user_id === access.member.user_id) continue;
-      await notifyPerson(base44, {
-        careSpaceId: access.space.id,
-        timeZone: access.space.timezone || "UTC",
-        userId: member.user_id,
-        kind: "story_review",
-        title: "A family story to read",
-        body: "Someone added a story. It is waiting for a caregiver to read it.",
-        url: "/caregiver/review",
-        relatedId: story.id,
-      });
-    }
-
     if (assets.length) {
       await db.StoryAsset.bulkCreate(
         assets.map((asset, index) => ({
@@ -156,6 +139,25 @@ export const createStory = createServerFn({ method: "POST" })
     });
 
     return { id: story.id };
+  });
+
+export const resubmitStory = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ id: z.string().min(1).max(80), title: z.string().trim().min(1).max(120), body: z.string().trim().min(1).max(6000) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "stories", "create");
+    const db = base44.asServiceRole.entities;
+    const story = await db.Story.get(data.id).catch(() => null);
+    if (!story || story.care_space_id !== access.space.id || story.contributor_member_id !== access.member.id) throw fail(404, "That story could not be found.");
+    if (story.status !== "returned") throw fail(409, "This story is no longer waiting for changes.");
+    const result = await db.Story.updateMany({ id: story.id, care_space_id: access.space.id, contributor_member_id: access.member.id, status: "returned" }, {
+      title: data.title, body: data.body, status: "needs_review", review_note: "", reviewed_at: "", reviewed_by_name: "",
+    });
+    if (!result?.updated) throw fail(409, "This story changed. Please refresh and try again.");
+    await audit(base44, access, { action: "story.resubmitted", resource_type: "story", resource_id: story.id, summary: "A story was resubmitted for review" });
+    await notifyMembers(base44, access, { resource: "stories", action: "review", title: "A story is ready for another review", body: "A family member updated a story.", kind: "general", related_id: story.id });
+    return { ok: true };
   });
 
 /**
@@ -216,6 +218,10 @@ export const reviewStory = createServerFn({ method: "POST" })
         resource_id: story.id,
         summary: `${reviewer} ${status === "returned" ? "returned" : "declined"} “${story.title}”`,
       });
+      if (story.contributor_user_id) await notifyPerson(base44, {
+        careSpaceId: access.space.id, timeZone: access.space.timezone || "UTC", userId: story.contributor_user_id,
+        kind: "story_review", title: "Your story was reviewed", body: "A caregiver has responded to your story.", url: "/contribute", relatedId: story.id,
+      }).catch(() => {});
       return { ok: true, status };
     }
 
@@ -279,5 +285,9 @@ export const reviewStory = createServerFn({ method: "POST" })
       summary: `${reviewer} published “${title}” to the memory library`,
     });
 
+    if (story.contributor_user_id) await notifyPerson(base44, {
+      careSpaceId: access.space.id, timeZone: access.space.timezone || "UTC", userId: story.contributor_user_id,
+      kind: "story_review", title: "Your story was reviewed", body: "A caregiver has responded to your story.", url: "/contribute", relatedId: story.id,
+    }).catch(() => {});
     return { ok: true, status: "approved", memory_id: memory.id };
   });

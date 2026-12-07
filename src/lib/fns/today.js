@@ -1,3 +1,4 @@
+import { entityPages } from "@/lib/entity-pages";
 import { careProfileReviewState, patientGreetingName } from "@/lib/patient-greeting";
 import { createServerFn } from "@tanstack/react-start";
 import { requireUser } from "@/lib/auth-middleware";
@@ -20,6 +21,20 @@ const dayHash = (value) => {
   }
   return hash;
 };
+
+async function allVisibleMemories(db, spaceId) {
+  const items = [];
+  for await (const item of entityPages(db.Memory, { care_space_id: spaceId, archived: { $ne: true }, visibility: { $ne: "caregiver" } })) items.push(item);
+  return { items };
+}
+
+function memoryForDay(memories, date) {
+  // Rendezvous hashing avoids reshuffling every day when another memory is added.
+  return memories.reduce((best, memory) => {
+    const score = dayHash(`${date}:${memory.id}`);
+    return !best || score > best.score ? { memory, score } : best;
+  }, null)?.memory || null;
+}
 
 const coverFor = (memoryId, grouped) => (grouped.get(memoryId) || []).filter((asset) => asset.kind !== "audio")[0]?.id || null;
 
@@ -64,10 +79,7 @@ export const getToday = createServerFn({ method: "POST" })
           )
         : { items: [] },
       canMemories
-        ? db.Memory.filter(
-            { care_space_id: access.space.id, archived: { $ne: true }, visibility: { $ne: "caregiver" } },
-            { sort: "-created_date", limit: 60 },
-          )
+        ? allVisibleMemories(db, access.space.id)
         : { items: [] },
       access.can("contacts", "view") ? db.PatientProfile.filter({ care_space_id: access.space.id }) : [],
       db.Member.filter({ care_space_id: access.space.id, status: "active" }),
@@ -95,7 +107,7 @@ export const getToday = createServerFn({ method: "POST" })
     );
 
     const memories = memoryPage.items || [];
-    const ofDay = memories.length ? memories[dayHash(now.date) % memories.length] : null;
+    const ofDay = memoryForDay(memories, now.date);
     const profile = profiles[0] || null;
 
     return {

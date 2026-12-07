@@ -34,12 +34,13 @@ function useDebounced(value, delay = 300) {
 
 function SearchPage() {
   const [term, setTerm] = useState("");
+  const [limit, setLimit] = useState(8);
   const query = useDebounced(term.trim());
 
   const { data, isFetching, isError, refetch } = useQuery({
-    queryKey: ["search", query],
-    queryFn: () => searchEverything({ data: { query } }),
-    enabled: query.length >= 2,
+    queryKey: ["search", query, limit],
+    queryFn: () => searchEverything({ data: { query, limit } }),
+    enabled: query.length >= 1,
   });
 
   return (
@@ -57,7 +58,7 @@ function SearchPage() {
         />
         <Input
           value={term}
-          onChange={(event) => setTerm(event.target.value)}
+          onChange={(event) => { setTerm(event.target.value); setLimit(8); }}
           placeholder="A name, a place, a word from a story"
           aria-label="Search this care space"
           className="h-12 rounded-2xl pl-9 text-base"
@@ -65,9 +66,9 @@ function SearchPage() {
         />
       </div>
 
-      {query.length < 2 ? (
+      {query.length < 1 ? (
         <p className="rounded-2xl border border-border bg-secondary/40 px-5 py-4 text-sm leading-relaxed text-muted-foreground">
-          Type at least two letters. Only what you are allowed to see in this care space is searched.
+          Type a letter or word. Only what you are allowed to see in this care space is searched.
         </p>
       ) : isFetching ? (
         <>
@@ -99,6 +100,7 @@ function SearchPage() {
                     </li>
                   ))}
                 </ul>
+                {group.has_more ? (limit < 200 ? <button type="button" className="min-h-11 text-sm text-primary underline" onClick={() => setLimit((current) => Math.min(200, current + 16))}>Show more matches</button> : <p className="text-sm text-muted-foreground">More matches exist. Try a more specific search.</p>) : null}
               </section>
             );
           })}

@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Image } from "@/components/ui/image";
 import { Skeleton } from "@/components/ui/skeleton";
 import SuggestionPanel from "@/components/memories/SuggestionPanel";
-import { deleteMemory, getMemory } from "@/lib/fns/memories";
+import { deleteMemory, getMemory, listMemoryRevisions, restoreMemoryRevision } from "@/lib/fns/memories";
 import { useMediaUrls } from "@/lib/useMediaUrls";
 
 export const Route = createFileRoute("/_authed/caregiver/memories/$memoryId")({
@@ -32,6 +32,17 @@ function MemoryDetailPage() {
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["memory", memoryId],
     queryFn: () => getMemory({ data: { memory_id: memoryId } }),
+  });
+
+  const revisions = useQuery({
+    queryKey: ["memory-revisions", memoryId],
+    queryFn: () => listMemoryRevisions({ data: { memory_id: memoryId } }),
+    enabled: !!data?.can_edit,
+  });
+  const restoreRevision = useMutation({
+    mutationFn: (revisionId) => restoreMemoryRevision({ data: { memory_id: memoryId, revision_id: revisionId } }),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["memory", memoryId] }); queryClient.invalidateQueries({ queryKey: ["memory-revisions", memoryId] }); queryClient.invalidateQueries({ queryKey: ["memories"] }); toast.success("Earlier text restored"); },
+    onError: (error) => toast.error(error?.message || "That version could not be restored."),
   });
 
   const urls = useMediaUrls((data?.assets || []).map((asset) => asset.id));
@@ -77,7 +88,7 @@ function MemoryDetailPage() {
             </Button>
           ) : null}
           {data.can_delete ? (
-            <Button variant="ghost" className="rounded-full text-destructive hover:bg-destructive/10" onClick={() => setConfirmOpen(true)}>
+            <Button variant="ghost" className="rounded-full text-destructive hover:bg-destructive/10" onClick={() => setConfirmOpen(true)} aria-label="Archive memory">
               <Trash2 className="h-4 w-4" strokeWidth={1.8} />
             </Button>
           ) : null}
@@ -189,6 +200,17 @@ function MemoryDetailPage() {
           ) : null}
 
           <SuggestionPanel memoryId={memoryId} canEdit={data.can_edit} />
+
+          {data.can_edit ? (
+            <section className="border-t border-border/70 pt-5">
+              <h2 className="font-semibold">Earlier text versions</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Restoring a version changes the story details, not its photographs or recordings. The current text is saved first.</p>
+              {revisions.isError ? <p role="alert">Versions could not be loaded. <button className="underline" onClick={() => revisions.refetch()}>Try again</button></p> : null}
+              {(revisions.data?.items || []).map((version) => <div key={version.id} className="mt-2 flex items-center justify-between gap-2 text-sm"><span>{version.title || "Untitled"} · {version.saved_at ? new Date(version.saved_at).toLocaleString() : "Earlier version"}</span><Button variant="outline" disabled={restoreRevision.isPending} onClick={() => { if (window.confirm("Restore this earlier text? The current text will be saved as a version.")) restoreRevision.mutate(version.id); }}>Restore</Button></div>)}
+            </section>
+          ) : null}
+
+
 
           <p className="border-t border-border/70 pt-5 text-xs leading-relaxed text-muted-foreground">
             Added by {memory.created_by_name || "a caregiver"}.{" "}

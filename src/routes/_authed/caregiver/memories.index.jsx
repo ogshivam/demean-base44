@@ -1,7 +1,7 @@
 import QueryError from "@/components/common/QueryError";
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { Images, Plus, Search } from "lucide-react";
 import PageHeader from "@/components/app/PageHeader";
 import EmptyState from "@/components/common/EmptyState";
@@ -34,10 +34,13 @@ function MemoryLibraryPage() {
   const [open, setOpen] = useState(false);
   const query = useDebounced(search);
 
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["memories", query, tag],
-    queryFn: () => listMemories({ data: { query: query || undefined, tag: tag || undefined } }),
+  const { data: pages, isLoading, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
+    queryKey: ["memories", "library", query, tag],
+    initialPageParam: null,
+    queryFn: ({ pageParam }) => listMemories({ data: { query: query || undefined, tag: tag || undefined, cursor: pageParam || undefined } }),
+    getNextPageParam: (page) => page.next_cursor || undefined,
   });
+  const data = pages ? { ...pages.pages[0], items: pages.pages.flatMap((page) => page.items) } : undefined;
 
   const urls = useMediaUrls((data?.items || []).map((memory) => memory.cover_asset_id));
 
@@ -141,6 +144,8 @@ function MemoryLibraryPage() {
           }
         />
       )}
+
+      {hasNextPage ? <Button variant="outline" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>{isFetchingNextPage ? "Loading…" : "Load more memories"}</Button> : null}
 
       <MemoryFormDialog open={open} onOpenChange={setOpen} tagSuggestions={data?.tags || []} />
     </div>

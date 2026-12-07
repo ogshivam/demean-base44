@@ -1,3 +1,4 @@
+import { entityPages } from "@/lib/entity-pages";
 import { signFile } from "@/lib/server/access.server";
 import { isAppStorageUrl } from "@/lib/server/storage.server";
 import { createZip } from "@/lib/server/zip.server";
@@ -76,10 +77,15 @@ export async function buildExport(base44, access) {
   const db = base44.asServiceRole.entities;
   const spaceId = access.space.id;
 
+  const collect = async (entity, query, limit) => {
+    const items = [];
+    for await (const item of entityPages(entity, query, limit)) items.push(item);
+    return { items };
+  };
   const [memoryPage, assetPage, reminderPage, routinePage, priorityPage, tagPage, memberPage, profilePage, consentPage, activityPage, contactPage, healthPage] =
     await Promise.all([
-      db.Memory.filter({ care_space_id: spaceId }, { sort: "created_date", limit: 500 }),
-      db.MemoryAsset.filter({ care_space_id: spaceId }, { sort: "position", limit: 800 }),
+      collect(db.Memory, { care_space_id: spaceId }, 500),
+      collect(db.MemoryAsset, { care_space_id: spaceId }, 800),
       db.Reminder.filter({ care_space_id: spaceId }, { sort: "time_of_day", limit: 500 }),
       db.Routine.filter({ care_space_id: spaceId }, { sort: "time_of_day", limit: 200 }),
       db.PriorityItem.filter({ care_space_id: spaceId }, { sort: "-created_date", limit: 300 }),

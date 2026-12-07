@@ -1,7 +1,9 @@
+import { ensureTags } from "@/lib/server/tags.server";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, fail, requireMember } from "@/lib/server/access.server";
+import { reserveAiAttempt } from "@/lib/server/ai-quota.server";
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_RE = /^\d{4}(-\d{2}-\d{2})?$/;
@@ -62,7 +64,7 @@ function shape(row) {
 /** A suggestion is only ever about a memory in the actor's own care space. */
 async function ownedMemory(db, access, memoryId) {
   const memory = await db.Memory.get(memoryId).catch(() => null);
-  if (!memory || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
+  if (!memory || memory.archived || memory.care_space_id !== access.space.id || (access.role === "patient" && memory.visibility === "caregiver")) throw fail(404, "That memory could not be found.");
   return memory;
 }
 
@@ -115,6 +117,7 @@ export const suggestForMemory = createServerFn({ method: "POST" })
       .filter(Boolean)
       .join("\n");
 
+    await reserveAiAttempt(base44, access, context.user, "memory suggestion");
     const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt: [
         "You help a family organise memories inside Demean, an app for a person living with dementia.",
@@ -243,6 +246,7 @@ export const applySuggestion = createServerFn({ method: "POST" })
     }
 
     if (Object.keys(patch).length) await db.Memory.update(memory.id, patch);
+    if (tags.length) await ensureTags(db, access.space.id, patch.tags);
 
     const reminderTitle = String(suggestion.suggested_reminder_title || "").trim();
     const reminderTime = String(suggestion.suggested_reminder_time || "").trim();

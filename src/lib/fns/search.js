@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { escapeRegex, requireActiveMember } from "@/lib/server/access.server";
 
-const LIMIT = 8;
+const MAX_RESULTS = 200;
 
 /**
  * One search box for the whole care space. Each group is returned only when the
@@ -12,7 +12,7 @@ const LIMIT = 8;
  */
 export const searchEverything = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ query: z.string().trim().min(2).max(120) }))
+  .validator(z.object({ query: z.string().trim().min(1).max(120), limit: z.number().int().min(8).max(MAX_RESULTS).default(8) }))
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
@@ -28,10 +28,11 @@ export const searchEverything = createServerFn({ method: "POST" })
         $or: [{ title: text }, { body: text }, { place: text }, { people: text }, { tags: text }],
       };
       if (access.role === "patient") filter.visibility = { $ne: "caregiver" };
-      const page = await db.Memory.filter(filter, { sort: "-created_date", limit: LIMIT });
+      const page = await db.Memory.filter(filter, { sort: "-created_date", limit: data.limit });
       groups.push({
         key: "memories",
         label: "Memories",
+        has_more: !!page.has_more,
         items: (page.items || []).map((memory) => ({
           id: memory.id,
           title: memory.title,
@@ -43,11 +44,12 @@ export const searchEverything = createServerFn({ method: "POST" })
     if (access.can("reminders", "view")) {
       const page = await db.Reminder.filter(
         { care_space_id: space, archived: { $ne: true }, $or: [{ title: text }, { note: text }] },
-        { limit: LIMIT },
+        { limit: data.limit },
       );
       groups.push({
         key: "reminders",
         label: "Reminders",
+        has_more: !!page.has_more,
         items: (page.items || []).map((reminder) => ({
           id: reminder.id,
           title: reminder.title,
@@ -59,11 +61,12 @@ export const searchEverything = createServerFn({ method: "POST" })
     if (access.can("routines", "view")) {
       const page = await db.Routine.filter(
         { care_space_id: space, archived: { $ne: true }, $or: [{ name: text }, { description: text }] },
-        { limit: LIMIT },
+        { limit: data.limit },
       );
       groups.push({
         key: "routines",
         label: "Routines",
+        has_more: !!page.has_more,
         items: (page.items || []).map((routine) => ({
           id: routine.id,
           title: routine.name,
@@ -75,11 +78,12 @@ export const searchEverything = createServerFn({ method: "POST" })
     if (access.role !== "patient" && access.role !== "contributor") {
       const page = await db.Member.filter(
         { care_space_id: space, status: "active", $or: [{ full_name: text }, { relation: text }] },
-        { limit: LIMIT },
+        { limit: data.limit },
       );
       groups.push({
         key: "people",
         label: "People",
+        has_more: !!page.has_more,
         items: (page.items || []).map((member) => ({
           id: member.id,
           title: member.full_name || member.email || "A member",
