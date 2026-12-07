@@ -110,6 +110,19 @@ const translations = {
   "When someone asks for help": ["जब कोई मदद माँगे", "कोणी मदत मागितल्यास"], "A family story waiting to be read": ["पढ़ने के लिए परिवार की कहानी", "वाचण्यासाठी कुटुंबाची गोष्ट"], "An invitation to a care space": ["देखभाल स्थान का निमंत्रण", "काळजीच्या ठिकाणाचे आमंत्रण"],
   "Quiet from": ["शांत समय शुरू", "शांत वेळ सुरू"], "Quiet until": ["शांत समय समाप्त", "शांत वेळ संपेपर्यंत"], "Save these choices": ["ये विकल्प सहेजें", "हे पर्याय जतन करा"],
   "Notification choices could not be loaded.": ["सूचना के विकल्प नहीं खुल सके।", "सूचनांचे पर्याय उघडता आले नाहीत."], "Try again": ["फिर कोशिश करें", "पुन्हा प्रयत्न करा"],
+  "Your answer is ready. It is below your question.": ["आपका जवाब तैयार है। यह आपके सवाल के नीचे है।", "तुमचे उत्तर तयार आहे. ते तुमच्या प्रश्नाखाली आहे."],
+  "This isn't in the memories your family has added.": ["यह आपके परिवार की जोड़ी हुई यादों में नहीं है।", "हे तुमच्या कुटुंबाने जोडलेल्या आठवणींमध्ये नाही."],
+  "From what your family wrote": ["आपके परिवार की लिखी बातों से", "तुमच्या कुटुंबाने लिहिलेल्या माहितीतून"], "Ask something else": ["कुछ और पूछें", "आणखी काही विचारा"],
+  "Ask about your life": ["अपने जीवन के बारे में पूछें", "तुमच्या आयुष्याबद्दल विचारा"],
+  "I only know what your family has written down. If I don't know something, I'll say so.": ["मुझे वही पता है जो आपके परिवार ने लिखा है। कुछ पता न हो तो मैं बता दूँगा।", "मला फक्त तुमच्या कुटुंबाने लिहिलेले माहीत आहे. काही माहीत नसेल तर मी तसे सांगेन."],
+  "Create a reminder": ["रिमाइंडर बनाएँ", "स्मरणपत्र तयार करा"], "The request could not be sent. Please try again.": ["अनुरोध भेजा नहीं जा सका। कृपया फिर कोशिश करें।", "विनंती पाठवता आली नाही. कृपया पुन्हा प्रयत्न करा."],
+  "Thinking…": ["सोच रहा हूँ…", "विचार करत आहे…"], "Nothing has been written down yet.": ["अभी कुछ लिखा नहीं गया है।", "अजून काही लिहिलेले नाही."],
+  "Ask your family to add a memory, and I'll be able to help.": ["अपने परिवार से एक याद जोड़ने को कहें, फिर मैं मदद कर सकूँगा।", "कुटुंबाला एक आठवण जोडायला सांगा, मग मी मदत करू शकेन."],
+  "Or ask in your own words": ["या अपने शब्दों में पूछें", "किंवा तुमच्या शब्दांत विचारा"], "What was my garden like?": ["मेरा बगीचा कैसा था?", "माझी बाग कशी होती?"], "Ask": ["पूछें", "विचारा"],
+  "That didn't work. Please try again in a moment.": ["यह नहीं हो पाया। थोड़ी देर में फिर कोशिश करें।", "हे झाले नाही. थोड्या वेळाने पुन्हा प्रयत्न करा."],
+  "That request is already waiting for your family.": ["यह अनुरोध पहले से आपके परिवार के पास है।", "ही विनंती आधीच तुमच्या कुटुंबाकडे आहे."],
+  "Your request is waiting for family review. The reminder is not saved yet.": ["आपका अनुरोध परिवार की जाँच के लिए भेजा गया है। रिमाइंडर अभी सहेजा नहीं गया है।", "तुमची विनंती कुटुंबाच्या पाहणीसाठी पाठवली आहे. स्मरणपत्र अजून जतन झालेले नाही."],
+  "Your request was saved, but I could not notify your family. Please tell them directly.": ["आपका अनुरोध सहेजा गया, लेकिन परिवार को सूचना नहीं भेजी जा सकी। कृपया उन्हें सीधे बताएँ।", "तुमची विनंती जतन झाली, पण कुटुंबाला सूचना देता आली नाही. कृपया त्यांना थेट सांगा."],
 };
 
 export function patientText(language, text, params = {}) {
