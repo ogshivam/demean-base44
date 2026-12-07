@@ -29,7 +29,7 @@
 - [x] S8  76837ba  shorten signed URL and cache lifetimes
 - [x] S12  c3a09bc  reject endpoints belonging to another user
 - [x] S13  7e74538  attempt subscription cleanup before sign-out; offline cleanup remains best effort
-- [ ] S14a  not started
+- [x] S14a  7bc3ffb  require check-in view permission
 - [ ] S14b  not started
 - [ ] S14c  not started
 - [ ] S14d  not started
