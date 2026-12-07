@@ -76,7 +76,7 @@
 - [x] C4  c140424  check-ins distinguish 403 from other failures
 - [x] C5  6dbb399  caregiver voice check-in list errors
 - [x] C6  0566f3e  contributor story list errors
-- [ ] C7  not started
+- [x] C7  a584db1  caregiver memory list errors
 - [ ] C8  not started
 - [ ] C9  not started
 - [ ] C10  not started
