@@ -47,7 +47,7 @@
 - [x] B3  e913f85  same shared hook fixes detail requests
 - [x] B9  c1a61cf  exclude archived covers; signed URL check in S3
 - [x] B10  bb8214c  cursor pagination and filtered counts
-- [ ] B11  not started
+- [x] B11  b80106d  rotate eligible Moments; existing 200-memory query limit remains
 - [ ] B12  not started
 - [ ] B15  not started
 - [ ] B20  not started
