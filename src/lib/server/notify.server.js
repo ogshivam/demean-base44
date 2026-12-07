@@ -33,7 +33,7 @@ export function inQuietHours(pref, timeZone) {
  * still hears from us; only their own stored choices can hold a notification
  * back. Nothing sensitive ever goes in the title or body.
  */
-export async function notifyPerson(base44, { careSpaceId, timeZone, userId, kind, title, body, url, relatedId, deduplicate = false }) {
+export async function notifyPerson(base44, { careSpaceId, timeZone, userId, kind, title, body, url, relatedId, deduplicate = false, bypassQuietHours = false, occurrenceKey }) {
   try {
     if (!userId) return { sent: 0, reason: "Nobody to notify." };
     const db = base44.asServiceRole.entities;
@@ -46,13 +46,13 @@ export async function notifyPerson(base44, { careSpaceId, timeZone, userId, kind
     if (pref) {
       if (pref.enabled === false) return { sent: 0, reason: "Notifications are paused." };
       if (pref.patient_paused === true) return { sent: 0, reason: "Notifications are paused." };
-      if (inQuietHours(pref, timeZone)) return { sent: 0, reason: "Quiet hours." };
+      if (!bypassQuietHours && inQuietHours(pref, timeZone)) return { sent: 0, reason: "Quiet hours." };
       const types = pref.types || [];
       if (kind && Array.isArray(pref.types) && !types.includes(kind)) return { sent: 0, reason: "That kind is switched off." };
     }
 
-    const previous = deduplicate && relatedId
-      ? await db.Notification.filter({ care_space_id: careSpaceId, user_id: userId, related_id: relatedId, title }, { limit: 1 })
+    const previous = (deduplicate || occurrenceKey) && relatedId
+      ? await db.Notification.filter({ care_space_id: careSpaceId, user_id: userId, related_id: relatedId, title, ...(occurrenceKey ? { occurrence_key: occurrenceKey } : {}) }, { limit: 1 })
       : null;
     if (!previous?.items?.length) await db.Notification.create({
       care_space_id: careSpaceId,
@@ -62,6 +62,7 @@ export async function notifyPerson(base44, { careSpaceId, timeZone, userId, kind
       kind: "general",
       read: false,
       related_id: relatedId || "",
+      ...(occurrenceKey ? { occurrence_key: occurrenceKey } : {}),
     });
 
     return await notifyUserDevices(base44, careSpaceId, userId, { title, body, url, ...(relatedId ? { tag: `demean-${relatedId}` } : {}) });

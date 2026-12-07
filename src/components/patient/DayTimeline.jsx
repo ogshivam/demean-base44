@@ -35,7 +35,7 @@ const SECTIONS = [
   { key: "later", label: "Later today" },
 ];
 
-function DayItem({ item, url, busy, onDone, onSnooze, onHelp }) {
+function DayItem({ item, url, busy, onDone, onSnooze, onHelp, minutes }) {
   const { t } = useLanguage();
   return (
     <li
@@ -84,7 +84,7 @@ function DayItem({ item, url, busy, onDone, onSnooze, onHelp }) {
         </p>
       ) : item.canAct === false ? null : (
         <>
-          {item.actionable === false ? null : (
+          {item.actionable === false || (item.kind === "reminder" && toMinutes(item.time_of_day) > minutes) ? null : (
             <button
               type="button"
               onClick={() => onDone(item)}
@@ -151,6 +151,7 @@ export default function DayTimeline({ items, minutes, urls = {}, busy = false, o
                   item={item}
                   url={item.cue?.cover_asset_id ? urls[item.cue.cover_asset_id] : ""}
                   busy={busy}
+                  minutes={minutes}
                   onDone={onDone}
                   onSnooze={onSnooze}
                   onHelp={onHelp}

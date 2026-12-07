@@ -209,6 +209,10 @@ export const acknowledgeReminder = createServerFn({ method: "POST" })
     if (!reminder || reminder.care_space_id !== access.space.id) throw fail(404, "That reminder could not be found.");
 
     const now = zonedNow(access.space.timezone || "UTC");
+    const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(reminder.time_of_day || "");
+    if (!match || Number(match[1]) * 60 + Number(match[2]) > now.minutes) {
+      throw fail(400, "This reminder is not due yet.");
+    }
     // Marking it done settles today's occurrence: a pending "later" or "not
     // today" no longer applies to something already finished.
     await db.Reminder.update(reminder.id, {

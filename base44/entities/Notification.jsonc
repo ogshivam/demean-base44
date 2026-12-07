@@ -34,6 +34,9 @@
     },
     "related_id": {
       "type": "string"
+    },
+    "occurrence_key": {
+      "type": "string"
     }
   },
   "required": [

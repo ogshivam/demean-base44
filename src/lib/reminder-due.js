@@ -18,10 +18,10 @@ export function reminderDue(reminder, now, instant = Date.now()) {
   if (!occursOn(reminder, now.date)) return false;
   if (reminder.snoozed_until) {
     const snoozedUntil = new Date(reminder.snoozed_until).getTime();
-    if (Number.isFinite(snoozedUntil)) return instant >= snoozedUntil && instant - snoozedUntil < 15 * 60000;
+    if (Number.isFinite(snoozedUntil)) return instant >= snoozedUntil && instant - snoozedUntil <= 120 * 60000;
   }
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(reminder.time_of_day || "")) return false;
   const [hours, minutes] = reminder.time_of_day.split(":").map(Number);
   const age = now.minutes - (hours * 60 + minutes);
-  return age >= 0 && age < 15;
+  return age >= 0 && age <= 120;
 }
