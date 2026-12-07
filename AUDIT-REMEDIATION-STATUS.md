@@ -52,7 +52,7 @@ Baseline: `a71581a` (the current remote main when this work began). The original
 | B19 | Fixed | Search failure is distinct from no results. |
 | B20 | Fixed | Rate limits no longer produce the misleading missing-memory explanation. |
 | B21 | Fixed with limit | Failed calls are excluded from the Companion limit; counting is not atomic under concurrency. |
-| B22 | Partial | Session cap exists; no verified tab-close cleanup or expiry reaper. |
+| B22 | Partial | Session expiry is recorded and the existing pagehide handler attempts cleanup; there is no reliable unload delivery or expiry reaper. |
 | B23 | Partial | Hourly reservation and active-session cap are best effort, not atomic. |
 | B24 | Fixed | Suggestions do not apply to archived or patient-hidden memory records. |
 | B25 | Fixed | Accepted tags update the tag index. |

@@ -144,6 +144,10 @@ export const startCompanionCall = createServerFn({ method: "POST" })
       throw error;
     }
 
+    if (call?.expiresAt) {
+      await db.AgentSession.update(session.id, { expires_at: String(call.expiresAt) }).catch(() => {});
+    }
+
     await audit(base44, access, {
       action: "companion_call_started",
       resource_type: "companion",

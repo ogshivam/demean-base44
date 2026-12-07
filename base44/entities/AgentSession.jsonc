@@ -43,6 +43,9 @@
     "started_at": {
       "type": "string"
     },
+    "expires_at": {
+      "type": "string"
+    },
     "ended_at": {
       "type": "string"
     },
