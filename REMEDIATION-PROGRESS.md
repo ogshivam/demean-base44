@@ -66,7 +66,7 @@
 - [x] E6  4618a65  map normal legacy priorities as important
 - [x] E7  73fb9da  only activate an unambiguous patient seat and log its role
 - [-] E8 skipped — marking a live export failed or cancelled without coordination can race the synchronous builder and misreport its outcome; needs a cancellable job lifecycle
-- [ ] E9  not started
+- [x] E9  c28ceac  count distinct active routine IDs
 - [ ] E10  not started
 - [ ] E11  not started
 - [ ] E12  not started
