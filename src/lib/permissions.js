@@ -133,6 +133,13 @@ export const DEFAULT_CAREGIVER_GRANTS = [
 /** The only access a contributor ever gets, whatever an invitation says. */
 export const CONTRIBUTOR_GRANTS = [{ resource_type: "stories", allowed_actions: ["view", "create"] }];
 
+/** An inviter may delegate only permissions they currently hold. */
+export function canDelegateGrants(access, grants) {
+  return grants.every(({ resource_type, allowed_actions }) =>
+    allowed_actions.every((action) => access.can(resource_type, action)),
+  );
+}
+
 export function sanitizeGrants(grants) {
   if (!Array.isArray(grants)) return [];
   return grants
