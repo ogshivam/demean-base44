@@ -32,7 +32,7 @@ export function LoginPage() {
       // A hard redirect: the app re-initializes with the new session.
       window.location.href = returnTo;
     } catch (err) {
-      setError(err.message || "Invalid email or password");
+      setError(err?.status === 400 || err?.status === 401 ? "Invalid email or password" : err.message || "Unable to sign in. Please try again.");
       setBusy(false);
     }
   }
