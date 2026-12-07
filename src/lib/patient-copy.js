@@ -131,6 +131,21 @@ const translations = {
   "They call you {{name}}": ["वे आपको {{name}} कहते हैं", "ते तुम्हाला {{name}} म्हणतात"], "Said like: {{name}}": ["उच्चारण: {{name}}", "उच्चार: {{name}}"], "You speak {{languages}}": ["आप {{languages}} बोलते हैं", "तुम्ही {{languages}} बोलता"],
   "Your story": ["आपकी कहानी", "तुमची गोष्ट"], "Your people": ["आपके अपने", "तुमची माणसे"], "Places you know": ["आपकी जानी-पहचानी जगहें", "तुमच्या ओळखीची ठिकाणे"],
   "Things you enjoy": ["आपको पसंद चीज़ें", "तुम्हाला आवडणाऱ्या गोष्टी"], "What feels good to talk about": ["जिन बातों पर बात करना अच्छा लगे", "ज्या विषयांवर बोलायला आवडते"], "Your day": ["आपका दिन", "तुमचा दिवस"], "Quiet hours: {{hours}}": ["शांत समय: {{hours}}", "शांत वेळ: {{hours}}"],
+  "A few minutes together": ["साथ में कुछ पल", "एकत्र काही क्षण"], "Talk with {{name}}": ["{{name}} से बात करें", "{{name}} सोबत बोला"],
+  "Out loud, for as long as you like.": ["आवाज़ में, जितनी देर चाहें।", "मोठ्याने, तुम्हाला हवे तितका वेळ."], "Connecting…": ["जुड़ रहे हैं…", "जोडत आहे…"],
+  "{{name}} will say hello in a moment.": ["{{name}} अभी आपसे बात करेगा।", "{{name}} थोड्याच वेळात बोलेल."], "{{name}} is listening…": ["{{name}} सुन रहा है…", "{{name}} ऐकत आहे…"],
+  "You said: {{words}}": ["आपने कहा: {{words}}", "तुम्ही म्हणालात: {{words}}"], "Turn on the sound": ["आवाज़ चालू करें", "आवाज चालू करा"],
+  "Turn my microphone on": ["मेरा माइक्रोफ़ोन चालू करें", "माझा मायक्रोफोन चालू करा"], "Mute my microphone": ["मेरा माइक्रोफ़ोन बंद करें", "माझा मायक्रोफोन बंद करा"], "Finish": ["बात पूरी करें", "बोलणे पूर्ण करा"],
+  "{{name}} is an AI helper, not a person. You can stop at any time.": ["{{name}} एक AI सहायक है, व्यक्ति नहीं। आप कभी भी रुक सकते हैं।", "{{name}} हा AI मदतनीस आहे, व्यक्ती नाही. तुम्ही कधीही थांबू शकता."],
+  "Kept. Your family can read it when they look at your day.": ["सहेज लिया। आपका परिवार इसे आपके दिन के पेज पर पढ़ सकता है।", "जतन केले. तुमचे कुटुंब तुमच्या दिवसाच्या पानावर ते वाचू शकते."],
+  "Close": ["बंद करें", "बंद करा"], "Thank you for talking{{name}}. That was a good few minutes.": ["बात करने के लिए धन्यवाद{{name}}। अच्छा समय बीता।", "बोलल्याबद्दल धन्यवाद{{name}}. छान वेळ गेला."],
+  "Would you like to keep what we talked about?": ["क्या आप हमारी बातचीत सहेजना चाहेंगे?", "आपण बोललेले जतन करायचे आहे का?"],
+  "Nothing is kept unless you choose. Only your family in this care space can read it.": ["आपकी पसंद के बिना कुछ नहीं सहेजा जाएगा। इसे केवल इस देखभाल स्थान में आपका परिवार पढ़ सकता है।", "तुम्ही निवडल्याशिवाय काहीही जतन होणार नाही. फक्त या काळजीच्या ठिकाणातील तुमचे कुटुंब ते वाचू शकते."],
+  "Keep it": ["इसे सहेजें", "हे जतन करा"], "That didn't save. Please try again.": ["यह सहेजा नहीं गया। कृपया फिर कोशिश करें।", "हे जतन झाले नाही. कृपया पुन्हा प्रयत्न करा."],
+  "Don't keep it": ["इसे न सहेजें", "हे जतन करू नका"], "Ask in writing instead": ["इसके बजाय लिखकर पूछें", "त्याऐवजी लिहून विचारा"],
+  "Out loud, for as long as you like. {{name}} only knows what your family has written down.": ["आवाज़ में, जितनी देर चाहें। {{name}} को केवल आपके परिवार की लिखी बातें पता हैं।", "मोठ्याने, तुम्हाला हवे तितका वेळ. {{name}} ला फक्त कुटुंबाने लिहिलेली माहिती माहीत आहे."],
+  "{{name}} will ask to use your microphone. Your voice is sent to the voice service, and Demean only saves a transcript if you choose to keep it.": ["{{name}} आपका माइक्रोफ़ोन इस्तेमाल करने की अनुमति माँगेगा। आपकी आवाज़ वॉइस सेवा को भेजी जाती है, और Demean लिखित बातचीत तभी सहेजता है जब आप चुनते हैं।", "{{name}} तुमचा मायक्रोफोन वापरण्याची परवानगी विचारेल. तुमचा आवाज व्हॉइस सेवेकडे पाठवला जातो आणि तुम्ही निवडल्यासच Demean संभाषणाचे शब्द जतन करते."],
+  "Start talking": ["बात शुरू करें", "बोलायला सुरुवात करा"],
 };
 
 export function patientText(language, text, params = {}) {

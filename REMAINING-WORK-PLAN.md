@@ -14,3 +14,10 @@ The platform does not document unique indexes for entities, so safeguards that r
 - Privacy changes include server-mediated private uploads, scoped ownership checks, revision export/erasure, and opportunistic voice-session expiry. Provision `PrivateUpload` and the other new entity schemas before enabling dependent code; real platform upload behavior remains unverified.
 - Patient settings were moved out of Today without granting caregivers authority over another person’s preferences. Hindi/Marathi patient copy was expanded; the partial-translation notice remains accurate.
 - `npx base44 dev` used an empty local backend, but an unsupported v2 entity-list request was forwarded to the production API and rejected with 403. It was read-only; the server was stopped. Do not assume the emulator isolates every unsupported operation.
+
+## Latest checkpoint
+
+- The patient Companion now recognizes common explicit reminder-request phrasing in English, Hindi and Marathi; this uses a bounded handoff and does not imply that free-form language understanding is complete.
+- Voice questions use the selected speech-recognition locale. Patient profile, narration and several settings controls have Hindi and Marathi copy; other screens and server-composed content are still incomplete.
+- Clean-install verification: 85 automated tests and lint passed after the latest translation additions. The Base44 CLI build succeeded with the linked app ID; these changes have not been deployed.
+- Remaining production checks: live platform server-upload and ownership flow; new entity provisioning; account-role and cross-tenant tests; provider and MFA sign-in; real-phone reminder scheduling/push, audio and accessibility; storage retention/erasure. Exact once-only delivery and cleanup cannot be established with the available entity primitives.
