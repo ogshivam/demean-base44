@@ -57,7 +57,7 @@
 - [x] B24  bd04071  reject archived memory for listing and applying suggestions
 - [x] B25  f3b6089  register accepted tags for filters
 - [x] B26  914fda0  refetch URLs before their shortened expiry
-- [ ] B27  not started
+- [-] B27 partial  bafc727  block dialog dismissal during upload; cancellation after upload can still leave orphan files, SDK abort/cleanup unverified
 - [ ] E1  not started
 - [ ] E2  not started
 - [ ] E3  not started
