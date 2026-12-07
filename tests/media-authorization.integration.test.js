@@ -32,8 +32,8 @@ const filter = (rows, query) => rows.filter(row => Object.entries(query).every((
   return row[key] === value;
 }));
 const context = { user: { id: "u" }, getBase44: () => ({ asServiceRole: { entities: {
-  MemoryAsset: { filter: async query => filter(assets, query) },
-  Memory: { filter: async query => filter(memories, query) },
+  MemoryAsset: { filter: async (query, options) => { assert.equal(options.limit, 30); return { items: filter(assets, query) }; } },
+  Memory: { filter: async (query, options) => { assert.equal(options.limit, 30); return { items: filter(memories, query) }; } },
 } } }) };
 
 test("media signing enforces permissions, parent visibility and archival", async () => {

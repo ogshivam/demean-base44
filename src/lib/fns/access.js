@@ -878,20 +878,21 @@ export const getMediaUrls = createServerFn({ method: "POST" })
     const access = await requireMember(base44, context.user, "memories", "view");
     if (!data.asset_ids.length) return {};
     const db = base44.asServiceRole.entities;
-    const candidates = await db.MemoryAsset.filter({
+    const candidatePage = await db.MemoryAsset.filter({
       id: { $in: data.asset_ids },
       care_space_id: access.space.id,
       archived: { $ne: true },
-    });
+    }, { limit: 30 });
+    const candidates = candidatePage.items || [];
     const parentIds = [...new Set(candidates.map((asset) => asset.memory_id).filter(Boolean))];
     if (!parentIds.length) return {};
-    const parents = await db.Memory.filter({
+    const parentPage = await db.Memory.filter({
       id: { $in: parentIds },
       care_space_id: access.space.id,
       archived: { $ne: true },
       ...(access.role === "patient" ? { visibility: { $ne: "caregiver" } } : {}),
-    });
-    const visibleParents = new Set(parents.map((memory) => memory.id));
+    }, { limit: 30 });
+    const visibleParents = new Set((parentPage.items || []).map((memory) => memory.id));
     const assets = candidates.filter((asset) => visibleParents.has(asset.memory_id));
     if (!assets.length) return {};
 
