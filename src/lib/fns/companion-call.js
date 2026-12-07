@@ -104,6 +104,15 @@ export const startCompanionCall = createServerFn({ method: "POST" })
     if (!schedule.voice_enabled) throw denied("The spoken companion has not been turned on for this care space.");
     if (schedule.patient_opt_out) throw denied("They have asked not to be prompted to talk.");
 
+    const recentCalls = await db.AgentSession.count({
+      care_space_id: access.space.id,
+      user_id: context.user.id,
+      mode: "voice",
+      status: { $ne: "failed" },
+      created_date: { $gte: new Date(Date.now() - 60 * 60 * 1000).toISOString() },
+    });
+    if (recentCalls >= 12) throw denied("Please take a short break before starting another conversation.", 429);
+
     const name = await preferredName(base44, access.space.id);
     const session = await db.AgentSession.create({
       care_space_id: access.space.id,
