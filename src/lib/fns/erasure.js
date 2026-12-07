@@ -208,6 +208,10 @@ export const requestErasure = createServerFn({ method: "POST" })
     const access = await requireActiveMember(base44, context.user);
     const db = base44.asServiceRole.entities;
 
+    if (data.scope === "care_space" && access.role !== "owner" && access.role !== "patient") {
+      throw fail(403, "Only the owner or patient can request erasure of the care space.");
+    }
+
     if (data.scope === "account" && access.role === "owner") {
       throw fail(
         400,
