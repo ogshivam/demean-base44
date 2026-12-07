@@ -75,7 +75,7 @@
 - [x] C3  b01b624  patient voice check-in load errors
 - [x] C4  c140424  check-ins distinguish 403 from other failures
 - [x] C5  6dbb399  caregiver voice check-in list errors
-- [ ] C6  not started
+- [x] C6  0566f3e  contributor story list errors
 - [ ] C7  not started
 - [ ] C8  not started
 - [ ] C9  not started
