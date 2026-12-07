@@ -98,7 +98,7 @@ Baseline: `a71581a` (the current remote main when this work began). The original
 | Finding | Status | Evidence or limitation |
 | --- | --- | --- |
 | U1 | Fixed in code | Missing or unreviewed names no longer render “there”; the caregiver can see a review prompt when authorized. Original live cause remains unverified. |
-| U2 | Partial | Patient check-in, memory creation and detail copy now include Hindi/Marathi translations; other screens, server messages and locale formatting remain incomplete. |
+| U2 | Partial | Patient check-in, memory creation, profile, Companion and voice controls have additional Hindi/Marathi copy. Today and contact-review dates follow the selected locale; other screens, server messages and formatting remain incomplete. |
 | U3 | Fixed in code | Checkbox labels and targets enlarged; physical-device and screen-reader verification remains. |
 | U4 | Fixed | New check-ins default to private; existing saved choices are preserved. |
 | U5 | Partial | Notification preferences moved from Today to the patient settings dialog. Caregivers cannot edit another person’s notification preferences; device setup remains on Today. |

@@ -21,3 +21,5 @@ The platform does not document unique indexes for entities, so safeguards that r
 - Voice questions use the selected speech-recognition locale. Patient profile, narration and several settings controls have Hindi and Marathi copy; other screens and server-composed content are still incomplete.
 - Clean-install verification: 85 automated tests and lint passed after the latest translation additions. The Base44 CLI build succeeded with the linked app ID; these changes have not been deployed.
 - Remaining production checks: live platform server-upload and ownership flow; new entity provisioning; account-role and cross-tenant tests; provider and MFA sign-in; real-phone reminder scheduling/push, audio and accessibility; storage retention/erasure. Exact once-only delivery and cleanup cannot be established with the available entity primitives.
+
+- Patient Today and contact-review dates now use Hindi or Marathi locale formatting when selected, while retaining the care-space timezone. Full language coverage and the first-load language flash still need work.
