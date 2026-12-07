@@ -593,6 +593,9 @@ export const createInvitation = createServerFn({ method: "POST" })
     const role = data.role === "contributor" ? "contributor" : "caregiver";
     // A contributor's access comes from their role alone, never from the grant editor.
     const grants = role === "contributor" ? CONTRIBUTOR_GRANTS : sanitizeGrants(data.grants);
+    if (grants.some((grant) => grant.allowed_actions.some((action) => !access.can(grant.resource_type, action)))) {
+      throw fail(403, "You cannot invite someone with permissions you do not have.");
+    }
 
     await db.Invitation.create({
       care_space_id: access.space.id,
