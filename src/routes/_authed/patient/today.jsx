@@ -164,7 +164,7 @@ function PatientTodayPage() {
         </p>
       )}
       <header>
-        <p className="text-lg font-medium text-muted-foreground">{formatDateLong(new Date(), data.timezone)}</p>
+        <p className="text-lg font-medium text-muted-foreground">{formatDateLong(new Date(), data.timezone, language)}</p>
         <h1 className="mt-2 font-display text-4xl leading-tight text-foreground sm:text-5xl">
           {formatPatientGreeting(patientText(language, data.greeting), data.patient.preferred_name)}
         </h1>
