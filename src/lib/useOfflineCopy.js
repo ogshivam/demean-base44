@@ -45,7 +45,11 @@ export function useOfflineCopy(key, data, scope) {
     }
     try {
       const raw = window.localStorage.getItem(storageKey);
-      setSaved(raw ? { key: storageKey, value: JSON.parse(raw) } : null);
+      const value = raw ? JSON.parse(raw) : null;
+      if (value && (!Number.isFinite(value.saved_at) || Date.now() - value.saved_at > 24 * 60 * 60 * 1000)) {
+        window.localStorage.removeItem(storageKey);
+        setSaved(null);
+      } else setSaved(value ? { key: storageKey, value } : null);
     } catch {
       setSaved(null);
     }
