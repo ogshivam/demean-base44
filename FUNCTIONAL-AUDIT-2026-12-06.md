@@ -27,7 +27,7 @@ The earlier security pass tested roughly six routes. That was not full feature t
 
 | Not done | Reason |
 | --- | --- |
-| Photo and audio upload | Needs real HEIC/EXIF files to test B6 and B7 meaningfully |
+| HEIC decode (B6) | Needs a genuine HEIC file. **EXIF/GPS (B7) is now tested and proven** |
 | Voice calls | WebRTC; needs a device with a microphone |
 | Export / erasure requests | Erasure is irreversible even in a test space |
 | Reminder **delivery** | Needs scheduler + VAPID + a physical device — see A1–A5. Still the largest untested area |
@@ -42,7 +42,7 @@ Everything below marked **[CODE]** comes from source. **[LIVE]** means reproduce
 
 The app has no crashes and no console errors — it is stable. The defects are of a different kind: **it fails quietly.** Four separate paths can silently suppress a medication reminder, the Companion can read the patient memories the family deliberately hid from them, and twelve list surfaces truncate with no indication that anything is missing.
 
-**Totals: 5 Critical, 23 High, 26 Medium, 8 Low — 62 findings.** Four are now proven live against the running app; U6 from the companion document is withdrawn.
+**Totals: 5 Critical, 23 High, 26 Medium, 8 Low — 62 findings.** Five are now proven live against the running app (A4, A7, B1, B7, and the A15 class); U6 from the companion document is withdrawn.
 
 The five Criticals cluster in two places:
 
@@ -58,6 +58,29 @@ One encouraging result: the **timezone handling is correct.** It was the single 
 The care space was confirmed as test-only, so the write paths were exercised. Four code findings are now **proven live**, two are **corrected**, three are **new**, and one test caused damage that is documented in full at the end of this section.
 
 ### Proven live
+
+**B7 — EXIF GPS survives upload. Proven with a byte-level hash, 8 December.**
+
+I generated a JPEG carrying planted GPS coordinates and uploaded it through the normal "Add memory" flow. Dimensions 800×600 and size 15.2 KB put it under both thresholds at `imageCompression.js:14`, which is the common case for a phone screenshot or a forwarded photo.
+
+The stored file, fetched back through its own signed media URL:
+
+```
+7611f0d8...af27  exif_gps_probe.jpg   (what I uploaded)
+7611f0d8...af27  stored_copy.jpg      (what the app stored)
+
+Make   : QA-TEST-CAMERA
+Model  : EXIF-GPS-PROBE
+GPS    : 51°30'2.52"N  0°7'28.56"W
+>>> RECOVERED LOCATION: 51.50070, -0.12460
+```
+
+**Identical SHA-256.** The file is stored byte-for-byte as uploaded; nothing is stripped. Any photo a family member takes at the patient's home with location services on carries that address into storage, and anyone who obtains the file — including through the export bundle, which copies bytes verbatim — can read it.
+
+This was the one finding where I could not tell from code alone whether the platform might strip metadata on ingest. It does not.
+
+*(Not a finding: the memory ended up with two copies of the photo. That was my own double-trigger of the file chooser during testing, not app behaviour.)*
+
 
 **A4 — a patient can cancel their own evening medication. Proven end to end.**
 
@@ -307,7 +330,7 @@ Caregiver-only is where a family records a bereavement they have decided not to 
 | B4 | High | `MemoryFormDialog.jsx:122-128` | Successful uploads are thrown away on one failure. `prepared` is only committed at line 128; photo 9 of 10 failing discards the 8 already in storage. Toast says "That photograph" (singular) and never names which | Commit per-file inside the loop |
 | B5 | High | `MemoryFormDialog.jsx:377` vs `memories.js:21` | File input is `multiple` with no cap; `createMemory` validates `.max(12)`. Pick 20 photos → all 20 upload over mobile data → **Save fails** with a raw Zod message and no way forward | Slice to 12 in `handleFiles` and say so |
 | B6 | High | `imageCompression.js:10-11` | **iPhone HEIC photos upload unviewable.** `createImageBitmap().catch(() => null)` → returns the original; browsers that can't decode HEIC upload the `.heic` verbatim, later rendered in an `<img>` that fails. The memory keeps a cover nobody can ever see | Reject undecodable files with a clear message, or decode via `heic2any` |
-| B7 | High | `imageCompression.js:8, 11, 14` | **EXIF GPS — the patient's home address — is uploaded intact on three paths.** Canvas re-encode does strip metadata, but all three early returns hand back the untouched original: GIFs, undecodable files, and the common case: any photo under 1800px **and** under 600 KB | Drop the `file.size < 600_000` shortcut; always round-trip through canvas to strip metadata |
+| B7 | High | `imageCompression.js:8, 11, 14` | **EXIF GPS — the patient's home address — is uploaded intact. PROVEN LIVE, see below.** Canvas re-encode does strip metadata, but all three early returns hand back the untouched original: GIFs, undecodable files, and the common case: any photo under 1800px **and** under 600 KB | Drop the `file.size < 600_000` shortcut; always round-trip through canvas to strip metadata |
 | B8 | High | `export-build.server.js:75-76` | A family's "complete record" export **silently omits memory #501 and asset #801**. `has_more`/`next_cursor` never read; the bundle's own `warnings` array is used only for unreadable media | Loop on `next_cursor`; at minimum warn when `has_more` |
 | B9 | High | `moments.js:42-46` | **A photo the caregiver deleted comes back as the patient's Moments cover.** The only asset query in the codebase missing `archived: { $ne: true }`. `access.js:877` then mints a working signed URL for it | Add the archived guard in both places |
 | B10 | High | `memories.js:82` | Library capped at **60 with no "load more" and no cursor** — memory #61 is unreachable forever, in a product whose premise is a lifetime library. Line 70 shows `count()` with no filters, so the header reads "212 memories" above a grid of 60 | Return `next_cursor`; scope the count to the same filter |
