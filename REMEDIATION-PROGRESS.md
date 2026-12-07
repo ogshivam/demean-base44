@@ -64,7 +64,7 @@
 - [-] E4 skipped — accepting pending invitations without the secret token needs a verified-email identity contract and a secure claim flow
 - [x] E5  ad5d8b8  retry acceptance after transient failure
 - [x] E6  4618a65  map normal legacy priorities as important
-- [ ] E7  not started
+- [x] E7  73fb9da  only activate an unambiguous patient seat and log its role
 - [ ] E8  not started
 - [ ] E9  not started
 - [ ] E10  not started
