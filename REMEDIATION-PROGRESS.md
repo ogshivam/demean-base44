@@ -35,7 +35,7 @@
 - [-] S14d skipped — Base44-managed error-capture.server.js is explicitly protected; platform fix required
 - [x] S14e  c623d72  return 503 on a full page; pagination still needed to deliver beyond limit
 - [x] S14f  431da24  restrict push navigation to same origin
-- [ ] S14g  not started
+- [x] S14g  7f170bc  restrict care-space erasure requests
 - [ ] S14h  not started
 - [ ] S14i  not started
 - [ ] S14j  not started
