@@ -60,8 +60,8 @@
 - [-] B27 partial  bafc727  block dialog dismissal during upload; cancellation after upload can still leave orphan files, SDK abort/cleanup unverified
 - [-] E1 skipped — reactivating a membership and replacing grants requires recoverable invitation claiming without transactions; avoid risking lost access or privilege restoration
 - [x] E2  c8908ea  exclude revoked memberships and label them if supplied
-- [ ] E3  not started
-- [ ] E4  not started
+- [-] E3 skipped — rollback deletes across multiple writes without transactions can erase partially established care spaces; safe idempotent recovery needs a platform-supported claim
+- [-] E4 skipped — accepting pending invitations without the secret token needs a verified-email identity contract and a secure claim flow
 - [ ] E5  not started
 - [ ] E6  not started
 - [ ] E7  not started
