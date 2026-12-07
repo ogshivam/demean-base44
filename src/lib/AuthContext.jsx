@@ -26,7 +26,7 @@ export const authQuery = queryOptions({
       throw err;
     }
   },
-  staleTime: Infinity,
+  staleTime: 5 * 60 * 1000,
   retry: false,
 });
 
