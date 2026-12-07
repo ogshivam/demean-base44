@@ -39,7 +39,7 @@
 - [x] S14h  e3689db  use sign-out cleanup on access-revoked screen
 - [x] S14i  2596d03  expire offline copies and clear them on 401
 - [x] S14j  2103337  use generic credential errors
-- [ ] S14k  not started
+- [x] S14k  388ef28  send absolute from_url to platform login
 
 ## Batch 3
 
