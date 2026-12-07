@@ -41,7 +41,7 @@ export const getMoments = createServerFn({ method: "POST" })
 
     const assetPage = ids.length
       ? await db.MemoryAsset.filter(
-          { care_space_id: access.space.id, memory_id: { $in: ids }, kind: "image" },
+          { care_space_id: access.space.id, memory_id: { $in: ids }, kind: "image", archived: { $ne: true } },
           { limit: 400 },
         )
       : { items: [] };
