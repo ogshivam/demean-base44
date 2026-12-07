@@ -33,7 +33,7 @@
 - [x] S14b  01274b0  evict expired counters only; new identities are untracked while full
 - [x] S14c  bea91bf  avoid blocking scheduler when client IP is unavailable
 - [-] S14d skipped — Base44-managed error-capture.server.js is explicitly protected; platform fix required
-- [ ] S14e  not started
+- [x] S14e  c623d72  return 503 on a full page; pagination still needed to deliver beyond limit
 - [ ] S14f  not started
 - [ ] S14g  not started
 - [ ] S14h  not started
