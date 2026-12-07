@@ -86,7 +86,7 @@
 
 - [x] D8.1  9f2bc07  add caregiver personal language preference
 - [x] D8.2  0c86622  add language to patient display settings
-- [ ] D8.3  not started
+- [x] D8.3  48fc377  remove shell selectors and sidebar styling
 - [ ] D8.4  not started
 - [ ] D8.5  not started
 - [ ] D8.6  not started
