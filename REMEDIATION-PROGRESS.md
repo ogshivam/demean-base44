@@ -24,7 +24,7 @@
 - [x] S2  a723ba9  reject grants the inviter lacks
 - [x] S3  decfe60  authorize parent memories and exclude hidden or archived assets
 - [x] S4  b175d39  expire auth cache and redirect on query or mutation 401
-- [ ] S5  not started
+- [x] S5  fc2acc1  gate area layouts before loading
 - [ ] S7  not started
 - [ ] S8  not started
 - [ ] S12  not started
