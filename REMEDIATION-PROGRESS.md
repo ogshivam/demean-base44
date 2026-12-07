@@ -43,8 +43,8 @@
 
 ## Batch 3
 
-- [ ] B2  not started
-- [ ] B3  not started
+- [x] B2  e913f85  chunk media requests
+- [x] B3  e913f85  same shared hook fixes detail requests
 - [ ] B9  not started
 - [ ] B10  not started
 - [ ] B11  not started
