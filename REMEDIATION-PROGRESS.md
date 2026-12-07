@@ -14,13 +14,13 @@
 - [x] A5  ff4ee61  done
 - [x] A3  e8afd1c  done
 - [x] A2  1c95476  done
-- [x] A4 3a9a15d — prevent early acknowledgement on the server and timeline  not started
-- [x] A6 9c8ddc3 — reset delivery state when schedule changes  not started
-- [x] B7 57fc506 — re-encode photos and reject unsafe inputs  not started
+- [x] A4 3a9a15d — prevent early acknowledgement on the server and timeline
+- [x] A6 9c8ddc3 — reset delivery state when schedule changes
+- [x] B7 57fc506 — re-encode photos and reject unsafe inputs
 
 ## Batch 2
 
-- [ ] S1  not started
+- [-] S1 skipped — SDK defaults paramName when undefined; a secure callback preserving platform and social sign-in requires an integration-tested platform handoff.
 - [ ] S2  not started
 - [ ] S3  not started
 - [ ] S4  not started
