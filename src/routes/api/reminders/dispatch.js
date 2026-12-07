@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { zonedNow } from "@/lib/server/access.server";
 import { notifyPerson } from "@/lib/server/notify.server";
 import { authorizeDispatch } from "@/lib/server/dispatch-secret.server";
-import { occursOn, reminderInCatchupWindow } from "@/lib/recurrence";
+import { occursOn, reminderInCatchupWindow, snoozedReminderDue } from "@/lib/recurrence";
 
 /** The same occurrence rule the Today screen uses, so the two never disagree. */
 const isDueToday = (reminder, now) => occursOn(reminder, now.date);
@@ -39,12 +39,12 @@ export const Route = createFileRoute("/api/reminders/dispatch")({
             { limit: 200 },
           );
           const due = (page.items || []).filter((reminder) => {
-            if (reminder.last_delivered_on === now.date) return false;
+            if (reminder.last_delivered_on === now.date && !reminder.snoozed_until) return false;
             // Finished, put off or set aside for today: never ring again.
             if (reminder.last_acknowledged_on === now.date) return false;
             if (reminder.dismissed_on === now.date) return false;
-            if (reminder.snoozed_until && new Date(reminder.snoozed_until).getTime() > Date.now()) return false;
             if (!isDueToday(reminder, now)) return false;
+            if (reminder.snoozed_until) return snoozedReminderDue(reminder.snoozed_until, now.date, space.timezone || "UTC");
             return reminderInCatchupWindow(reminder.time_of_day, now.minutes);
           });
           considered += due.length;
@@ -64,7 +64,7 @@ export const Route = createFileRoute("/api/reminders/dispatch")({
               relatedId: reminder.id,
             });
             if (result?.sent > 0) {
-              await db.Reminder.update(reminder.id, { last_delivered_on: now.date, last_delivery_error: "" });
+              await db.Reminder.update(reminder.id, { last_delivered_on: now.date, last_delivery_error: "", ...(reminder.snoozed_until ? { snoozed_until: "" } : {}) });
               sent += 1;
             } else {
               await db.Reminder.update(reminder.id, { last_delivery_error: String(result?.reason || "Delivery not confirmed.").slice(0, 200), last_delivery_attempt_on: now.date });

@@ -19,6 +19,14 @@ export function reminderInCatchupWindow(timeOfDay, nowMinutes) {
   return age >= 0 && age <= 120;
 }
 
+export function snoozedReminderDue(snoozedUntil, localDate, timeZone, instant = Date.now()) {
+  const until = new Date(snoozedUntil).getTime();
+  if (!Number.isFinite(until) || instant < until || instant - until > 120 * 60000) return false;
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(until);
+  const value = (type) => parts.find((part) => part.type === type)?.value;
+  return `${value("year")}-${value("month")}-${value("day")}` === localDate;
+}
+
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MS = 86400000;
 
