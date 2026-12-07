@@ -79,8 +79,8 @@
 - [x] C7  a584db1  caregiver memory list errors
 - [x] C8  46e227d  story review distinguishes 403 from other failures
 - [x] C9  490f2ae  caregiver memory detail load errors
-- [ ] C10  not started
-- [ ] C11  not started
+- [x] C10  592cce8  caregiver search errors
+- [-] C11 skipped — audit names eleven sites but enumerates ten distinct routes; no additional site identified
 
 ## Batch 4
 
