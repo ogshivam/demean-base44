@@ -57,10 +57,10 @@ export function LanguageProvider({ children }) {
   return <LanguageContext.Provider value={{ language, setLanguage: selectLanguage, t: (key) => words[language][key] || words.en[key] || key }}>{children}</LanguageContext.Provider>;
 }
 
-export function LanguageSelect({ sidebar = false }) {
+export function LanguageSelect() {
   const { language, setLanguage, t } = useLanguage();
   const id = useId();
-  return <div className={sidebar ? "px-3 py-2 text-sidebar-foreground" : "text-foreground"}>
+  return <div className="text-foreground">
     <label className="block text-xs font-medium" htmlFor={id}>{t("language")}</label>
     <select id={id} value={language} onChange={(event) => setLanguage(event.target.value)} className="mt-1 min-h-11 rounded-lg border border-border bg-card px-3 text-sm text-card-foreground">
       <option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option>
