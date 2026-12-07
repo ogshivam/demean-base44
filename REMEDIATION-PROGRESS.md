@@ -48,7 +48,7 @@
 - [x] B9  c1a61cf  exclude archived covers; signed URL check in S3
 - [x] B10  bb8214c  cursor pagination and filtered counts
 - [x] B11  b80106d  rotate eligible Moments; existing 200-memory query limit remains
-- [ ] B12  not started
+- [x] B12  20db57a  select across eligible count; list edits can still reshuffle dates
 - [ ] B15  not started
 - [ ] B20  not started
 - [ ] B21  not started
