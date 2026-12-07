@@ -14,7 +14,8 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { LanguageSelect } from "@/lib/language";
+import { LanguageSelect, useLanguage } from "@/lib/language";
+import { patientText } from "@/lib/patient-copy";
 import { usePatientDisplay } from "@/lib/PatientDisplayContext";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +31,8 @@ const SIZES = [
  */
 export default function PatientDisplaySettings({ spaces = [] }) {
   const { textSize, setTextSize, contrast, setContrast } = usePatientDisplay();
+  const { language } = useLanguage();
+  const tr = (text) => patientText(language, text);
 
   return (
     <Dialog>
@@ -39,19 +42,19 @@ export default function PatientDisplaySettings({ spaces = [] }) {
           className="flex min-h-[3rem] items-center gap-2 rounded-full border border-border bg-card px-4 text-base font-medium text-foreground transition-colors hover:border-primary/40"
         >
           <Type className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
-          Text size & settings
+          {tr("Text size & settings")}
         </button>
       </DialogTrigger>
 
       <DialogContent className="max-h-[85vh] overflow-y-auto rounded-3xl sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl leading-tight">Your settings</DialogTitle>
+          <DialogTitle className="font-display text-2xl leading-tight">{tr("Your settings")}</DialogTitle>
           <DialogDescription className="text-base leading-relaxed">
-            Choose what is easiest to read. It stays this way on every screen.
+            {tr("Choose what is easiest to read. It stays this way on every screen.")}
           </DialogDescription>
         </DialogHeader>
 
-        <div role="group" aria-label="Text size" className="space-y-3">
+        <div role="group" aria-label={tr("Text size")} className="space-y-3">
           {SIZES.map((size) => {
             const selected = textSize === size.value;
             return (
@@ -74,7 +77,7 @@ export default function PatientDisplaySettings({ spaces = [] }) {
                 >
                   {selected ? <span className="h-3 w-3 rounded-full bg-primary" /> : null}
                 </span>
-                <span className="flex-1">{size.label}</span>
+                <span className="flex-1">{tr(size.label)}</span>
                 <span className={cn("font-display text-muted-foreground", size.preview)} aria-hidden="true">
                   Aa
                 </span>
@@ -86,13 +89,13 @@ export default function PatientDisplaySettings({ spaces = [] }) {
         <div className="flex items-start justify-between gap-4 rounded-2xl border border-border bg-card px-5 py-4">
           <div className="min-w-0">
             <Label htmlFor="patient-contrast" className="text-lg font-medium text-foreground">
-              Higher contrast
+              {tr("Higher contrast")}
             </Label>
-            <p className="mt-1 text-base leading-relaxed text-muted-foreground">Darker words and stronger outlines.</p>
+            <p className="mt-1 text-base leading-relaxed text-muted-foreground">{tr("Darker words and stronger outlines.")}</p>
           </div>
           <Switch
             id="patient-contrast"
-            aria-label="Higher contrast"
+            aria-label={tr("Higher contrast")}
             checked={contrast}
             onCheckedChange={setContrast}
             className="mt-1 shrink-0"
@@ -105,13 +108,13 @@ export default function PatientDisplaySettings({ spaces = [] }) {
 
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card px-5 py-4">
           <PatientSpaceSwitcher spaces={spaces} />
-          <DialogClose asChild><Link to="/data" className="min-h-11 content-center text-base font-medium text-primary">Your data</Link></DialogClose>
+          <DialogClose asChild><Link to="/data" className="min-h-11 content-center text-base font-medium text-primary">{tr("Your data")}</Link></DialogClose>
         </div>
 
         <NotificationPreferences />
 
         <DialogClose asChild>
-          <Button className="min-h-[3.5rem] w-full rounded-2xl text-lg">Done</Button>
+          <Button className="min-h-[3.5rem] w-full rounded-2xl text-lg">{tr("Done")}</Button>
         </DialogClose>
       </DialogContent>
     </Dialog>
