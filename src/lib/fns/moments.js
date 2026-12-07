@@ -41,12 +41,18 @@ export const getMoments = createServerFn({ method: "POST" })
     for (const character of today) dayNumber = (dayNumber * 31 + character.charCodeAt(0)) >>> 0;
     const groups = [[], [], []];
     for (const memory of memories) groups[memory.moment_pinned ? 0 : onThisDay(memory.memory_date, today) ? 1 : 2].push(memory);
-    const selected = groups.flatMap((group) => {
+    const rotatingGroups = groups.map((group) => {
       group.sort((a, b) => String(a.id).localeCompare(String(b.id)));
       if (!group.length) return [];
       const offset = dayNumber % group.length;
       return [...group.slice(offset), ...group.slice(0, offset)];
-    }).slice(0, MAX_MOMENTS);
+    });
+    const selected = [];
+    while (selected.length < MAX_MOMENTS && rotatingGroups.some((group) => group.length)) {
+      for (const group of rotatingGroups) {
+        if (group.length && selected.length < MAX_MOMENTS) selected.push(group.shift());
+      }
+    }
     const ids = selected.map((memory) => memory.id);
     const assetPage = ids.length
       ? await db.MemoryAsset.filter({ care_space_id: access.space.id, memory_id: { $in: ids }, kind: "image", archived: { $ne: true } }, { limit: 400 })

@@ -86,16 +86,16 @@ export async function buildExport(base44, access) {
     await Promise.all([
       collect(db.Memory, { care_space_id: spaceId }, 500),
       collect(db.MemoryAsset, { care_space_id: spaceId }, 800),
-      db.Reminder.filter({ care_space_id: spaceId }, { sort: "time_of_day", limit: 500 }),
-      db.Routine.filter({ care_space_id: spaceId }, { sort: "time_of_day", limit: 200 }),
-      db.PriorityItem.filter({ care_space_id: spaceId }, { sort: "-created_date", limit: 300 }),
-      db.Tag.filter({ care_space_id: spaceId }, { limit: 300 }),
-      db.Member.filter({ care_space_id: spaceId }, { limit: 100 }),
+      collect(db.Reminder, { care_space_id: spaceId }, 500),
+      collect(db.Routine, { care_space_id: spaceId }, 200),
+      collect(db.PriorityItem, { care_space_id: spaceId }, 300),
+      collect(db.Tag, { care_space_id: spaceId }, 300),
+      collect(db.Member, { care_space_id: spaceId }, 100),
       db.PatientProfile.filter({ care_space_id: spaceId }, { limit: 1 }),
-      db.ConsentRecord.filter({ care_space_id: spaceId }, { limit: 50 }),
-      db.AuditLog.filter({ care_space_id: spaceId }, { sort: "-created_date", limit: 1000 }),
-      db.TrustedContact.filter({ care_space_id: spaceId }, { sort: "position", limit: 50 }),
-      db.HealthInfo.filter({ care_space_id: spaceId }, { sort: "position", limit: 60 }),
+      collect(db.ConsentRecord, { care_space_id: spaceId }, 50),
+      collect(db.AuditLog, { care_space_id: spaceId }, 1000),
+      collect(db.TrustedContact, { care_space_id: spaceId }, 50),
+      collect(db.HealthInfo, { care_space_id: spaceId }, 60),
     ]);
 
   const memories = memoryPage.items || [];

@@ -1,3 +1,4 @@
+import { entityPages } from "@/lib/entity-pages";
 import { ensureTags } from "@/lib/server/tags.server";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -25,16 +26,12 @@ const memorySchema = z.object({
 
 async function assetsByMemory(db, careSpaceId, memoryIds) {
   if (!memoryIds.length) return new Map();
-  const page = await db.MemoryAsset.filter(
-    { care_space_id: careSpaceId, memory_id: { $in: memoryIds }, archived: { $ne: true } },
-    { limit: 600 },
-  );
   const grouped = new Map();
-  (page.items || []).forEach((asset) => {
+  for await (const asset of entityPages(db.MemoryAsset, { care_space_id: careSpaceId, memory_id: { $in: memoryIds }, archived: { $ne: true } }, 600)) {
     const list = grouped.get(asset.memory_id) || [];
     list.push(asset);
     grouped.set(asset.memory_id, list);
-  });
+  }
   grouped.forEach((list) => list.sort((a, b) => (a.position || 0) - (b.position || 0)));
   return grouped;
 }
@@ -73,6 +70,7 @@ export const listMemories = createServerFn({ method: "POST" })
     }
 
     const page = await db.Memory.filter(filter, { sort: "-created_date", limit: 60, ...(data?.cursor ? { cursor: data.cursor } : {}) });
+    if (page.has_more && !page.next_cursor) throw new Error("Memory pagination could not continue.");
     const [assets, tags, total] = await Promise.all([
       assetsByMemory(db, access.space.id, (page.items || []).map((memory) => memory.id)),
       db.Tag.filter({ care_space_id: access.space.id }, { limit: 300 }),
@@ -119,10 +117,9 @@ export const getMemory = createServerFn({ method: "POST" })
       throw fail(404, "That memory could not be found.");
     }
 
-    const assets = await db.MemoryAsset.filter(
-      { memory_id: memory.id, archived: { $ne: true } },
-      { sort: "position", limit: 40 },
-    );
+    const assets = [];
+    for await (const asset of entityPages(db.MemoryAsset, { care_space_id: access.space.id, memory_id: memory.id, archived: { $ne: true } }, 200)) assets.push(asset);
+    assets.sort((a, b) => (a.position || 0) - (b.position || 0));
     return {
       can_edit: access.can("memories", "edit"),
       can_delete: access.can("memories", "delete"),
@@ -143,7 +140,7 @@ export const getMemory = createServerFn({ method: "POST" })
         created_by_name: memory.created_by_name || "",
         created_date: memory.created_date,
       },
-      assets: (assets.items || []).map((asset) => ({
+      assets: assets.map((asset) => ({
         id: asset.id,
         caption: asset.caption || "",
         kind: asset.kind || "image",

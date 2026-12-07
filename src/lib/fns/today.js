@@ -6,6 +6,7 @@ import { fail, requireActiveMember, zonedNow } from "@/lib/server/access.server"
 import { occursOn } from "@/lib/recurrence";
 import { reminderDeliveryUnconfirmed } from "@/lib/reminder-due";
 import { canOpenCaregiverDashboard, canOpenPatientToday } from "@/lib/permissions";
+import { latestRoutineLog } from "@/lib/routine-log-order";
 
 const greetingFor = (minutes) => {
   const hour = Math.floor(minutes / 60);
@@ -22,9 +23,9 @@ const dayHash = (value) => {
   return hash;
 };
 
-async function allVisibleMemories(db, spaceId) {
+async function allVisibleMemories(db, spaceId, patientOnly = true) {
   const items = [];
-  for await (const item of entityPages(db.Memory, { care_space_id: spaceId, archived: { $ne: true }, visibility: { $ne: "caregiver" } })) items.push(item);
+  for await (const item of entityPages(db.Memory, { care_space_id: spaceId, archived: { $ne: true }, ...(patientOnly ? { visibility: { $ne: "caregiver" } } : {}) })) items.push(item);
   return { items };
 }
 
@@ -145,7 +146,7 @@ export const getToday = createServerFn({ method: "POST" })
       routines: (routinePage.items || [])
         .filter((routine) => !routine.days_of_week?.length || routine.days_of_week.includes(now.weekday))
         .map((routine) => {
-          const log = routineLogs.find((entry) => entry.routine_id === routine.id);
+          const log = latestRoutineLog(routineLogs, routine.id);
           const cue = routine.memory_id ? memories.find((memory) => memory.id === routine.memory_id) : null;
           return {
             id: routine.id,
@@ -187,7 +188,7 @@ export const getCaregiverDashboard = createServerFn({ method: "POST" })
     const canProfile = access.can("contacts", "view");
     const canPeople = access.can("invitations", "view");
 
-    const [profiles, reminderPage, memoryPage, members, grouped, memoryTotal, notifications, auditPage] =
+    const [profiles, reminderPage, memoryPage, allMemoryPage, members, grouped, memoryTotal, notifications, auditPage] =
       await Promise.all([
         canProfile ? db.PatientProfile.filter({ care_space_id: access.space.id }) : [],
         canReminders
@@ -202,6 +203,7 @@ export const getCaregiverDashboard = createServerFn({ method: "POST" })
               { sort: "-created_date", limit: 24 },
             )
           : { items: [] },
+        canMemories ? allVisibleMemories(db, access.space.id, false) : { items: [] },
         canPeople ? db.Member.filter({ care_space_id: access.space.id, status: "active" }) : [],
         canMemories ? groupAssets(db, access.space.id) : new Map(),
         canMemories ? db.Memory.count({ care_space_id: access.space.id, archived: { $ne: true } }) : 0,
@@ -215,7 +217,7 @@ export const getCaregiverDashboard = createServerFn({ method: "POST" })
     const reminders = (reminderPage.items || []).filter((reminder) => reminder.active !== false);
     const dueToday = reminders.filter((reminder) => occursOn(reminder, now.date));
     const memories = memoryPage.items || [];
-    const ofDay = memories.length ? memories[dayHash(now.date) % memories.length] : null;
+    const ofDay = memoryForDay(allMemoryPage.items || [], now.date);
 
     return {
       profile_review_state: careProfileReviewState(profile, canProfile),
