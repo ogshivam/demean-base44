@@ -183,6 +183,11 @@ export default function RoutineDialog({ open, onOpenChange, routine = null }) {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="none">No picture</SelectItem>
+                {memories.isError ? (
+                  <div role="alert" className="px-2 py-1.5 text-[11px] text-muted-foreground">
+                    The pictures could not be loaded. The routine can still be saved without one.
+                  </div>
+                ) : null}
                 {(memories.data?.items || []).map((memory) => (
                   <SelectItem key={memory.id} value={memory.id}>
                     {memory.title}

@@ -9,6 +9,7 @@ import {
   suggestForMemory,
 } from "@/lib/fns/suggestions";
 import { useLanguage } from "@/lib/language";
+import QueryError from "@/components/common/QueryError";
 
 /**
  * A suggestion is shown as a proposal and nothing else. The memory and the
@@ -18,7 +19,7 @@ export default function SuggestionPanel({ memoryId, canEdit }) {
   const { language } = useLanguage();
   const queryClient = useQueryClient();
 
-  const { data } = useQuery({
+  const { data, isError, refetch } = useQuery({
     queryKey: ["suggestions", memoryId],
     queryFn: () => listSuggestions({ data: { memory_id: memoryId } }),
     enabled: !!canEdit,
@@ -55,6 +56,8 @@ export default function SuggestionPanel({ memoryId, canEdit }) {
   if (!canEdit) return null;
 
   const items = data?.items || [];
+
+  if (isError) return <QueryError retry={refetch} />;
 
   return (
     <section className="space-y-3 border-t border-border/70 pt-5">

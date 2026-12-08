@@ -3,6 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import HealthFactCard from "@/components/patient/HealthFactCard";
 import { getHealthInfo } from "@/lib/fns/health";
 import { useLanguage } from "@/lib/language";
+import QueryError from "@/components/common/QueryError";
 
 /**
  * The patient's health notes, shown inside their Help screen. A family that has
@@ -11,10 +12,12 @@ import { useLanguage } from "@/lib/language";
  */
 export default function HealthFacts() {
   const { t } = useLanguage();
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["health-facts"],
     queryFn: () => getHealthInfo(),
   });
+
+  if (isError) return <QueryError retry={refetch} />;
 
   if (isLoading) return <Skeleton className="h-28 rounded-3xl" />;
   if (!data?.allowed) return null;

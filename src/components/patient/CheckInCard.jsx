@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { getCheckIn, saveCheckIn } from "@/lib/fns/checkins";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/language";
+import QueryError from "@/components/common/QueryError";
 
 const MOODS = [
   { value: "good", label: "Good", icon: Sun },
@@ -22,7 +23,7 @@ const MOODS = [
 export default function CheckInCard() {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
-  const { data } = useQuery({ queryKey: ["checkin"], queryFn: () => getCheckIn() });
+  const { data, isError, refetch } = useQuery({ queryKey: ["checkin"], queryFn: () => getCheckIn() });
   const [mood, setMood] = useState("");
   const [note, setNote] = useState("");
   const [shared, setShared] = useState(true);
@@ -45,6 +46,8 @@ export default function CheckInCard() {
     },
     onError: (error) => toast.error(error?.message || t("saveError")),
   });
+
+  if (isError) return <QueryError retry={refetch} />;
 
   if (!data?.can_check_in) return null;
 

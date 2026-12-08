@@ -16,6 +16,7 @@ import { getCaregiverDashboard } from "@/lib/fns/today";
 import { useMediaUrls } from "@/lib/useMediaUrls";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/language";
+import QueryError from "@/components/common/QueryError";
 
 export const Route = createFileRoute("/_authed/caregiver/dashboard")({
   head: () => ({ meta: [{ title: "Overview — Demean" }] }),
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/_authed/caregiver/dashboard")({
 function DashboardPage() {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ["dashboard"], queryFn: () => getCaregiverDashboard() });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["dashboard"], queryFn: () => getCaregiverDashboard() });
   const [memoryOpen, setMemoryOpen] = useState(false);
   const [reminderOpen, setReminderOpen] = useState(false);
 
@@ -39,6 +40,8 @@ function DashboardPage() {
     ...(data?.recent_memories || []).map((memory) => memory.cover_asset_id),
   ].filter(Boolean);
   const urls = useMediaUrls(mediaIds);
+
+  if (isError) return <QueryError retry={refetch} />;
 
   if (isLoading || !data) {
     return (

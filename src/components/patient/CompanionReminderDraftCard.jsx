@@ -8,6 +8,7 @@ import { listReminderDrafts, resolveReminderDraft } from "@/lib/fns/reminder-dra
 import { saveReminder } from "@/lib/fns/reminders";
 import { forgetReminderRequest, reminderRequestId } from "@/lib/reminder-request-id";
 import { useLanguage } from "@/lib/language";
+import QueryError from "@/components/common/QueryError";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -28,7 +29,7 @@ function repeatWords(draft) {
 export default function CompanionReminderDraftCard() {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
-  const { data } = useQuery({ queryKey: ["reminder-drafts"], queryFn: () => listReminderDrafts() });
+  const { data, isError, refetch } = useQuery({ queryKey: ["reminder-drafts"], queryFn: () => listReminderDrafts() });
   const draft = data?.items?.[0] || null;
 
   const [title, setTitle] = useState("");
@@ -81,9 +82,12 @@ export default function CompanionReminderDraftCard() {
     onError: (saveError) => setError(saveError?.message || "That reminder could not be saved."),
   });
 
+  if (isError) return <QueryError retry={refetch} />;
+
   if (!data?.can_create || !draft) return null;
 
   const ready = title.trim().length > 0 && /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+
 
   return (
     <section

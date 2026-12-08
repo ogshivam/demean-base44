@@ -6,6 +6,7 @@ import EmptyState from "@/components/common/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDateTime } from "@/lib/datetime";
 import { listPlatformEvents } from "@/lib/fns/admin";
+import QueryError from "@/components/common/QueryError";
 
 export const Route = createFileRoute("/_authed/admin/activity")({
   head: () => ({ meta: [{ title: "Platform activity — Demean" }] }),
@@ -13,7 +14,9 @@ export const Route = createFileRoute("/_authed/admin/activity")({
 });
 
 function PlatformActivityPage() {
-  const { data, isLoading } = useQuery({ queryKey: ["platform-events"], queryFn: () => listPlatformEvents() });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["platform-events"], queryFn: () => listPlatformEvents() });
+
+  if (isError) return <QueryError retry={refetch} />;
 
   return (
     <div className="space-y-7">

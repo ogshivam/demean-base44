@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { formatDateTime } from "@/lib/datetime";
 import { listConsent, recordConsent, withdrawConsent } from "@/lib/fns/access";
+import QueryError from "@/components/common/QueryError";
 
 const CAPACITY_LABEL = {
   self: "The person themselves",
@@ -23,7 +24,7 @@ export default function ConsentSection({ patientName }) {
   const [form, setForm] = useState({ subject_name: patientName || "", capacity: "family_representative", scope: "", note: "" });
   const [error, setError] = useState("");
 
-  const { data, isLoading } = useQuery({ queryKey: ["consent"], queryFn: () => listConsent() });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["consent"], queryFn: () => listConsent() });
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["consent"] });
@@ -64,6 +65,8 @@ export default function ConsentSection({ patientName }) {
     setError("");
     save.mutate();
   };
+
+  if (isError) return <QueryError retry={refetch} />;
 
   return (
     <section className="rounded-3xl border border-border/70 bg-card p-6">

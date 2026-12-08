@@ -19,6 +19,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { listMyErasures, requestErasure } from "@/lib/fns/erasure";
+import QueryError from "@/components/common/QueryError";
 
 /**
  * Asking for information to be erased. Nothing is deleted here: the request is
@@ -28,7 +29,7 @@ import { listMyErasures, requestErasure } from "@/lib/fns/erasure";
  */
 export default function ErasureSection({ role }) {
   const queryClient = useQueryClient();
-  const { data } = useQuery({ queryKey: ["erasures"], queryFn: () => listMyErasures() });
+  const { data, isError, refetch } = useQuery({ queryKey: ["erasures"], queryFn: () => listMyErasures() });
 
   // An owner's account holds the care space, so their only route is the space itself.
   const [scope, setScope] = useState(role === "owner" ? "care_space" : "account");
@@ -50,6 +51,8 @@ export default function ErasureSection({ role }) {
       toast.error(error?.message || "That request could not be sent.");
     },
   });
+
+  if (isError) return <QueryError retry={refetch} />;
 
   return (
     <section className="space-y-4">

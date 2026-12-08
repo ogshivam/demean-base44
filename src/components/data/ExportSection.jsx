@@ -5,6 +5,7 @@ import ExportRow from "@/components/data/ExportRow";
 import EmptyState from "@/components/common/EmptyState";
 import { Button } from "@/components/ui/button";
 import { listExports, requestExport } from "@/lib/fns/exports";
+import QueryError from "@/components/common/QueryError";
 
 /**
  * Preparing an export. The work happens on the server, inside this person's own
@@ -12,7 +13,7 @@ import { listExports, requestExport } from "@/lib/fns/exports";
  */
 export default function ExportSection() {
   const queryClient = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ["exports"], queryFn: () => listExports() });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["exports"], queryFn: () => listExports() });
 
   const start = useMutation({
     mutationFn: () => requestExport(),
@@ -28,6 +29,8 @@ export default function ExportSection() {
   });
 
   const items = data?.items || [];
+
+  if (isError) return <QueryError retry={refetch} />;
 
   return (
     <section className="space-y-4">

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import ObservationCard from "@/components/engagement/ObservationCard";
 import { getEngagement } from "@/lib/fns/engagement";
+import QueryError from "@/components/common/QueryError";
 
 export const Route = createFileRoute("/_authed/caregiver/engagement")({
   head: () => ({ meta: [{ title: "Care engagement — Demean" }] }),
@@ -15,10 +16,12 @@ export const Route = createFileRoute("/_authed/caregiver/engagement")({
 });
 
 function CareEngagementPage() {
-  const { data, isLoading } = useQuery({ queryKey: ["engagement"], queryFn: () => getEngagement() });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["engagement"], queryFn: () => getEngagement() });
   const [showDismissed, setShowDismissed] = useState(false);
   const dismissedCount = (data?.observations || []).filter((observation) => observation.dismissed).length;
   const visible = (data?.observations || []).filter((observation) => showDismissed || !observation.dismissed);
+
+  if (isError) return <QueryError retry={refetch} />;
 
   return (
     <div className="space-y-6">

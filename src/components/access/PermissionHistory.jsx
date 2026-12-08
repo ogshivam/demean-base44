@@ -3,6 +3,7 @@ import { History } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDateTime } from "@/lib/datetime";
 import { listGrantHistory } from "@/lib/fns/access";
+import QueryError from "@/components/common/QueryError";
 
 const label = (resource) => resource.charAt(0).toUpperCase() + resource.slice(1);
 
@@ -23,7 +24,9 @@ function GrantLine({ row }) {
  * revoked permission cannot quietly come back.
  */
 export default function PermissionHistory() {
-  const { data, isLoading } = useQuery({ queryKey: ["grant-history"], queryFn: () => listGrantHistory() });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["grant-history"], queryFn: () => listGrantHistory() });
+
+  if (isError) return <QueryError retry={refetch} />;
 
   if (isLoading || !data) return <Skeleton className="h-32 rounded-2xl" />;
   if (!data.current.length && !data.history.length) return null;

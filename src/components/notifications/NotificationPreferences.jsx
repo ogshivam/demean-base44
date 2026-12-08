@@ -8,11 +8,12 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { NOTIFICATION_TYPES } from "@/lib/notification-types";
 import { getNotificationPreferences, saveNotificationPreferences } from "@/lib/fns/notifications";
+import QueryError from "@/components/common/QueryError";
 
 /** What this person hears about, and when nothing should arrive at all. */
 export default function NotificationPreferences({ className = "" }) {
   const queryClient = useQueryClient();
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["notification-preferences"],
     queryFn: () => getNotificationPreferences(),
   });
@@ -43,6 +44,8 @@ export default function NotificationPreferences({ className = "" }) {
       ...current,
       types: current.types.includes(key) ? current.types.filter((item) => item !== key) : [...current.types, key],
     }));
+
+  if (isError) return <QueryError retry={refetch} />;
 
   if (isLoading) return null;
 

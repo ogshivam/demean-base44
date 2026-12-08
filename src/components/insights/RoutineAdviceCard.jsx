@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getRoutineAdvice } from "@/lib/fns/insights";
 import { useLanguage } from "@/lib/language";
+import QueryError from "@/components/common/QueryError";
 
 /**
  * Suggestions about the shape of the day. Every suggestion cites the recorded
@@ -15,7 +16,7 @@ export default function RoutineAdviceCard() {
   const { language } = useLanguage();
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["routine-advice"],
     queryFn: () => getRoutineAdvice({ data: { language } }),
     staleTime: Infinity,
@@ -31,6 +32,8 @@ export default function RoutineAdviceCard() {
     },
     onError: (error) => toast.error(error?.message || "That could not be refreshed."),
   });
+
+  if (isError) return <QueryError retry={refetch} />;
 
   if (isLoading || !data) return <Skeleton className="h-28 rounded-3xl" />;
   if (!data.suggestions.length) return null;

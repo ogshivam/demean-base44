@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatDateTime } from "@/lib/datetime";
 import { listPlatformUsers } from "@/lib/fns/admin";
 import { cn } from "@/lib/utils";
+import QueryError from "@/components/common/QueryError";
 
 export const Route = createFileRoute("/_authed/admin/users")({
   head: () => ({ meta: [{ title: "Accounts — Demean" }] }),
@@ -16,13 +17,15 @@ export const Route = createFileRoute("/_authed/admin/users")({
 
 function AdminUsersPage() {
   const [search, setSearch] = useState("");
-  const { data, isLoading } = useQuery({ queryKey: ["platform-users"], queryFn: () => listPlatformUsers() });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["platform-users"], queryFn: () => listPlatformUsers() });
 
   const users = (data || []).filter((user) => {
     const term = search.trim().toLowerCase();
     if (!term) return true;
     return (user.email || "").toLowerCase().includes(term) || (user.full_name || "").toLowerCase().includes(term);
   });
+
+  if (isError) return <QueryError retry={refetch} />;
 
   return (
     <div className="space-y-7">

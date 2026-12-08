@@ -15,6 +15,7 @@ import {
   restoreRoutine,
 } from "@/lib/fns/archive";
 import { formatDateTime } from "@/lib/datetime";
+import QueryError from "@/components/common/QueryError";
 
 export const Route = createFileRoute("/_authed/caregiver/archived")({
   head: () => ({ meta: [{ title: "Archived — Demean" }] }),
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/_authed/caregiver/archived")({
 
 function ArchivedPage() {
   const queryClient = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ["archived"], queryFn: () => listArchived() });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["archived"], queryFn: () => listArchived() });
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["archived"] });
@@ -69,6 +70,8 @@ function ArchivedPage() {
     },
     onError: (error) => toast.error(error?.message || "That could not be restored."),
   });
+
+  if (isError) return <QueryError retry={refetch} />;
 
   if (isLoading || !data) {
     return (

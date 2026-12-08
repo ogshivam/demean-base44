@@ -5,6 +5,7 @@ import PageHeader from "@/components/app/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDateTime } from "@/lib/datetime";
 import { getPlatformOverview } from "@/lib/fns/admin";
+import QueryError from "@/components/common/QueryError";
 
 export const Route = createFileRoute("/_authed/admin/platform")({
   head: () => ({ meta: [{ title: "Platform — Demean" }] }),
@@ -12,7 +13,7 @@ export const Route = createFileRoute("/_authed/admin/platform")({
 });
 
 function PlatformPage() {
-  const { data, isLoading } = useQuery({ queryKey: ["platform"], queryFn: () => getPlatformOverview() });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["platform"], queryFn: () => getPlatformOverview() });
 
   const tiles = [
     { label: "Care spaces", value: data?.spaces, icon: HeartHandshake },
@@ -20,6 +21,8 @@ function PlatformPage() {
     { label: "Memories stored", value: data?.memories, icon: Images },
     { label: "Pending invitations", value: data?.invitations, icon: Mail },
   ];
+
+  if (isError) return <QueryError retry={refetch} />;
 
   return (
     <div className="space-y-8">

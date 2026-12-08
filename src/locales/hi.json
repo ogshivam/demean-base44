@@ -279,5 +279,6 @@
   "createAReminder": "एक याद दिलाना बनाएँ",
   "requestNotSent": "अनुरोध नहीं भेजा जा सका। कृपया फिर कोशिश करें।",
   "friendFallback": "मित्र",
-  "yourPersonFallback": "आपका व्यक्ति"
+  "yourPersonFallback": "आपका व्यक्ति",
+  "couldNotLoad": "यह लोड नहीं हो सका। कृपया फिर कोशिश करें।"
 }

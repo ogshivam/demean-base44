@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { getCompanionVoiceSetup, setCompanionVoiceEnabled } from "@/lib/fns/companion-call";
 import { COMPANION_NAME } from "@/lib/companion-persona";
+import QueryError from "@/components/common/QueryError";
 
 /**
  * The family's consent for spoken conversations. Turning this on is the one
@@ -11,7 +12,7 @@ import { COMPANION_NAME } from "@/lib/companion-persona";
  */
 export default function CompanionVoiceCard() {
   const queryClient = useQueryClient();
-  const { data, isLoading } = useQuery({ queryKey: ["companion-voice"], queryFn: () => getCompanionVoiceSetup() });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["companion-voice"], queryFn: () => getCompanionVoiceSetup() });
 
   const toggle = useMutation({
     mutationFn: (enabled) => setCompanionVoiceEnabled({ data: { enabled } }),
@@ -21,6 +22,8 @@ export default function CompanionVoiceCard() {
     },
     onError: (error) => toast.error(error?.message || "That could not be changed."),
   });
+
+  if (isError) return <QueryError retry={refetch} />;
 
   if (isLoading || !data) return null;
 

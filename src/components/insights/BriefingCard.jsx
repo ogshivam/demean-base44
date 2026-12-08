@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCaregiverBriefing } from "@/lib/fns/insights";
+import QueryError from "@/components/common/QueryError";
 
 /**
  * What is actually recorded today, plus a short written summary.
@@ -15,7 +16,7 @@ export default function BriefingCard() {
   const queryClient = useQueryClient();
   const { language } = useLanguage();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     // The language is part of the key: the answer is written in it, and the
     // query is cached for the whole session.
     queryKey: ["briefing", language],
@@ -33,6 +34,8 @@ export default function BriefingCard() {
     },
     onError: (error) => toast.error(error?.message || "That could not be refreshed."),
   });
+
+  if (isError) return <QueryError retry={refetch} />;
 
   if (isLoading || !data) return <Skeleton className="h-40 rounded-3xl" />;
 

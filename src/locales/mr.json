@@ -279,5 +279,6 @@
   "createAReminder": "एक आठवण तयार करा",
   "requestNotSent": "विनंती पाठवली गेली नाही. कृपया पुन्हा प्रयत्न करा.",
   "friendFallback": "मित्रा",
-  "yourPersonFallback": "तुमची व्यक्ती"
+  "yourPersonFallback": "तुमची व्यक्ती",
+  "couldNotLoad": "हे लोड होऊ शकले नाही. कृपया पुन्हा प्रयत्न करा."
 }

@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { archivePriority, listPriority, movePriority, setPriorityStatus } from "@/lib/fns/priority";
 import { QUADRANTS } from "@/lib/priority-quadrants";
+import QueryError from "@/components/common/QueryError";
 
 export const Route = createFileRoute("/_authed/caregiver/priority")({
   head: () => ({ meta: [{ title: "Priority board — Demean" }] }),
@@ -29,7 +30,7 @@ function PriorityPage() {
   const [draggingId, setDraggingId] = useState(null);
   const [dragOverQuadrant, setDragOverQuadrant] = useState(null);
 
-  const { data, isLoading } = useQuery({ queryKey: ["priority"], queryFn: () => listPriority() });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["priority"], queryFn: () => listPriority() });
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["priority"] });
@@ -107,6 +108,8 @@ function PriorityPage() {
     const item = data?.items?.find((entry) => entry.id === id);
     if (item) moveItem(item, quadrant);
   };
+
+  if (isError) return <QueryError retry={refetch} />;
 
   if (isLoading || !data) {
     return (

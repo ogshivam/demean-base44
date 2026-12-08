@@ -7,6 +7,7 @@ import EmptyState from "@/components/common/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isTerminal } from "@/lib/erasure";
 import { listErasureQueue } from "@/lib/fns/erasure";
+import QueryError from "@/components/common/QueryError";
 
 export const Route = createFileRoute("/_authed/admin/erasure")({
   head: () => ({ meta: [{ title: "Erasure requests — Demean" }] }),
@@ -18,11 +19,13 @@ export const Route = createFileRoute("/_authed/admin/erasure")({
  * and carrying one out is a second, separately confirmed step.
  */
 function ErasureQueuePage() {
-  const { data, isLoading } = useQuery({ queryKey: ["erasure-queue"], queryFn: () => listErasureQueue() });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["erasure-queue"], queryFn: () => listErasureQueue() });
 
   const items = data?.items || [];
   const open = items.filter((item) => !isTerminal(item.status));
   const closed = items.filter((item) => isTerminal(item.status));
+
+  if (isError) return <QueryError retry={refetch} />;
 
   return (
     <div className="space-y-8">

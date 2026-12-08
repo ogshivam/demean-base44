@@ -8,6 +8,7 @@ import WeekRow from "@/components/trends/WeekRow";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCareTrends } from "@/lib/fns/trends";
+import QueryError from "@/components/common/QueryError";
 
 export const Route = createFileRoute("/_authed/caregiver/trends")({
   head: () => ({ meta: [{ title: "Care trends — Demean" }] }),
@@ -15,8 +16,10 @@ export const Route = createFileRoute("/_authed/caregiver/trends")({
 });
 
 function CareTrendsPage() {
-  const { data, isLoading } = useQuery({ queryKey: ["trends"], queryFn: () => getCareTrends() });
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["trends"], queryFn: () => getCareTrends() });
   const who = data?.who || "The person you care for";
+
+  if (isError) return <QueryError retry={refetch} />;
 
   return (
     <div className="space-y-6">

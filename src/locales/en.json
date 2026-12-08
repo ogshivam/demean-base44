@@ -279,5 +279,6 @@
   "createAReminder": "Create a reminder",
   "requestNotSent": "The request could not be sent. Please try again.",
   "friendFallback": "friend",
-  "yourPersonFallback": "your person"
+  "yourPersonFallback": "your person",
+  "couldNotLoad": "This could not be loaded. Please try again."
 }

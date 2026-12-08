@@ -6,6 +6,7 @@ import CompanionCallPanel from "@/components/patient/CompanionCallPanel";
 import { COMPANION_NAME } from "@/lib/companion-persona";
 import { getCompanionVoiceSetup } from "@/lib/fns/companion-call";
 import { useLanguage } from "@/lib/language";
+import QueryError from "@/components/common/QueryError";
 
 /**
  * The one tap that starts a conversation. It is only on screen when the family
@@ -17,7 +18,9 @@ export default function CompanionCallCard() {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  const { data } = useQuery({ queryKey: ["companion-voice"], queryFn: () => getCompanionVoiceSetup() });
+  const { data, isError, refetch } = useQuery({ queryKey: ["companion-voice"], queryFn: () => getCompanionVoiceSetup() });
+
+  if (isError) return <QueryError retry={refetch} />;
 
   if (!data?.enabled || !data.available) return null;
 
