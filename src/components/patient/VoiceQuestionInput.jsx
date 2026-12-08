@@ -3,12 +3,13 @@ import { AlertCircle, Loader2, Mic, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSpeechRecognition } from "@/hooks/useSpeechRecognition";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
-const STATE_LABEL = {
-  ready: "Ready",
-  listening: "Listening",
-  processing: "Processing",
-  error: "Error",
+const STATE_KEY = {
+  ready: "speechReady",
+  listening: "speechListening",
+  processing: "speechProcessing",
+  error: "speechError",
 };
 
 /**
@@ -17,6 +18,7 @@ const STATE_LABEL = {
  * question is never submitted on its own.
  */
 export default function VoiceQuestionInput({ onChange, maxLength = 300, disabled = false, processing = false }) {
+  const { t } = useLanguage();
   const { supported, listening, finalText, interimText, error, start, stop, cancel } = useSpeechRecognition({
     onTranscript: (text) => onChange(String(text).slice(0, maxLength)),
   });
@@ -31,9 +33,9 @@ export default function VoiceQuestionInput({ onChange, maxLength = 300, disabled
   if (supported === false) {
     return (
       <div className="rounded-3xl border border-dashed border-border bg-card/60 px-5 py-5">
-        <p className="text-lg font-medium text-foreground">Speaking isn't available here</p>
+        <p className="text-lg font-medium text-foreground">{t("speakingUnavailable")}</p>
         <p className="mt-1 text-base leading-relaxed text-muted-foreground">
-          This browser can't listen to your voice. You can type your question below instead.
+          {t("browserCannotListenQuestion")}
         </p>
       </div>
     );
@@ -47,10 +49,10 @@ export default function VoiceQuestionInput({ onChange, maxLength = 300, disabled
       className="rounded-3xl border border-border bg-card px-5 py-6"
     >
       <h2 id="voice-question-heading" className="font-display text-2xl leading-tight text-foreground">
-        Speak your question
+        {t("speakYourQuestion")}
       </h2>
       <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-        Tap the microphone, then say what you would like to know.
+        {t("tapMicrophoneThenSpeak")}
       </p>
 
       <p
@@ -66,7 +68,7 @@ export default function VoiceQuestionInput({ onChange, maxLength = 300, disabled
         ) : null}
         {state === "error" ? <AlertCircle className="h-5 w-5" strokeWidth={1.8} /> : null}
         {state === "ready" ? <Mic className="h-5 w-5" strokeWidth={1.8} /> : null}
-        <span>{STATE_LABEL[state]}</span>
+        <span>{t(STATE_KEY[state])}</span>
       </p>
 
       <div className="mt-4 space-y-3">
@@ -92,14 +94,14 @@ export default function VoiceQuestionInput({ onChange, maxLength = 300, disabled
             onClick={cancel}
             className="min-h-[3.5rem] w-full rounded-2xl text-lg"
           >
-            Cancel and clear
+            {t("cancelAndClear")}
           </Button>
         ) : null}
       </div>
 
       {finalText || interimText ? (
         <div className="mt-4 rounded-2xl border border-border bg-background px-4 py-4">
-          <p className="text-base font-medium text-muted-foreground">What I heard</p>
+          <p className="text-base font-medium text-muted-foreground">{t("whatIHeard")}</p>
           <p className="mt-1 text-2xl leading-relaxed text-foreground">
             {finalText}
             {interimText ? (
@@ -108,7 +110,7 @@ export default function VoiceQuestionInput({ onChange, maxLength = 300, disabled
           </p>
           {!listening && finalText ? (
             <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-              Change any words that are wrong, then tap Ask.
+              {t("changeWrongWordsThenAsk")}
             </p>
           ) : null}
         </div>
@@ -122,8 +124,7 @@ export default function VoiceQuestionInput({ onChange, maxLength = 300, disabled
       ) : null}
 
       <p className="mt-5 border-t border-border/70 pt-4 text-base leading-relaxed text-muted-foreground">
-        Listening uses your browser's own speech service, so your voice is sent to that service to be turned into
-        words. Demean does not keep a recording.
+        {t("speechServiceNotice")}
       </p>
     </section>
   );

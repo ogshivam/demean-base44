@@ -4,11 +4,14 @@ import { requireActiveMember, zonedNow } from "@/lib/server/access.server";
 import { occursOn } from "@/lib/recurrence";
 import { pickRoutineLog } from "@/lib/routine-log-pick";
 
+// Returns a dictionary key, not words. The patient's own language lives in the
+// browser, so the server has no business picking the wording; it only decides
+// which part of the day it is, in the care space's time zone.
 const greetingFor = (minutes) => {
   const hour = Math.floor(minutes / 60);
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
+  if (hour < 12) return "greetingMorning";
+  if (hour < 17) return "greetingAfternoon";
+  return "greetingEvening";
 };
 
 const dayHash = (value) => {
@@ -102,7 +105,7 @@ export const getToday = createServerFn({ method: "POST" })
     return {
       date: now.date,
       timezone,
-      greeting: greetingFor(now.minutes),
+      greeting_key: greetingFor(now.minutes),
       weekday: now.weekday,
       minutes: now.minutes,
       patient: {

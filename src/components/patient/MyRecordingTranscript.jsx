@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Check, Loader2, PenLine, RotateCcw } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { saveOwnTranscript, transcribeOwnRecording } from "@/lib/fns/memories";
+import { useLanguage } from "@/lib/language";
 
 /**
  * Writing down a recording the person made themselves.
@@ -11,6 +12,7 @@ import { saveOwnTranscript, transcribeOwnRecording } from "@/lib/fns/memories";
  * have seen the text.
  */
 export default function MyRecordingTranscript({ assetId, onSaved }) {
+  const { t } = useLanguage();
   const [stage, setStage] = useState("idle");
   const [words, setWords] = useState("");
   const [error, setError] = useState("");
@@ -53,7 +55,7 @@ export default function MyRecordingTranscript({ assetId, onSaved }) {
           className="flex min-h-[3.5rem] w-full items-center justify-center gap-2 rounded-2xl border-2 border-border px-5 text-lg font-medium text-foreground transition-colors hover:border-primary/40"
         >
           <PenLine className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
-          Write down what I said
+          {t("writeDownWhatISaid")}
         </button>
         {error ? (
           <p role="alert" className="mt-2 text-base leading-relaxed text-destructive">
@@ -76,7 +78,7 @@ export default function MyRecordingTranscript({ assetId, onSaved }) {
   return (
     <div className="mt-4 space-y-3">
       <label htmlFor={`words-${assetId}`} className="block text-lg font-medium text-foreground">
-        Your words
+        {t("yourWords")}
       </label>
       <Textarea
         id={`words-${assetId}`}
@@ -87,7 +89,7 @@ export default function MyRecordingTranscript({ assetId, onSaved }) {
         className="min-h-[9rem] rounded-2xl border-2 border-input bg-card px-4 py-3 text-lg leading-relaxed text-foreground"
       />
       <p className="text-base leading-relaxed text-muted-foreground">
-        Change anything that was heard wrongly. Your recording is kept exactly as you made it.
+        {t("transcriptHelp")}
       </p>
       <div className="grid gap-2 sm:grid-cols-2">
         <button
@@ -110,7 +112,7 @@ export default function MyRecordingTranscript({ assetId, onSaved }) {
           className="flex min-h-[3.5rem] items-center justify-center gap-2 rounded-2xl border-2 border-border px-5 text-lg font-medium text-foreground transition-colors hover:border-primary/40"
         >
           <RotateCcw className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
-          Leave it
+          {t("leaveIt")}
         </button>
       </div>
       {error ? (

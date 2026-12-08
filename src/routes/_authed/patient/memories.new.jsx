@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { base44 } from "@/api/base44Client";
 import { compressImage } from "@/lib/imageCompression";
 import { createMemory } from "@/lib/fns/memories";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/patient/memories/new")({
   head: () => ({ meta: [{ title: "Add a memory — Demean" }] }),
@@ -27,6 +28,7 @@ function nameFor(title, story) {
 }
 
 function PatientNewMemoryPage() {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const fileInput = useRef(null);
@@ -100,13 +102,13 @@ function PatientNewMemoryPage() {
         className="inline-flex min-h-[3rem] items-center gap-2 text-lg font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
-        My memories
+        {t("myMemories")}
       </Link>
 
       <header>
-        <h1 className="font-display text-4xl leading-tight text-foreground sm:text-5xl">Add a memory</h1>
+        <h1 className="font-display text-4xl leading-tight text-foreground sm:text-5xl">{t("addAMemory")}</h1>
         <p className="mt-2 text-xl leading-relaxed text-muted-foreground">
-          Say it, type it, or add a photograph. Take your time.
+          {t("sayTypeOrPhoto")}
         </p>
       </header>
 
@@ -114,25 +116,25 @@ function PatientNewMemoryPage() {
 
       <div className="space-y-3">
         <Label htmlFor="patient-memory-title" className="text-lg font-semibold text-foreground">
-          What is it called?
+          {t("whatIsItCalled")}
         </Label>
         <input
           id="patient-memory-title"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           maxLength={160}
-          placeholder="The bench in the garden"
+          placeholder={t("placeExample")}
           className="min-h-[4rem] w-full rounded-2xl border-2 border-input bg-card px-5 text-xl text-foreground placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:outline-none"
         />
-        <DictateButton label="Say the name instead" onTranscript={(text) => setTitle((current) => [current, text].filter(Boolean).join(" ").slice(0, 160))} />
+        <DictateButton label={t("sayTheNameInstead")} onTranscript={(text) => setTitle((current) => [current, text].filter(Boolean).join(" ").slice(0, 160))} />
         <p className="text-base leading-relaxed text-muted-foreground">
-          If you leave this empty, the first words of your story become the name.
+          {t("emptyTitleHint")}
         </p>
       </div>
 
       <div className="space-y-3">
         <Label htmlFor="patient-memory-story" className="text-lg font-semibold text-foreground">
-          Tell the story
+          {t("tellTheStory")}
         </Label>
         <Textarea
           id="patient-memory-story"
@@ -140,21 +142,21 @@ function PatientNewMemoryPage() {
           onChange={(event) => setStory(event.target.value)}
           rows={7}
           maxLength={6000}
-          placeholder="We built it together one summer, and sanded it by hand."
+          placeholder={t("storyExample")}
           className="min-h-[12rem] rounded-2xl border-2 border-input bg-card px-5 py-4 text-xl leading-relaxed text-foreground placeholder:text-muted-foreground/70 focus-visible:border-primary"
         />
         <DictateButton
-          label="Say the story instead"
+          label={t("sayTheStoryInstead")}
           onTranscript={(text) => setStory((current) => [current, text].filter(Boolean).join(" ").slice(0, 6000))}
         />
         <p className="text-base leading-relaxed text-muted-foreground">
-          You can read it back and change anything before saving.
+          {t("readBackBeforeSaving")}
         </p>
       </div>
 
       <div className="rounded-3xl border border-border bg-card px-5 py-5">
-        <p className="text-lg font-semibold text-foreground">A photograph</p>
-        <p className="mt-1 text-base leading-relaxed text-muted-foreground">If you have one to go with it.</p>
+        <p className="text-lg font-semibold text-foreground">{t("aPhotograph")}</p>
+        <p className="mt-1 text-base leading-relaxed text-muted-foreground">{t("ifYouHaveOne")}</p>
 
         {photo ? (
           <div className="mt-4 space-y-3">
@@ -167,7 +169,7 @@ function PatientNewMemoryPage() {
               className="flex min-h-[3.5rem] w-full items-center justify-center gap-2 rounded-2xl border-2 border-border px-4 text-lg font-medium text-foreground transition-colors hover:border-destructive/40"
             >
               <X className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
-              Remove the photograph
+              {t("removeThePhotograph")}
             </button>
           </div>
         ) : (
@@ -192,7 +194,7 @@ function PatientNewMemoryPage() {
               {uploading ? "Adding the photograph…" : "Add a photograph"}
             </label>
             <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-              Photographs are stored privately, and only people in this care space can see them.
+              {t("photosStoredPrivately")}
             </p>
           </>
         )}
@@ -224,7 +226,7 @@ function PatientNewMemoryPage() {
           to="/patient/memories"
           className="flex min-h-[3.5rem] w-full items-center justify-center rounded-2xl px-6 text-lg font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
-          Not now
+          {t("notNow")}
         </Link>
       </div>
     </div>

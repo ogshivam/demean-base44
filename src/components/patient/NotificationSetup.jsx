@@ -3,8 +3,10 @@ import { Bell, BellRing, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { sendTestPush } from "@/lib/fns/push";
 import { usePushNotifications } from "@/lib/usePushNotifications";
+import { useLanguage } from "@/lib/language";
 
 export default function NotificationSetup() {
+  const { t } = useLanguage();
   const { status, reason, diagnostic, needsInstall, enable } = usePushNotifications();
   const [testing, setTesting] = useState(false);
   const [tested, setTested] = useState("");
@@ -29,7 +31,7 @@ export default function NotificationSetup() {
       <section className="rounded-3xl border border-primary/25 bg-primary/[0.04] px-6 py-5">
         <p className="flex items-center gap-3 text-lg font-medium text-foreground">
           <BellRing className="h-6 w-6 text-primary" strokeWidth={1.8} />
-          Notifications are on for this phone
+          {t("notificationsOn")}
         </p>
         <Button
           variant="outline"
@@ -55,7 +57,7 @@ export default function NotificationSetup() {
     <section className="rounded-3xl border border-border bg-card px-6 py-6">
       <p className="flex items-center gap-3 text-lg font-semibold text-foreground">
         <Bell className="h-6 w-6 text-accent" strokeWidth={1.8} />
-        Get a quiet notification here
+        {t("getQuietNotification")}
       </p>
       <p className="mt-2 text-base leading-relaxed text-muted-foreground">
         {needsInstall
@@ -86,8 +88,7 @@ export default function NotificationSetup() {
 
       {status === "blocked" ? (
         <p className="mt-3 text-base leading-relaxed text-muted-foreground">
-          Notifications are blocked for Demean in this browser. They can be allowed again from the browser's site
-          settings.
+          {t("notificationsBlocked")}
         </p>
       ) : null}
     </section>

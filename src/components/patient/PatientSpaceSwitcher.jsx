@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useSwitchCareSpace } from "@/lib/useSwitchCareSpace";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 /**
  * The patient's own switcher, shown only when the account belongs to more than
@@ -15,6 +16,7 @@ import { cn } from "@/lib/utils";
  * it stays out of the way entirely for the ordinary single-space patient.
  */
 export default function PatientSpaceSwitcher({ spaces = [] }) {
+  const { t } = useLanguage();
   const switchTo = useSwitchCareSpace("/patient/today");
   if (spaces.length <= 1) return null;
 
@@ -33,7 +35,7 @@ export default function PatientSpaceSwitcher({ spaces = [] }) {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72">
-        <DropdownMenuLabel className="text-sm text-muted-foreground">Your places</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-sm text-muted-foreground">{t("yourPlaces")}</DropdownMenuLabel>
         {spaces.map((space) => (
           <DropdownMenuItem
             key={space.id}

@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import LiveStatus from "@/components/patient/LiveStatus";
 import VoiceCheckInFlow from "@/components/patient/VoiceCheckInFlow";
 import { getVoiceCheckInSetup, setVoiceCheckInOptOut } from "@/lib/fns/voice-checkins";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/patient/voice-checkin")({
   head: () => ({ meta: [{ title: "A short chat — Demean" }] }),
@@ -14,6 +15,7 @@ export const Route = createFileRoute("/_authed/patient/voice-checkin")({
 });
 
 function PatientVoiceCheckInPage() {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["voice-checkin-setup"],
@@ -29,7 +31,7 @@ function PatientVoiceCheckInPage() {
   if (isLoading || !data) {
     return (
       <div className="space-y-5 pt-2" aria-busy="true">
-        <LiveStatus>Opening your chat.</LiveStatus>
+        <LiveStatus>{t("openingYourChat")}</LiveStatus>
         <Skeleton className="h-10 w-40 rounded-lg" />
         <Skeleton className="h-64 rounded-3xl" />
       </div>
@@ -48,9 +50,9 @@ function PatientVoiceCheckInPage() {
 
       {data.schedule.patient_opt_out ? (
         <section className="rounded-3xl border border-border bg-card px-6 py-8 text-center">
-          <p className="font-display text-2xl text-foreground">These chats are switched off.</p>
+          <p className="font-display text-2xl text-foreground">{t("chatsSwitchedOff")}</p>
           <p className="mt-2 text-lg leading-relaxed text-muted-foreground">
-            You asked us not to ask. Nothing will appear until you say otherwise.
+            {t("youAskedUsNotTo")}
           </p>
           <Button
             className="mt-5 min-h-[3rem] rounded-2xl text-base"
@@ -63,9 +65,9 @@ function PatientVoiceCheckInPage() {
         </section>
       ) : !data.can_check_in ? (
         <section className="rounded-3xl border border-border bg-card px-6 py-8">
-          <p className="font-display text-2xl text-foreground">Only the person can record this.</p>
+          <p className="font-display text-2xl text-foreground">{t("onlyThePersonCanRecord")}</p>
           <p className="mt-2 text-lg leading-relaxed text-muted-foreground">
-            Check-ins belong to the person whose care space this is. They can start one from their own Today screen.
+            {t("checkinsBelongToPerson")}
           </p>
         </section>
       ) : (
@@ -83,10 +85,10 @@ function PatientVoiceCheckInPage() {
             onClick={() => optOut.mutate(true)}
             disabled={optOut.isPending || data.role !== "patient"}
           >
-            Stop asking me about these chats
+            {t("stopAskingAboutChats")}
           </Button>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            This turns them off for you. Your family is told, without any reason being guessed.
+            {t("turnsThemOffForYou")}
           </p>
         </div>
       ) : null}

@@ -134,7 +134,7 @@ function PatientMemoriesPage() {
         </div>
       )}
 
-      {hasNextPage ? <button type="button" className="min-h-12 rounded-xl border border-border px-6 text-lg" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>Load more memories</button> : null}
+      {hasNextPage ? <button type="button" className="min-h-12 rounded-xl border border-border px-6 text-lg" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>{t("loadMoreMemories")}</button> : null}
 
       <LiveStatus>
         {isLoading

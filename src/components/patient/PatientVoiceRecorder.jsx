@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Mic, RotateCcw, Square, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 const MAX_SECONDS = 300;
 
@@ -14,6 +15,7 @@ const clock = (total) => `${Math.floor(total / 60)}:${String(total % 60).padStar
  * the memory is saved, and the file is stored privately.
  */
 export default function PatientVoiceRecorder({ clip, onChange }) {
+  const { t } = useLanguage();
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState("");
@@ -88,9 +90,9 @@ export default function PatientVoiceRecorder({ clip, onChange }) {
 
   return (
     <div className="rounded-3xl border border-border bg-card px-5 py-5">
-      <p className="text-lg font-semibold text-foreground">Say it in your own voice</p>
+      <p className="text-lg font-semibold text-foreground">{t("sayItInYourOwnVoice")}</p>
       <p className="mt-1 text-base leading-relaxed text-muted-foreground">
-        Speak as long as you like. You can listen to it before you save.
+        {t("recorderHelp")}
       </p>
 
       {recording ? (
@@ -100,7 +102,7 @@ export default function PatientVoiceRecorder({ clip, onChange }) {
           className="mt-4 flex min-h-[4rem] w-full items-center justify-center gap-3 rounded-2xl bg-destructive px-6 text-xl font-semibold text-destructive-foreground transition-opacity hover:opacity-90"
         >
           <Square className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
-          Stop recording
+          {t("stopRecording")}
         </button>
       ) : clip ? null : (
         <button
@@ -109,7 +111,7 @@ export default function PatientVoiceRecorder({ clip, onChange }) {
           className="mt-4 flex min-h-[4rem] w-full items-center justify-center gap-3 rounded-2xl bg-accent px-6 text-xl font-semibold text-accent-foreground transition-opacity hover:opacity-90"
         >
           <Mic className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
-          Record my voice
+          {t("recordMyVoice")}
         </button>
       )}
 
@@ -124,8 +126,8 @@ export default function PatientVoiceRecorder({ clip, onChange }) {
 
       {clip && !recording ? (
         <div className="mt-4 space-y-3">
-          <p className="text-base font-medium text-foreground">This is your recording</p>
-          <audio src={clip.url} controls aria-label="Listen to your recording" className="w-full" />
+          <p className="text-base font-medium text-foreground">{t("thisIsYourRecording")}</p>
+          <audio src={clip.url} controls aria-label={t("listenToYourRecording")} className="w-full" />
           <div className="grid gap-2 sm:grid-cols-2">
             <button
               type="button"
@@ -137,7 +139,7 @@ export default function PatientVoiceRecorder({ clip, onChange }) {
               className="flex min-h-[3.5rem] items-center justify-center gap-2 rounded-2xl border-2 border-border px-4 text-lg font-medium text-foreground transition-colors hover:border-primary/40"
             >
               <RotateCcw className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
-              Record again
+              {t("recordAgain")}
             </button>
             <button
               type="button"
@@ -148,7 +150,7 @@ export default function PatientVoiceRecorder({ clip, onChange }) {
               className="flex min-h-[3.5rem] items-center justify-center gap-2 rounded-2xl border-2 border-border px-4 text-lg font-medium text-foreground transition-colors hover:border-destructive/40"
             >
               <Trash2 className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
-              Remove it
+              {t("removeIt")}
             </button>
           </div>
         </div>

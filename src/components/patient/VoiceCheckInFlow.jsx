@@ -86,12 +86,12 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
   if (step === "skipped") {
     return (
       <section className="rounded-3xl border border-border bg-card px-6 py-8 text-center">
-        <p className="font-display text-2xl text-foreground">That is completely fine.</p>
+        <p className="font-display text-2xl text-foreground">{t("thatIsFine")}</p>
         <p className="mt-2 text-lg leading-relaxed text-muted-foreground">
-          Nothing was saved. The day carries on as it was.
+          {t("nothingSavedDayCarriesOn")}
         </p>
         <Button asChild className="mt-5 min-h-[3rem] rounded-2xl text-base">
-          <Link to="/patient/today">Back to today</Link>
+          <Link to="/patient/today">{t("backToToday")}</Link>
         </Button>
       </section>
     );
@@ -102,13 +102,13 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
       <section className="rounded-3xl border border-success/30 bg-success/[0.06] px-6 py-8 text-center">
         <p className="flex items-center justify-center gap-2 font-display text-2xl text-foreground">
           <Check className="h-6 w-6 text-success" strokeWidth={2.2} aria-hidden="true" />
-          Saved. Thank you.
+          {t("savedThankYou")}
         </p>
         <p className="mt-2 text-lg leading-relaxed text-muted-foreground">
-          Your family can read what you said, only inside your own care space.
+          {t("familyCanReadInSpace")}
         </p>
         <Button asChild className="mt-5 min-h-[3rem] rounded-2xl text-base">
-          <Link to="/patient/today">Back to today</Link>
+          <Link to="/patient/today">{t("backToToday")}</Link>
         </Button>
       </section>
     );
@@ -117,16 +117,16 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
   if (step === "done") {
     return (
       <section className="rounded-3xl border border-border bg-card px-6 py-8 text-center">
-        <p className="font-display text-2xl text-foreground">You have already had a chat today.</p>
+        <p className="font-display text-2xl text-foreground">{t("alreadyChattedToday")}</p>
         <p className="mt-2 text-lg leading-relaxed text-muted-foreground">
           {setup.today?.transcript ? "What you said is saved below in your family's check-in page." : "Nothing more is needed today."}
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           <Button className="min-h-[3rem] rounded-2xl text-base" onClick={() => setStep("review")}>
-            Change what I said
+            {t("changeWhatISaid")}
           </Button>
           <Button asChild variant="outline" className="min-h-[3rem] rounded-2xl text-base">
-            <Link to="/patient/today">Back to today</Link>
+            <Link to="/patient/today">{t("backToToday")}</Link>
           </Button>
         </div>
       </section>
@@ -141,7 +141,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
             Hello{name ? ` ${name}` : ""}. Would you like to have a short chat?
           </p>
           <p className="mt-2 text-lg leading-relaxed text-muted-foreground">
-            Three easy questions. You can stop whenever you like, and nothing is kept until you say so.
+            {t("threeEasyQuestions")}
           </p>
         </div>
 
@@ -154,7 +154,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
             }}
           >
             <Mic className="mr-3 h-6 w-6" strokeWidth={2} aria-hidden="true" />
-            Speak with me
+            {t("speakWithMe")}
           </Button>
           <Button
             variant="outline"
@@ -164,10 +164,10 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
               setStep("questions");
             }}
           >
-            I would rather type
+            {t("iWouldRatherType")}
           </Button>
           <Button asChild variant="outline" className="min-h-[4rem] rounded-2xl text-xl font-semibold">
-            <Link to="/patient/memories">Listen to a memory instead</Link>
+            <Link to="/patient/memories">{t("listenToAMemory")}</Link>
           </Button>
           <Button
             variant="ghost"
@@ -192,9 +192,9 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
     return (
       <section className="space-y-6">
         <div>
-          <h1 className="font-display text-3xl text-foreground">Here is what would be saved</h1>
+          <h1 className="font-display text-3xl text-foreground">{t("hereIsWhatWouldBeSaved")}</h1>
           <p className="mt-2 text-lg leading-relaxed text-muted-foreground">
-            Change anything you like, or delete it all. Only your family in this care space can read it.
+            {t("changeOrDeleteAll")}
           </p>
         </div>
 
@@ -223,7 +223,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
               checked={followup}
               onChange={(event) => setFollowup(event.target.checked)}
             />
-            Ask my family for help with something today
+            {t("askFamilyForHelp")}
           </label>
           {followup ? (
             <Textarea
@@ -232,8 +232,8 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
               rows={2}
               maxLength={300}
               className="mt-3 text-base"
-              placeholder="Anything you would like them to know?"
-              aria-label="What would you like help with?"
+              placeholder={t("anythingToKnow")}
+              aria-label={t("whatHelpWith")}
             />
           ) : null}
         </div>
@@ -262,7 +262,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
           </Button>
           <Button variant="outline" className="min-h-[3.5rem] rounded-2xl text-lg" onClick={reset} disabled={busy}>
             <Trash2 className="mr-2 h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-            Delete everything
+            {t("deleteEverything")}
           </Button>
         </div>
         <Button
@@ -306,7 +306,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
           ) : null}
           {speech.supported === false ? (
             <p role="status" className="text-base leading-relaxed text-muted-foreground">
-              This browser cannot listen. You can type your answer instead.
+              {t("browserCannotListenType")}
             </p>
           ) : null}
           {speech.error ? (
