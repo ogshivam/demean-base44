@@ -1,7 +1,9 @@
 # Companion agent — what it can do, and the plan to improve it
 
-Status: **built — S1 to S5 are in the tree, 127 tests pass, lint and build clean.
-Not deployed.** · Companion to `docs/PRD-COMPANION-AGENT.md` (the spec) and
+Status: **built — S1 to S5 plus the capability sweep in §10 are in the tree,
+144 tests pass, lint and build clean. Deployed to the app's build; production is
+published from the Base44 builder, so the live app serves it only after the owner
+publishes.** · Companion to `docs/PRD-COMPANION-AGENT.md` (the spec) and
 `docs/SYSTEM-DESIGN-REVIEW.md` (the tenant boundary)
 
 This is a plan, not a full HLD. The system already exists and is specified in the
@@ -365,3 +367,65 @@ They are the tail of the i18n sweep: a hook call was added to one component in a
 file and the other component in the same file was left reading a `t` that does
 not exist there. Fixed here because the build could not be trusted otherwise.
 Worth saying plainly: the previous session reported lint clean, and it was not.
+
+
+---
+
+## 10. Everything available, and whether the companion uses it
+
+The question behind this section: are we using what we already have? Below is
+every capability this app can reach, what the companion does with it, and - where
+it does nothing - whether that is a decision or an omission.
+
+### The platform
+
+| Capability | Companion's use | Verdict |
+|---|---|---|
+| Live voice (`asServiceRole.voice`) | The whole spoken call | Used |
+| `initialMessages` on a session | A developer line of facts, **and now the person's own written question**, so an answer on screen can carry on out loud | Used, was half-used |
+| `voice` (which voice speaks) | Hard-coded `"sage"` | **Omission.** The same voice speaks English, Hindi and Marathi. Whether `sage` reads Devanagari well is unverified, and a person may simply prefer a different voice. Needs a listen, then a `PatientProfile` field |
+| `voiceModel` / `agentModel` | Unset, platform defaults | Deliberate. Named models cost more credits and the defaults are adequate |
+| `Base44Error` codes from the voice | Each has its own honest sentence now | Used, was flattened into one |
+| `session.environment` (`live` / `draft`) | Recorded on `AgentSession` | Used, was discarded |
+| MCP profile + tools | 4 tools: context, reminder draft, mark done, tell family | Used |
+| Workflows / scheduler | Reminders every five minutes, **and now the daily invitation to talk** | Used. The PRD recorded Feature B as blocked on this; it never was |
+| `InvokeLLM` | The written answer, and the one-line note a kept conversation leaves | Used |
+| Web push + `NotificationPreference` | The invitation, with its own switchable kind | Used |
+| Actors (realtime) | Nothing | **Open.** A caregiver could see "they are talking with Ada now" without polling. Genuinely useful, genuinely not urgent |
+| `GenerateImage` | Nothing | Deliberate. An invented picture in a dementia memory book is the opposite of what this app is for |
+| `SendEmail` | Nothing in the companion | Deliberate. The person is in the app; the family gets a push |
+| `ExtractDataFromUploadedFile` | Nothing | **Open, small.** A photographed care plan or medicine list could become `HealthInfo` drafts for a caregiver to check. Belongs to the health screens, not the companion |
+| Embeddings / vector search | **Not offered by the platform** | This is the ceiling on memory search. Word overlap over 200 memories is what we have; a question phrased in words the memory does not use will miss it |
+| Payments, connectors, SSO, analytics | Nothing | Not applicable to this app |
+
+### This app's own records
+
+The companion reaches 7 of them. What it does not reach, and why:
+
+| Records | Reachable? | Note |
+|---|---|---|
+| `Memory`, `PatientProfile`, `TrustedContact`, `HealthInfo`, `CareAddress`, `Reminder`, `Routine`, `Member` | Yes, through `companion_context` | The one authorized retrieval |
+| `RoutineLog` / reminder acknowledgement | Yes, write, through `companion_mark_done` | New |
+| `Notification` to the family | Yes, write, through `companion_tell_family` | New |
+| `ReminderDraft` | Yes, write | Drafts only |
+| `VoiceCheckIn` | Written when the person presses "Keep it" | Never a voice action, by PRD §9 |
+| `Story` | No | **Open.** A family story already written and reviewed is exactly what a person would enjoy being read. The narration voice exists. Candidate for the next tool |
+| `MemoryAsset` photographs / Moments | No | **Open.** The Moments screen shows them; the companion cannot refer to one. "Shall we look at the photograph from that day?" needs a tool that returns a signed URL and a screen that reacts to it - two moving parts, worth its own slice |
+| `getCareTrends`, `EngagementObservation`, `AIInsight` | No, and should stay no | Caregiver-facing. A person should never hear a number about their own engagement |
+| `PriorityItem`, `ExportRequest`, `ErasureRequest`, `ConsentRecord`, `AuditLog`, `Invitation` | No | Caregiver or admin work, correctly out of reach |
+
+### What the companion still cannot do, in plain words
+
+1. **Be interrupted usefully.** It stops when interrupted, but a call has no
+   memory of what it was about to say, so the thread is lost rather than resumed.
+2. **Refer to a photograph.** The richest material in the app is invisible to it.
+3. **Read a family story aloud.** Written, reviewed, and unreachable.
+4. **Know what happened in the last call beyond one sentence.** `opening_note` is
+   deliberately one line; a person who talks every day builds no continuity
+   beyond "yesterday we talked about the garden".
+5. **Speak in a voice chosen for them.** One voice, three languages.
+6. **Find a memory phrased in words the memory does not use.** No embeddings.
+
+Items 2 and 3 are the next slices worth building. Item 6 is a platform ceiling.
+Item 1 is a real limitation of the current session handling and would need the
+voice session's own event stream to be read more fully than the captions need.
