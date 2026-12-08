@@ -112,7 +112,11 @@ export const getToday = createServerFn({ method: "POST" })
       weekday: now.weekday,
       minutes: now.minutes,
       patient: {
-        preferred_name: access.can("contacts", "view") && profile?.profile_reviewed_at ? profile.preferred_name || "there" : "there",
+        // The real name, or an empty string. The stand-in used to be the
+        // English word "there", which the browser then printed beside a
+        // Marathi greeting: "नमस्कार, there." The wording belongs to whoever
+        // knows the reader's language, which is the browser.
+        preferred_name: access.can("contacts", "view") && profile?.profile_reviewed_at ? profile.preferred_name || "" : "",
         daily_note: profile?.daily_note || "",
       },
       reminders: due
@@ -219,7 +223,8 @@ export const getCaregiverDashboard = createServerFn({ method: "POST" })
       today: { date: now.date, weekday: now.weekday },
       role: access.role,
       patient: {
-        preferred_name: profile?.preferred_name || "your person",
+        // Empty rather than "your person", for the same reason.
+        preferred_name: profile?.preferred_name || "",
         full_name: profile?.full_name || "",
         home_town: profile?.home_town || "",
         daily_note: profile?.daily_note || "",

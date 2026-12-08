@@ -59,7 +59,7 @@ function DashboardPage() {
   return (
     <div className="space-y-9">
       <PageHeader
-        title={`${patient.preferred_name}’s day`}
+        title={`${patient.preferred_name || t("yourPersonFallback")}’s day`}
         description={formatDateLong(new Date(), data.space.timezone)}
         actions={
           <>
@@ -147,7 +147,7 @@ function DashboardPage() {
             </ul>
           ) : (
             <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
-              Nothing scheduled for today. Reminders you add will appear here and on {patient.preferred_name}’s Today
+              Nothing scheduled for today. Reminders you add will appear here and on {patient.preferred_name || t("yourPersonFallback")}’s Today
               screen.
             </p>
           )}
@@ -177,7 +177,7 @@ function DashboardPage() {
                 <p className="font-display text-lg leading-snug text-foreground">{data.memory_of_the_day.title}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {[data.memory_of_the_day.place, data.memory_of_the_day.era].filter(Boolean).join(" · ") ||
-                    "Shown to " + patient.preferred_name + " today"}
+                    "Shown to " + (patient.preferred_name || t("yourPersonFallback")) + " today"}
                 </p>
               </div>
             </Link>

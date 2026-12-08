@@ -5,7 +5,7 @@
   "memories": "मेरी यादें",
   "people": "मेरे लोग",
   "overview": "सारांश",
-  "reminders": "रिमाइंडर",
+  "reminders": "अनुस्मारक",
   "routines": "दिनचर्या",
   "priority": "प्राथमिकताएँ",
   "access": "लोग और पहुँच",
@@ -277,5 +277,7 @@
   "notReviewedYet": "आपके परिवार ने यह प्रोफ़ाइल अभी जाँची नहीं है।",
   "familyKeepsPageUpToDate": "यह पेज आपका परिवार अद्यतन रखता है। कुछ ग़लत हो तो उन्हें बताएँ।",
   "createAReminder": "एक याद दिलाना बनाएँ",
-  "requestNotSent": "अनुरोध नहीं भेजा जा सका। कृपया फिर कोशिश करें।"
+  "requestNotSent": "अनुरोध नहीं भेजा जा सका। कृपया फिर कोशिश करें।",
+  "friendFallback": "मित्र",
+  "yourPersonFallback": "आपका व्यक्ति"
 }

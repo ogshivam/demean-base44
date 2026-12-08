@@ -183,7 +183,7 @@ function PatientTodayPage() {
       <header>
         <p className="text-lg font-medium text-muted-foreground">{formatDateLong(new Date(), data.timezone)}</p>
         <h1 className="mt-2 font-display text-4xl leading-tight text-foreground sm:text-5xl">
-          {t(data.greeting_key)}, {data.patient.preferred_name}.
+          {t(data.greeting_key)}, {data.patient.preferred_name || t("friendFallback")}.
         </h1>
         {data.patient.daily_note ? (
           <p className="mt-3 text-xl leading-relaxed text-foreground/80">{data.patient.daily_note}</p>

@@ -126,8 +126,13 @@ export const saveReminder = createServerFn({ method: "POST" })
     // that stops before it starts, or before today, is a reminder that never
     // fires. A reminder with no end date repeats for good, which is what every
     // reminder created before this field existed means.
+    //
+    // A paused reminder is checked too. Skipping the check while paused let a
+    // date that can never come round be saved quietly, and the reminder then
+    // looked ordinary when somebody switched it back on months later - the
+    // defect this guard exists to prevent, just deferred. Found by saving a
+    // paused reminder with an end date in 2020 and watching it succeed.
     const rejectIfPast = (timezone) => {
-      if (!data.active) return;
       const { date: todayDate } = zonedNow(timezone || "UTC");
       if (data.recurrence === "once" && payload.date && payload.date < todayDate) {
         throw fail(400, `That date has already passed, so this reminder would never come round. Today is ${todayDate}.`);

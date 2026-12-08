@@ -277,5 +277,7 @@
   "notReviewedYet": "Your family has not reviewed this profile yet.",
   "familyKeepsPageUpToDate": "Your family keeps this page up to date. If something is wrong, tell them.",
   "createAReminder": "Create a reminder",
-  "requestNotSent": "The request could not be sent. Please try again."
+  "requestNotSent": "The request could not be sent. Please try again.",
+  "friendFallback": "friend",
+  "yourPersonFallback": "your person"
 }
