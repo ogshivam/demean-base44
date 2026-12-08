@@ -145,10 +145,20 @@ written to the sandbox, so they are not live:
 - `base44/entities/Reminder.jsonc`     - adds `end_date` (A13)
 - `base44/entities/AgentSession.jsonc` - adds the `abandoned` status (B22)
 
-Until they are pushed, saving an end date and tidying an abandoned call both
-write a property the platform does not know about. Push with
-`npx base44@latest sandbox edit <path> ...` then `sandbox checkpoint`, and
-confirm the entity accepts the new property before relying on the UI.
+Neither is load-bearing while unpushed (4e74a5a): `end_date` is left off the
+payload unless a caregiver actually sets a last day, and the "abandoned" write
+is inside a `.catch`, so an app without the schema change saves reminders and
+starts calls exactly as it does today. What does not work until they are
+pushed is the fix itself - setting a last day, and tidying a stuck call.
+
+Push with `npx base44@latest sandbox edit <path> --edits-json ...` then
+`sandbox checkpoint`, and confirm a create carrying `end_date` succeeds before
+relying on the dialog field.
+
+The Hindi and Marathi strings added for the patient screens are machine
+translations and no speaker has reviewed them. `LanguageSelect` already shows
+a "partial" notice for any language but English, so nothing claims otherwise
+on screen, but they should be read by someone before this is called done.
 
 ### Deliberately not converted to dictionary keys
 
