@@ -312,3 +312,55 @@ every date check, so an impossible date saved quietly and the reminder looked
 ordinary to whoever switched it back on. Fixed, with a test asserting the
 short-circuit cannot return.
 
+## Session 6 - the backlog closed
+
+**99 tests pass, lint 0 errors, build clean.** 11 tests at the start of this
+work, 99 now.
+
+- [x] **Error states on every screen that loads data.** 25 queries had no error
+      branch, so an unreachable server looked exactly like an empty care space:
+      "Nothing here yet" when the truth was "we could not reach the server".
+      On a dementia companion that is worse than an error - it tells someone
+      their memories are gone. The audit had counted eleven of these and named
+      ten, which is why C11 sat open as an arithmetic problem; detecting them
+      instead of counting them found the real set. Three of them had
+      `if (!data?.x) return null` ahead of the new guard, which made the card
+      vanish silently on failure - the same disappearing act as A7 - so the
+      ordering is asserted by test now.
+- [x] **The caregiver screens are in the dictionary.** 539 strings across 90
+      files. Hindi and Marathi deliberately left at 282 of 728 keys, because
+      `translate()` falls back per key and a mistranslated medicine or date
+      instruction is the failure that matters here. The parity test now asserts
+      the direction that is actually an error - no key in hi/mr without an
+      English counterpart - and reports coverage as a number. Patient-screen
+      coverage stays absolutely asserted.
+- [x] **The AI features work in Hindi and Marathi, in and out.** Only two of
+      eight surfaces carried a language. Voice input was pinned to `en-IN`
+      everywhere, so a Marathi speaker dictated into an English recogniser and
+      got nonsense with no way to see why. `src/lib/languages.js` holds the
+      codes, names, speech tags and prompt lines; `answerInLanguage()` carries
+      the safety-critical half, that names, addresses, phone numbers, medicine
+      names and times must survive untranslated in their original script.
+- [x] **`docs/SYSTEM-DESIGN-REVIEW.md`** and `tests/tenant-guard.test.js`.
+- [ ] **The `end_date` round trip.** Still unverified. Needs a redeploy after
+      the entity push, then one save and one reopen of the dialog.
+
+### Three mistakes in this session, all mine
+
+1. The hook was inserted into a destructured parameter list, because the
+   pattern for a component declaration matched a line ending in `({`. It has
+   to end in `) {`. **`npm run lint` passed on the syntactically invalid
+   file**; only `vite build` caught it. Lint is not a syntax gate here.
+2. A prune of unused dictionary keys deleted 30 live ones. Keys reached through
+   a ternary or a label table - `t(shared ? "savedFamily" : "savedPrivate")`,
+   `t(labels[item.label])` - are invisible to a scan for `t("literal")`.
+   Restored from the previous commit; the scan now reads every string literal
+   inside any `t(...)` call.
+3. Earlier in the day, a save landed on the wrong reminder because of
+   hand-rolled DOM traversal, and a session token was lost to `window` across a
+   document load. Both already recorded in session 5.
+
+The pattern across all three: a sweep that is nearly right is more dangerous
+than no sweep, because it reports success. Each is now covered by a test that
+would fail rather than a habit that might hold.
+
