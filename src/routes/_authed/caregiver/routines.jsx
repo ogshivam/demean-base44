@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WEEKDAYS, formatTime12 } from "@/lib/datetime";
 import { archiveRoutine, listRoutines } from "@/lib/fns/routines";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/routines")({
   head: () => ({ meta: [{ title: "Routines — Demean" }] }),
@@ -27,6 +28,7 @@ const daysLabel = (days) =>
       : days.map((day) => WEEKDAYS[day]?.slice(0, 3)).join(", ");
 
 function RoutinesPage() {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -62,13 +64,13 @@ function RoutinesPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Routines"
-        description="The familiar shape of the day. A routine is shown on Today so the day stays predictable — it is never changed on its own."
+        title={t("routines")}
+        description={t("theFamiliarShapeOfTheDay")}
         actions={
           data.can_create ? (
             <Button className="rounded-full" onClick={openNew}>
               <Plus className="mr-2 h-4 w-4" strokeWidth={1.9} />
-              New routine
+              {t("newRoutine")}
             </Button>
           ) : null
         }
@@ -100,7 +102,7 @@ function RoutinesPage() {
                         setEditing(routine);
                         setDialogOpen(true);
                       }}
-                      aria-label="Edit routine"
+                      aria-label={t("editRoutine")}
                     >
                       <Pencil className="h-4 w-4" strokeWidth={1.8} />
                     </Button>
@@ -111,7 +113,7 @@ function RoutinesPage() {
                       size="icon"
                       className="rounded-full text-muted-foreground hover:text-destructive"
                       onClick={() => setPendingDelete(routine)}
-                      aria-label="Archive routine"
+                      aria-label={t("archiveRoutine")}
                     >
                       <Trash2 className="h-4 w-4" strokeWidth={1.8} />
                     </Button>
@@ -139,12 +141,12 @@ function RoutinesPage() {
       ) : (
         <EmptyState
           icon={Sunrise}
-          title="No routines yet"
-          body="Write down how the morning usually goes, or how tea is made. Familiar order is its own kind of comfort."
+          title={t("noRoutinesYet")}
+          body={t("writeDownHowTheMorningUsually")}
           action={
             data.can_create ? (
               <Button className="rounded-full" onClick={openNew}>
-                Add the first routine
+                {t("addTheFirstRoutine")}
               </Button>
             ) : null
           }
@@ -156,8 +158,8 @@ function RoutinesPage() {
       <ConfirmDialog
         open={!!pendingDelete}
         onOpenChange={(open) => !open && setPendingDelete(null)}
-        title="Archive this routine?"
-        description="It stops appearing on Today. Its history is kept and you can restore it later."
+        title={t("archiveThisRoutine")}
+        description={t("itStopsAppearingOnTodayIts")}
         confirmLabel="Archive routine"
         onConfirm={() => removal.mutateAsync(pendingDelete.id)}
       />

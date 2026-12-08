@@ -11,6 +11,7 @@ import EmptyState from "@/components/common/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listMembers, revokeMember } from "@/lib/fns/access";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/permissions")({
   head: () => ({ meta: [{ title: "People & access — Demean" }] }),
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/_authed/caregiver/permissions")({
 });
 
 function PermissionsPage() {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [pendingRevoke, setPendingRevoke] = useState(null);
 
@@ -37,11 +39,11 @@ function PermissionsPage() {
   if (error) {
     return (
       <div className="space-y-6">
-        <PageHeader title="People & access" />
+        <PageHeader title={t("access")} />
         <EmptyState
           icon={ShieldAlert}
-          title="You cannot see this"
-          body="Managing people and permissions is the owner's job. Ask them if you need access changed."
+          title={t("youCannotSeeThis")}
+          body={t("managingPeopleAndPermissionsIsThe")}
         />
       </div>
     );
@@ -59,7 +61,7 @@ function PermissionsPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="People & access"
+        title={t("access")}
         description={
           data.isOwner
             ? "Each person gets exactly the actions you choose — nothing more. Changes take effect on their next request."
@@ -70,7 +72,7 @@ function PermissionsPage() {
             <Button asChild className="rounded-full">
               <Link to="/caregiver/invitations">
                 <Mail className="mr-2 h-4 w-4" strokeWidth={1.9} />
-                Invite someone
+                {t("inviteSomeone")}
               </Link>
             </Button>
           ) : null
@@ -92,7 +94,7 @@ function PermissionsPage() {
         <p className="rounded-2xl bg-secondary/60 px-5 py-4 text-xs leading-relaxed text-muted-foreground">
           The patient’s own sign-in, their details and consent records live under{" "}
           <Link to="/caregiver/settings" className="font-medium text-primary hover:underline">
-            Care space
+            {t("space")}
           </Link>
           .
         </p>
@@ -101,8 +103,8 @@ function PermissionsPage() {
       <ConfirmDialog
         open={!!pendingRevoke}
         onOpenChange={(open) => !open && setPendingRevoke(null)}
-        title="Remove this person's access?"
-        description="They will lose access on their next request. Their past contributions stay in the care space, and the change is recorded in the activity history."
+        title={t("removeThisPersonSAccess")}
+        description={t("theyWillLoseAccessOnTheir")}
         confirmLabel="Remove access"
         destructive
         onConfirm={() => revoke.mutateAsync(pendingRevoke.id)}

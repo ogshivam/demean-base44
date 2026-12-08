@@ -17,11 +17,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { AUTHORITY, SCOPE_COPY } from "@/lib/erasure";
 import { completeErasure, decideErasure } from "@/lib/fns/erasure";
+import { useLanguage } from "@/lib/language";
 
 const when = (value) => (value ? new Date(value).toLocaleString("en-GB", { timeZone: "UTC" }) + " UTC" : "");
 
 /** One erasure request, as the administrator reviewing it sees it. */
 export default function ErasureReviewCard({ item }) {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(null);
   const [note, setNote] = useState("");
@@ -75,7 +77,7 @@ export default function ErasureReviewCard({ item }) {
 
       <dl className="mt-3 space-y-1 text-sm">
         <div className="flex gap-2">
-          <dt className="w-28 shrink-0 text-muted-foreground">Care space</dt>
+          <dt className="w-28 shrink-0 text-muted-foreground">{t("space")}</dt>
           <dd className="text-foreground">{item.care_space_name || item.subject_name || "—"}</dd>
         </div>
         <div className="flex gap-2">
@@ -87,13 +89,13 @@ export default function ErasureReviewCard({ item }) {
         </div>
         {item.reason ? (
           <div className="flex gap-2">
-            <dt className="w-28 shrink-0 text-muted-foreground">Their note</dt>
+            <dt className="w-28 shrink-0 text-muted-foreground">{t("theirNote")}</dt>
             <dd className="whitespace-pre-line text-foreground">{item.reason}</dd>
           </div>
         ) : null}
         {item.status_note ? (
           <div className="flex gap-2">
-            <dt className="w-28 shrink-0 text-muted-foreground">Review note</dt>
+            <dt className="w-28 shrink-0 text-muted-foreground">{t("reviewNote")}</dt>
             <dd className="whitespace-pre-line text-foreground">{item.status_note}</dd>
           </div>
         ) : null}
@@ -109,7 +111,7 @@ export default function ErasureReviewCard({ item }) {
 
       {item.deletion_report ? (
         <details className="mt-3 text-xs text-muted-foreground">
-          <summary className="cursor-pointer font-medium text-foreground/80">Deletion report</summary>
+          <summary className="cursor-pointer font-medium text-foreground/80">{t("deletionReport")}</summary>
           <div className="mt-2 whitespace-pre-line">{item.deletion_report}</div>
         </details>
       ) : null}
@@ -150,7 +152,7 @@ export default function ErasureReviewCard({ item }) {
           {pending?.requiresNote ? (
             <div>
               <Label htmlFor="erasure-note" className="text-sm">
-                Note for the person
+                {t("noteForThePerson")}
               </Label>
               <Textarea
                 id="erasure-note"
@@ -158,7 +160,7 @@ export default function ErasureReviewCard({ item }) {
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
                 className="mt-2 rounded-2xl"
-                placeholder="For example: Please confirm your relationship to the person this care space is about."
+                placeholder={t("forExamplePleaseConfirmYourRelationship")}
               />
             </div>
           ) : null}
@@ -166,7 +168,7 @@ export default function ErasureReviewCard({ item }) {
           {pending?.requiresConfirmation ? (
             <div>
               <Label htmlFor="erasure-confirm-text" className="text-sm">
-                Type ERASE to confirm
+                {t("typeEraseToConfirm")}
               </Label>
               <Input
                 id="erasure-confirm-text"

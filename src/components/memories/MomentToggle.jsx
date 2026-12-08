@@ -3,6 +3,7 @@ import { Pin, Sparkles, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { setMomentPreference } from "@/lib/fns/moments";
+import { useLanguage } from "@/lib/language";
 
 const MODES = [
   { value: "auto", label: "In the rotation", hint: "Appears in Moments like every other memory.", icon: Sparkles },
@@ -16,6 +17,7 @@ const MODES = [
  * memory itself.
  */
 export default function MomentToggle({ memoryId, pinned, excluded }) {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const current = excluded ? "excluded" : pinned ? "pinned" : "auto";
 
@@ -31,8 +33,8 @@ export default function MomentToggle({ memoryId, pinned, excluded }) {
 
   return (
     <section className="space-y-3 border-t border-border/70 pt-5">
-      <h2 className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">In their Moments</h2>
-      <div className="grid gap-2" role="group" aria-label="How this memory appears in Moments">
+      <h2 className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{t("inTheirMoments")}</h2>
+      <div className="grid gap-2" role="group" aria-label={t("howThisMemoryAppearsInMoments")}>
         {MODES.map((mode) => {
           const active = current === mode.value;
           return (

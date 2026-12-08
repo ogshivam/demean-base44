@@ -7,6 +7,7 @@ import EmptyState from "@/components/common/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { listCheckIns } from "@/lib/fns/checkins";
 import QueryError from "@/components/common/QueryError";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/checkins")({
   head: () => ({ meta: [{ title: "Check-ins — Demean" }] }),
@@ -14,17 +15,18 @@ export const Route = createFileRoute("/_authed/caregiver/checkins")({
 });
 
 function CheckInsPage() {
+  const { t } = useLanguage();
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ["checkins"], queryFn: () => listCheckIns() });
 
   if (error) {
     if (error.status !== 403) return <QueryError retry={refetch} />;
     return (
       <div className="space-y-6">
-        <PageHeader title="Check-ins" />
+        <PageHeader title={t("checkins")} />
         <EmptyState
           icon={Heart}
-          title="You cannot see check-ins"
-          body="Reading daily check-ins is a separate permission. Ask the owner of this care space for it."
+          title={t("youCannotSeeCheckIns")}
+          body={t("readingDailyCheckInsIsA")}
         />
       </div>
     );
@@ -33,8 +35,8 @@ function CheckInsPage() {
   return (
     <div className="space-y-7">
       <PageHeader
-        title="Check-ins"
-        description="How the day is going, in the patient's own words — only the days they chose to share. Nothing here is scored or interpreted."
+        title={t("checkins")}
+        description={t("howTheDayIsGoingIn")}
       />
 
       {isLoading || !data ? (

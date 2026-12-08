@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { base44 } from "@/api/base44Client";
+import { useLanguage } from "@/lib/language";
 
 /**
  * A relative's story. Photographs and recordings are uploaded privately and only
@@ -13,6 +14,7 @@ import { base44 } from "@/api/base44Client";
  * anything is shown to the patient.
  */
 export default function StoryForm({ onSubmit, busy = false }) {
+  const { t } = useLanguage();
   const [form, setForm] = useState({ title: "", body: "", memory_date: "", people: "", place: "" });
   const [photos, setPhotos] = useState([]);
   const [audio, setAudio] = useState(null);
@@ -67,37 +69,37 @@ export default function StoryForm({ onSubmit, busy = false }) {
   return (
     <form onSubmit={submit} className="space-y-4 rounded-3xl border border-border/70 bg-card p-6">
       <div className="space-y-2">
-        <Label htmlFor="story-title">What is the story called?</Label>
-        <Input id="story-title" value={form.title} onChange={set("title")} maxLength={120} placeholder="The summer we painted the boat" />
+        <Label htmlFor="story-title">{t("whatIsTheStoryCalled")}</Label>
+        <Input id="story-title" value={form.title} onChange={set("title")} maxLength={120} placeholder={t("theSummerWePaintedTheBoat")} />
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="story-body">Tell it the way you would tell it</Label>
+        <Label htmlFor="story-body">{t("tellItTheWayYouWould")}</Label>
         <Textarea
           id="story-body"
           value={form.body}
           onChange={set("body")}
           rows={7}
           maxLength={6000}
-          placeholder="Who was there, where it happened, the small detail everyone remembers…"
+          placeholder={t("whoWasThereWhereItHappened")}
         />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor="story-date">Roughly when?</Label>
+          <Label htmlFor="story-date">{t("roughlyWhen")}</Label>
           <Input id="story-date" type="date" value={form.memory_date} onChange={set("memory_date")} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="story-place">Where?</Label>
-          <Input id="story-place" value={form.place} onChange={set("place")} maxLength={120} placeholder="Brighton" />
+          <Input id="story-place" value={form.place} onChange={set("place")} maxLength={120} placeholder={t("brighton")} />
         </div>
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="story-people">Who is in it?</Label>
-        <Input id="story-people" value={form.people} onChange={set("people")} maxLength={300} placeholder="Mum, Iain, the neighbours" />
-        <p className="text-xs text-muted-foreground">Separate names with commas.</p>
+        <Label htmlFor="story-people">{t("whoIsInIt")}</Label>
+        <Input id="story-people" value={form.people} onChange={set("people")} maxLength={300} placeholder={t("mumIainTheNeighbours")} />
+        <p className="text-xs text-muted-foreground">{t("separateNamesWithCommas")}</p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">

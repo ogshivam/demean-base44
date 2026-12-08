@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { setPatientLogin } from "@/lib/fns/access";
+import { useLanguage } from "@/lib/language";
 
 /**
  * The patient signs in with the ordinary platform login; only their screen is
@@ -13,6 +14,7 @@ import { setPatientLogin } from "@/lib/fns/access";
  * sign in.
  */
 export default function PatientLoginCard({ currentEmail }) {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [email, setEmail] = useState(currentEmail || "");
 
@@ -31,7 +33,7 @@ export default function PatientLoginCard({ currentEmail }) {
       <div className="flex items-start gap-3">
         <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={1.8} />
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-xl text-foreground">Patient sign-in</h2>
+          <h2 className="font-display text-xl text-foreground">{t("patientSignIn")}</h2>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
             They sign in once on their own device and stay signed in. Their screen only ever shows Today, their memories
             and their people.
@@ -45,7 +47,7 @@ export default function PatientLoginCard({ currentEmail }) {
             }}
           >
             <div className="flex-1 space-y-2">
-              <Label htmlFor="patient-email">Their email address</Label>
+              <Label htmlFor="patient-email">{t("theirEmailAddress")}</Label>
               <Input
                 id="patient-email"
                 type="email"

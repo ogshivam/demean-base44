@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { KIND_META } from "@/components/patient/HealthFactCard";
 import { formatDateTime } from "@/lib/datetime";
+import { useLanguage } from "@/lib/language";
 
 const KIND_LABEL = {
   condition: "Condition",
@@ -15,6 +16,7 @@ const KIND_LABEL = {
 
 /** One health note as the care team sees it. */
 export default function HealthFactRow({ fact, onEdit, onRemove, canEdit, canRemove }) {
+  const { t } = useLanguage();
   const meta = KIND_META[fact.kind] || KIND_META.other;
   const Icon = meta.icon;
 
@@ -27,10 +29,10 @@ export default function HealthFactRow({ fact, onEdit, onRemove, canEdit, canRemo
             <p className="font-medium text-foreground">{fact.title}</p>
             <Badge variant="secondary">{KIND_LABEL[fact.kind] || "Other"}</Badge>
             {fact.patient_visible ? (
-              <Badge variant="outline">Patient can see this</Badge>
+              <Badge variant="outline">{t("patientCanSeeThis")}</Badge>
             ) : (
               <Badge variant="outline" className="text-muted-foreground">
-                Care team only
+                {t("careTeamOnly")}
               </Badge>
             )}
           </div>

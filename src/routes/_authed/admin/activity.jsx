@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatDateTime } from "@/lib/datetime";
 import { listPlatformEvents } from "@/lib/fns/admin";
 import QueryError from "@/components/common/QueryError";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/admin/activity")({
   head: () => ({ meta: [{ title: "Platform activity — Demean" }] }),
@@ -14,6 +15,7 @@ export const Route = createFileRoute("/_authed/admin/activity")({
 });
 
 function PlatformActivityPage() {
+  const { t } = useLanguage();
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["platform-events"], queryFn: () => listPlatformEvents() });
 
   if (isError) return <QueryError retry={refetch} />;
@@ -21,8 +23,8 @@ function PlatformActivityPage() {
   return (
     <div className="space-y-7">
       <PageHeader
-        title="Platform activity"
-        description="Administrative and security-relevant actions, recorded automatically from the session that performed them. Care-space activity never appears here."
+        title={t("platformActivity")}
+        description={t("administrativeAndSecurityRelevantActions")}
       />
 
       {isLoading ? (
@@ -32,7 +34,7 @@ function PlatformActivityPage() {
           <table className="w-full text-left text-sm">
             <thead className="bg-secondary/60 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
               <tr>
-                <th className="px-5 py-3 font-medium">What happened</th>
+                <th className="px-5 py-3 font-medium">{t("whatHappened")}</th>
                 <th className="hidden px-5 py-3 font-medium sm:table-cell">By</th>
                 <th className="px-5 py-3 text-right font-medium">When</th>
               </tr>
@@ -58,8 +60,8 @@ function PlatformActivityPage() {
       ) : (
         <EmptyState
           icon={History}
-          title="Nothing recorded yet"
-          body="Inviting an administrator or changing an account will appear here, with who did it and when."
+          title={t("nothingRecordedYet")}
+          body={t("invitingAnAdministratorOrChangingAn")}
         />
       )}
     </div>

@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import ObservationCard from "@/components/engagement/ObservationCard";
 import { getEngagement } from "@/lib/fns/engagement";
 import QueryError from "@/components/common/QueryError";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/engagement")({
   head: () => ({ meta: [{ title: "Care engagement — Demean" }] }),
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/_authed/caregiver/engagement")({
 });
 
 function CareEngagementPage() {
+  const { t } = useLanguage();
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["engagement"], queryFn: () => getEngagement() });
   const [showDismissed, setShowDismissed] = useState(false);
   const dismissedCount = (data?.observations || []).filter((observation) => observation.dismissed).length;
@@ -26,13 +28,13 @@ function CareEngagementPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Care engagement"
-        description="Plain counts of what happened, compared with this person's own recent weeks."
+        title={t("engagement")}
+        description={t("plainCountsOfWhatHappenedCompared")}
         actions={
           <Button asChild variant="outline" className="rounded-full">
             <Link to="/caregiver/voice-checkins">
               <Mic className="mr-2 h-4 w-4" aria-hidden="true" />
-              Check-in chats
+              {t("chats")}
             </Link>
           </Button>
         }
@@ -58,8 +60,8 @@ function CareEngagementPage() {
       ) : (
         <EmptyState
           icon={Activity}
-          title="Nothing to note this week"
-          body="When there are check-ins or routines to count, a short factual observation appears here."
+          title={t("nothingToNoteThisWeek")}
+          body={t("whenThereAreCheckInsOr")}
         />
       )}
     </div>

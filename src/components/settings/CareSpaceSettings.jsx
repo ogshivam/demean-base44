@@ -8,9 +8,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { TIMEZONES } from "@/lib/datetime";
 import { updateCareSpace, updatePatientProfile } from "@/lib/fns/access";
+import { useLanguage } from "@/lib/language";
 
 /** The care space's own details, and the person it belongs to. */
 export default function CareSpaceSettings({ membership }) {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [space, setSpace] = useState({
     name: membership.space.name || "",
@@ -69,7 +71,7 @@ export default function CareSpaceSettings({ membership }) {
           saveSpace.mutate();
         }}
       >
-        <h2 className="font-display text-xl text-foreground">The care space</h2>
+        <h2 className="font-display text-xl text-foreground">{t("theCareSpace")}</h2>
         <div className="space-y-2">
           <Label htmlFor="space-name">Name</Label>
           <Input id="space-name" value={space.name} onChange={(event) => setSpace((c) => ({ ...c, name: event.target.value }))} maxLength={80} />
@@ -103,7 +105,7 @@ export default function CareSpaceSettings({ membership }) {
           savePatient.mutate();
         }}
       >
-        <h2 className="font-display text-xl text-foreground">The person</h2>
+        <h2 className="font-display text-xl text-foreground">{t("thePerson")}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="preferred">Called</Label>
@@ -115,7 +117,7 @@ export default function CareSpaceSettings({ membership }) {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="birth">Year of birth</Label>
+            <Label htmlFor="birth">{t("yearOfBirth")}</Label>
             <Input
               id="birth"
               inputMode="numeric"
@@ -126,15 +128,15 @@ export default function CareSpaceSettings({ membership }) {
           </div>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="full">Full name</Label>
+          <Label htmlFor="full">{t("fullName")}</Label>
           <Input id="full" value={patient.full_name} onChange={(event) => setPatient((c) => ({ ...c, full_name: event.target.value }))} maxLength={120} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="town">Where is home?</Label>
+          <Label htmlFor="town">{t("whereIsHome")}</Label>
           <Input id="town" value={patient.home_town} onChange={(event) => setPatient((c) => ({ ...c, home_town: event.target.value }))} maxLength={120} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="about">A little about them</Label>
+          <Label htmlFor="about">{t("aLittleAboutThem")}</Label>
           <Textarea
             id="about"
             rows={3}
@@ -144,15 +146,15 @@ export default function CareSpaceSettings({ membership }) {
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="note">A line for today</Label>
+          <Label htmlFor="note">{t("aLineForToday")}</Label>
           <Input
             id="note"
             value={patient.daily_note}
             onChange={(event) => setPatient((c) => ({ ...c, daily_note: event.target.value }))}
-            placeholder="Your daughter Sarah is visiting at three."
+            placeholder={t("yourDaughterSarahIsVisitingAt")}
             maxLength={400}
           />
-          <p className="text-xs text-muted-foreground">Shown under the greeting on the Today screen.</p>
+          <p className="text-xs text-muted-foreground">{t("shownUnderTheGreetingOnThe")}</p>
         </div>
         <Button type="submit" className="rounded-full" disabled={savePatient.isPending}>
           {savePatient.isPending ? "Saving…" : "Save details"}

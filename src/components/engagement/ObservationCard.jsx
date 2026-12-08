@@ -5,9 +5,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { dismissObservation, saveObservationContext } from "@/lib/fns/engagement";
+import { useLanguage } from "@/lib/language";
 
 /** One factual observation, with exactly what it was counted from. */
 export default function ObservationCard({ observation }) {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [note, setNote] = useState(observation.context_note || "");
   const [open, setOpen] = useState(false);
@@ -54,7 +56,7 @@ export default function ObservationCard({ observation }) {
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
       >
-        What this is based on
+        {t("whatThisIsBasedOn")}
       </button>
       {open ? <p className="mt-2 rounded-2xl bg-secondary/50 px-4 py-3 text-sm leading-relaxed text-muted-foreground">{observation.detail}</p> : null}
 
@@ -68,7 +70,7 @@ export default function ObservationCard({ observation }) {
         <Input
           value={note}
           onChange={(event) => setNote(event.target.value)}
-          placeholder="Add your own context"
+          placeholder={t("addYourOwnContext")}
           aria-label={`Context for ${observation.key}`}
           className="min-h-[2.75rem] flex-1 text-base"
           maxLength={500}

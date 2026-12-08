@@ -188,12 +188,12 @@ function DashboardPage() {
             <div className="px-6 pb-6 pt-4">
               <EmptyState
                 icon={Images}
-                title="No memories yet"
-                body="Add the first photograph or story — it will be the one shown today."
+                title={t("noMemoriesYet")}
+                body={t("addTheFirstPhotographOrStory")}
                 action={
                   data.can.memories_create ? (
                     <Button className="rounded-full" onClick={() => setMemoryOpen(true)}>
-                      Add the first memory
+                      {t("addTheFirstMemory")}
                     </Button>
                   ) : null
                 }
@@ -207,9 +207,9 @@ function DashboardPage() {
       {data.recent_memories.length ? (
         <section>
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-xl text-foreground">Recently added</h2>
+            <h2 className="font-display text-xl text-foreground">{t("recentlyAdded")}</h2>
             <Link to="/caregiver/memories" className="text-xs font-medium text-primary hover:underline">
-              Open the library
+              {t("openTheLibrary")}
             </Link>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -239,10 +239,10 @@ function DashboardPage() {
       <div className="grid gap-6 lg:grid-cols-[0.85fr_1.15fr]">
         <section className="rounded-3xl border border-border/70 bg-card p-6">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-xl text-foreground">Your circle</h2>
+            <h2 className="font-display text-xl text-foreground">{t("yourCircle")}</h2>
             {data.can.people_view ? (
               <Link to="/caregiver/permissions" className="text-xs font-medium text-primary hover:underline">
-                Manage access
+                {t("manageAccess")}
               </Link>
             ) : null}
           </div>
@@ -263,10 +263,10 @@ function DashboardPage() {
 
         <section className="rounded-3xl border border-border/70 bg-card p-6">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-xl text-foreground">Recent activity</h2>
+            <h2 className="font-display text-xl text-foreground">{t("recentActivity")}</h2>
             {data.can.activity_view ? (
               <Link to="/caregiver/activity" className="text-xs font-medium text-primary hover:underline">
-                Full history
+                {t("fullHistory")}
               </Link>
             ) : null}
           </div>
@@ -285,7 +285,7 @@ function DashboardPage() {
               ))}
             </ul>
           ) : (
-            <p className="mt-5 text-sm text-muted-foreground">Nothing has happened yet in this care space.</p>
+            <p className="mt-5 text-sm text-muted-foreground">{t("nothingHasHappenedYetInThis")}</p>
           )}
         </section>
       </div>

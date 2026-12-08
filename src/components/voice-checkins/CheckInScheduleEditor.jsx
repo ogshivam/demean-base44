@@ -8,9 +8,11 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { WEEKDAYS } from "@/lib/datetime";
 import { saveCheckInSchedule } from "@/lib/fns/voice-checkins";
+import { useLanguage } from "@/lib/language";
 
 /** When check-ins are offered, and when nothing at all should arrive. */
 export default function CheckInScheduleEditor({ schedule }) {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [form, setForm] = useState({
     enabled: schedule.enabled === true,
@@ -39,20 +41,20 @@ export default function CheckInScheduleEditor({ schedule }) {
 
   return (
     <section className="rounded-3xl border border-border bg-card px-5 py-5">
-      <p className="font-display text-xl text-foreground">When the chat is offered</p>
+      <p className="font-display text-xl text-foreground">{t("whenTheChatIsOffered")}</p>
       <p className="mt-1 text-base leading-relaxed text-muted-foreground">
         Nothing is ever forced: the person can always choose "Not today", and their own opt-out always wins.
       </p>
 
       <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl bg-secondary/50 px-4 py-3">
         <div>
-          <p className="text-base font-medium text-foreground">Offer a daily chat</p>
-          <p className="text-sm text-muted-foreground">A quiet prompt at the time below, on the days you choose.</p>
+          <p className="text-base font-medium text-foreground">{t("offerADailyChat")}</p>
+          <p className="text-sm text-muted-foreground">{t("aQuietPromptAtTheTime")}</p>
         </div>
         <Switch
           checked={form.enabled}
           onCheckedChange={(checked) => setForm((current) => ({ ...current, enabled: checked }))}
-          aria-label="Offer a daily chat"
+          aria-label={t("offerADailyChat")}
         />
       </div>
 
@@ -68,7 +70,7 @@ export default function CheckInScheduleEditor({ schedule }) {
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="checkin-quiet-start">Quiet from</Label>
+          <Label htmlFor="checkin-quiet-start">{t("quietFrom")}</Label>
           <Input
             id="checkin-quiet-start"
             type="time"
@@ -78,7 +80,7 @@ export default function CheckInScheduleEditor({ schedule }) {
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="checkin-quiet-end">Quiet until</Label>
+          <Label htmlFor="checkin-quiet-end">{t("quietUntil")}</Label>
           <Input
             id="checkin-quiet-end"
             type="time"

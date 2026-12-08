@@ -14,7 +14,7 @@ import QueryError from "@/components/common/QueryError";
  */
 export default function BriefingCard() {
   const queryClient = useQueryClient();
-  const { language } = useLanguage();
+  const { t, language } = useLanguage();
 
   const { data, isLoading, isError, refetch } = useQuery({
     // The language is part of the key: the answer is written in it, and the
@@ -44,7 +44,7 @@ export default function BriefingCard() {
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-accent" strokeWidth={1.8} />
-          <h2 className="font-display text-xl text-foreground">Today at a glance</h2>
+          <h2 className="font-display text-xl text-foreground">{t("todayAtAGlance")}</h2>
         </div>
         <Button
           variant="ghost"
@@ -52,7 +52,7 @@ export default function BriefingCard() {
           className="rounded-full text-muted-foreground"
           onClick={() => refresh.mutate()}
           disabled={refresh.isPending || data.limited}
-          aria-label="Write a fresh summary"
+          aria-label={t("writeAFreshSummary")}
         >
           <RefreshCw className={refresh.isPending ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"} strokeWidth={1.9} />
         </Button>
@@ -60,13 +60,13 @@ export default function BriefingCard() {
 
       {data.limited ? (
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          The written summary has reached today’s limit. Everything below is still the recorded position.
+          {t("theWrittenSummaryHasReachedToday")}
         </p>
       ) : data.summary ? (
         <p className="mt-3 text-sm leading-relaxed text-foreground">{data.summary}</p>
       ) : (
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          A written summary is not available right now. The recorded facts are below.
+          {t("aWrittenSummaryIsNotAvailable")}
         </p>
       )}
 
@@ -81,7 +81,7 @@ export default function BriefingCard() {
 
       {data.followups.length ? (
         <div className="mt-5 rounded-2xl bg-secondary/60 px-4 py-3">
-          <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Worth a look</p>
+          <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{t("worthALook")}</p>
           <ul className="mt-2 space-y-1.5">
             {data.followups.map((item, index) => (
               <li key={index} className="text-sm leading-relaxed text-foreground">

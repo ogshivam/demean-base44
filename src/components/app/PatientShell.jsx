@@ -32,7 +32,7 @@ export default function PatientShell({ children, role, spaces = [] }) {
           href="#patient-main"
           className="sr-only fixed left-4 top-4 z-50 rounded-2xl bg-primary px-5 py-3 text-base font-semibold text-primary-foreground focus:not-sr-only focus:outline-none focus:ring-4 focus:ring-ring"
         >
-          Skip to today’s content
+          {t("skipToTodaySContent")}
         </a>
         <header className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 px-5 pb-2 pt-6">
           <Brand size="sm" to="/patient/today" />
@@ -60,7 +60,7 @@ export default function PatientShell({ children, role, spaces = [] }) {
           {children}
         </main>
 
-        <nav aria-label="Patient sections" className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border bg-card">
+        <nav aria-label={t("patientSections")} className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border bg-card">
           <div className="mx-auto flex w-full max-w-3xl items-stretch">
             {DESTINATIONS.map((item) => {
               const active = pathname === item.to || pathname.startsWith(`${item.to}/`);

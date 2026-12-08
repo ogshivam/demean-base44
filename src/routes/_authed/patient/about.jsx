@@ -32,7 +32,7 @@ function PatientAboutPage() {
   if (isError || !data?.allowed) {
     return (
       <div className="space-y-6 pt-2">
-        <h1 className="font-display text-4xl leading-tight text-foreground">About me</h1>
+        <h1 className="font-display text-4xl leading-tight text-foreground">{t("aboutMe")}</h1>
         <div role="alert" className="rounded-3xl border border-border bg-card px-6 py-8 text-center">
           <p className="text-lg text-foreground">{t("couldNotOpen")}</p>
           <button

@@ -7,6 +7,7 @@ import ProfileBackgroundCard from "@/components/profile/ProfileBackgroundCard";
 import ProfileDayCard from "@/components/profile/ProfileDayCard";
 import ProfileNotesCard from "@/components/profile/ProfileNotesCard";
 import { saveCareProfile } from "@/lib/fns/care-profile";
+import { useLanguage } from "@/lib/language";
 
 const split = (value) =>
   String(value || "")
@@ -30,6 +31,7 @@ const toForm = (profile = {}) => ({
  * guidance at the bottom never leaves the care team.
  */
 export default function CareProfileForm({ profile, canEdit, onSaved }) {
+  const { t } = useLanguage();
   const save = useServerFn(saveCareProfile);
   const [form, setForm] = useState(() => toForm(profile));
   const [saving, setSaving] = useState(false);
@@ -103,12 +105,12 @@ export default function CareProfileForm({ profile, canEdit, onSaved }) {
             {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
             {saving ? "Saving…" : "Save and confirm"}
           </Button>
-          {saved ? <p className="text-sm text-success">Saved. This is what the care team and the companion now know.</p> : null}
-          <p className="text-xs text-muted-foreground">Saving marks the profile as checked just now.</p>
+          {saved ? <p className="text-sm text-success">{t("savedThisIsWhatTheCare")}</p> : null}
+          <p className="text-xs text-muted-foreground">{t("savingMarksTheProfileAsChecked")}</p>
         </div>
       ) : (
         <p className="rounded-2xl border border-border bg-secondary/40 px-4 py-3 text-sm text-muted-foreground">
-          You can read this profile but not change it. Ask the owner of this care space to make an edit.
+          {t("youCanReadThisProfileBut")}
         </p>
       )}
     </form>

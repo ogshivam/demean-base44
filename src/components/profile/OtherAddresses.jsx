@@ -7,9 +7,11 @@ import ConfirmDialog from "@/components/common/ConfirmDialog";
 import AddressDialog from "@/components/profile/AddressDialog";
 import { removeCareAddress } from "@/lib/fns/care-profile";
 import { formatDateTime } from "@/lib/datetime";
+import { useLanguage } from "@/lib/language";
 
 /** The addresses beyond home — each with its own visibility and review date. */
 export default function OtherAddresses({ addresses = [], canEdit, canRemove, onChanged }) {
+  const { t } = useLanguage();
   const remove = useServerFn(removeCareAddress);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -40,14 +42,14 @@ export default function OtherAddresses({ addresses = [], canEdit, canRemove, onC
             <MapPin className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
           </span>
           <div>
-            <h2 className="font-display text-lg text-foreground">Other addresses</h2>
-            <p className="text-xs text-muted-foreground">The clinic, a day centre, a relative's home.</p>
+            <h2 className="font-display text-lg text-foreground">{t("otherAddresses")}</h2>
+            <p className="text-xs text-muted-foreground">{t("theClinicADayCentreA")}</p>
           </div>
         </div>
         {canEdit ? (
           <Button variant="outline" size="sm" onClick={openNew}>
             <Plus className="h-4 w-4" />
-            Add an address
+            {t("addAnAddress")}
           </Button>
         ) : null}
       </div>
@@ -91,7 +93,7 @@ export default function OtherAddresses({ addresses = [], canEdit, canRemove, onC
         </ul>
       ) : (
         <p className="mt-4 text-sm text-muted-foreground">
-          No other addresses yet. Home is kept on its own, above.
+          {t("noOtherAddressesYetHomeIs")}
         </p>
       )}
 
@@ -100,7 +102,7 @@ export default function OtherAddresses({ addresses = [], canEdit, canRemove, onC
       <ConfirmDialog
         open={!!pendingRemove}
         onOpenChange={(open) => !open && setPendingRemove(null)}
-        title="Remove this address?"
+        title={t("removeThisAddress")}
         description={`"${pendingRemove?.label || "This address"}" will be taken off the patient's screen. The change is recorded in the care space history.`}
         confirmLabel="Remove"
         destructive

@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatDateTime } from "@/lib/datetime";
 import { listConsent, recordConsent, withdrawConsent } from "@/lib/fns/access";
 import QueryError from "@/components/common/QueryError";
+import { useLanguage } from "@/lib/language";
 
 const CAPACITY_LABEL = {
   self: "The person themselves",
@@ -20,6 +21,7 @@ const CAPACITY_LABEL = {
 
 /** Who agreed to what — and the ability to withdraw it. */
 export default function ConsentSection({ patientName }) {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [form, setForm] = useState({ subject_name: patientName || "", capacity: "family_representative", scope: "", note: "" });
   const [error, setError] = useState("");
@@ -75,7 +77,7 @@ export default function ConsentSection({ patientName }) {
         <div>
           <h2 className="font-display text-xl text-foreground">Consent &amp; sharing</h2>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            A family relationship is not legal authority. Record who agreed, in what capacity, and to what.
+            {t("aFamilyRelationshipIsNotLegal")}
           </p>
         </div>
       </div>
@@ -120,7 +122,7 @@ export default function ConsentSection({ patientName }) {
             </li>
           ))}
           {!(data?.records || []).length ? (
-            <li className="text-sm text-muted-foreground">No consent has been recorded yet.</li>
+            <li className="text-sm text-muted-foreground">{t("noConsentHasBeenRecordedYet")}</li>
           ) : null}
         </ul>
       )}
@@ -129,7 +131,7 @@ export default function ConsentSection({ patientName }) {
         <form onSubmit={submit} className="mt-6 space-y-4 border-t border-border/70 pt-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="consent-subject">Whose consent</Label>
+              <Label htmlFor="consent-subject">{t("whoseConsent")}</Label>
               <Input
                 id="consent-subject"
                 value={form.subject_name}
@@ -138,7 +140,7 @@ export default function ConsentSection({ patientName }) {
               />
             </div>
             <div className="space-y-2">
-              <Label>In what capacity</Label>
+              <Label>{t("inWhatCapacity")}</Label>
               <Select value={form.capacity} onValueChange={(value) => setForm((current) => ({ ...current, capacity: value }))}>
                 <SelectTrigger>
                   <SelectValue />
@@ -154,17 +156,17 @@ export default function ConsentSection({ patientName }) {
             </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="consent-scope">Agreed to</Label>
+            <Label htmlFor="consent-scope">{t("agreedTo")}</Label>
             <Input
               id="consent-scope"
               value={form.scope}
               onChange={(event) => setForm((current) => ({ ...current, scope: event.target.value }))}
-              placeholder="Keeping memories and photographs in Demean"
+              placeholder={t("keepingMemoriesAndPhotographsInDemean")}
               maxLength={300}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="consent-note">Note (optional)</Label>
+            <Label htmlFor="consent-note">{t("noteOptional")}</Label>
             <Textarea
               id="consent-note"
               rows={2}

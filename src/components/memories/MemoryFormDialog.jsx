@@ -45,7 +45,7 @@ const emptyForm = {
  * uploaded to private storage; the record only keeps the private reference.
  */
 export default function MemoryFormDialog({ open, onOpenChange, memory = null, assets = [], tagSuggestions = [] }) {
-  const { language } = useLanguage();
+  const { t, language } = useLanguage();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const fileInput = useRef(null);
@@ -204,20 +204,20 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">{memory ? "Edit memory" : "Add a memory"}</DialogTitle>
           <DialogDescription className="leading-relaxed">
-            Only the details you enter are stored. Nothing here is guessed or filled in automatically.
+            {t("onlyTheDetailsYouEnterAre")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-5">
           <div className="space-y-2">
-            <Label htmlFor="memory-title">What is this memory?</Label>
-            <Input id="memory-title" value={form.title} onChange={set("title")} placeholder="The bench your father built" maxLength={160} />
+            <Label htmlFor="memory-title">{t("whatIsThisMemory")}</Label>
+            <Input id="memory-title" value={form.title} onChange={set("title")} placeholder={t("theBenchYourFatherBuilt")} maxLength={160} />
 
             <div className="flex items-center justify-between gap-3 rounded-2xl bg-secondary/50 px-4 py-3">
               <div>
-                <p className="text-sm font-medium text-foreground">Show this to the patient</p>
+                <p className="text-sm font-medium text-foreground">{t("showThisToThePatient")}</p>
                 <p className="mt-0.5 text-xs leading-snug text-muted-foreground">
-                  Off keeps it for caregivers only.
+                  {t("offKeepsItForCaregiversOnly")}
                 </p>
               </div>
               <Switch
@@ -225,11 +225,11 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
                 onCheckedChange={(checked) =>
                   setForm((current) => ({ ...current, visibility: checked ? "patient" : "caregiver" }))
                 }
-                aria-label="Show this memory to the patient"
+                aria-label={t("showThisMemoryToThePatient")}
               />
             </div>
             <DictateButton
-              label="Say the name instead"
+              label={t("sayTheNameInstead")}
               onTranscript={(text) =>
                 setForm((current) => ({
                   ...current,
@@ -241,7 +241,7 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
 
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label htmlFor="memory-body">The story</Label>
+              <Label htmlFor="memory-body">{t("theStory")}</Label>
               <Button
                 type="button"
                 variant="ghost"
@@ -262,12 +262,12 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
               id="memory-body"
               value={form.body}
               onChange={set("body")}
-              placeholder="Write it the way you would tell it."
+              placeholder={t("writeItTheWayYouWould")}
               rows={5}
               maxLength={6000}
             />
             <DictateButton
-              label="Say the story instead"
+              label={t("sayTheStoryInstead")}
               onTranscript={(text) =>
                 setForm((current) => ({
                   ...current,
@@ -279,7 +279,7 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
             {draft ? (
               <div className="rounded-2xl border border-accent/40 bg-accent/[0.06] px-4 py-3">
                 <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                  A draft from what you entered
+                  {t("aDraftFromWhatYouEntered")}
                 </p>
                 <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-foreground/90">{draft}</p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -292,13 +292,13 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
                       setDraft("");
                     }}
                   >
-                    Use this draft
+                    {t("useThisDraft")}
                   </Button>
                   <Button type="button" size="sm" variant="ghost" className="rounded-full" onClick={() => setDraft("")}>
                     Discard
                   </Button>
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground">Nothing is saved unless you use it.</p>
+                <p className="mt-2 text-xs text-muted-foreground">{t("nothingIsSavedUnlessYouUse")}</p>
               </div>
             ) : null}
           </div>
@@ -306,7 +306,7 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-2">
               <Label htmlFor="memory-date">When</Label>
-              <Input id="memory-date" value={form.memory_date} onChange={set("memory_date")} placeholder="Summer 1978" maxLength={40} />
+              <Input id="memory-date" value={form.memory_date} onChange={set("memory_date")} placeholder={t("summer")} maxLength={40} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="memory-era">Era</Label>
@@ -314,15 +314,15 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
             </div>
             <div className="space-y-2">
               <Label htmlFor="memory-place">Where</Label>
-              <Input id="memory-place" value={form.place} onChange={set("place")} placeholder="The garden at home" maxLength={120} />
+              <Input id="memory-place" value={form.place} onChange={set("place")} placeholder={t("theGardenAtHome")} maxLength={120} />
             </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="memory-people">People</Label>
-              <Input id="memory-people" value={form.people} onChange={set("people")} placeholder="Margaret, Tom" />
-              <p className="text-xs text-muted-foreground">Separate names with commas.</p>
+              <Input id="memory-people" value={form.people} onChange={set("people")} placeholder={t("margaretTom")} />
+              <p className="text-xs text-muted-foreground">{t("separateNamesWithCommas")}</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="memory-tags">Tags</Label>
@@ -345,7 +345,7 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
                     type="button"
                     onClick={() => setRemoved((current) => [...current, asset.id])}
                     className="absolute right-1 top-1 rounded-full bg-black/55 p-1 text-white hover:bg-black/75"
-                    aria-label="Remove photograph"
+                    aria-label={t("removePhotograph")}
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -358,7 +358,7 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
                     type="button"
                     onClick={() => setPhotos((current) => current.filter((_, position) => position !== index))}
                     className="absolute right-1 top-1 rounded-full bg-black/55 p-1 text-white hover:bg-black/75"
-                    aria-label="Remove photograph"
+                    aria-label={t("removePhotograph")}
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -379,14 +379,14 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
               </button>
               <input ref={fileInput} type="file" accept="image/*" multiple className="hidden" onChange={handleFiles} />
             </div>
-            <p className="text-xs text-muted-foreground">Photographs are stored privately (stored privately).</p>
+            <p className="text-xs text-muted-foreground">{t("photographsAreStoredPrivatelyStoredPriva")}</p>
           </div>
 
           {similar.length ? (
             <div className="rounded-2xl border border-warm/60 bg-warm/15 px-4 py-4">
-              <p className="text-sm font-semibold text-foreground">This may already be here</p>
+              <p className="text-sm font-semibold text-foreground">{t("thisMayAlreadyBeHere")}</p>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                These memories look close to what you just wrote. Open one to check before adding another.
+                {t("theseMemoriesLookCloseToWhat")}
               </p>
               <ul className="mt-3 space-y-2">
                 {similar.map((item) => (
@@ -409,10 +409,10 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
               </ul>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button size="sm" className="rounded-full" onClick={() => mutation.mutate()}>
-                  Add it anyway
+                  {t("addItAnyway")}
                 </Button>
                 <Button size="sm" variant="ghost" className="rounded-full" onClick={() => setSimilar([])}>
-                  Go back and change mine
+                  {t("goBackAndChangeMine")}
                 </Button>
               </div>
             </div>

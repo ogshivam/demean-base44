@@ -3,12 +3,14 @@ import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import ContributorShell from "@/components/contributor/ContributorShell";
 import LoadingScreen from "@/components/app/LoadingScreen";
 import { useCareSpace } from "@/lib/useCareSpace";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/contribute")({
   component: ContributorLayout,
 });
 
 function ContributorLayout() {
+  const { t } = useLanguage();
   const { data, isLoading } = useCareSpace();
   const navigate = useNavigate();
   const role = data?.membership?.role;
@@ -24,7 +26,7 @@ function ContributorLayout() {
   }, [data, isLoading, navigate, role]);
 
   if (isLoading || !data?.membership || role !== "contributor") {
-    return <LoadingScreen label="Opening your care space" />;
+    return <LoadingScreen label={t("openingYourCareSpace")} />;
   }
 
   return (

@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { saveHealthFact } from "@/lib/fns/health";
+import { useLanguage } from "@/lib/language";
 
 const KINDS = [
   { value: "condition", label: "A condition" },
@@ -21,6 +22,7 @@ const KINDS = [
 const blank = { kind: "condition", title: "", detail: "", phone: "", patient_visible: true };
 
 export default function HealthFactDialog({ open, onOpenChange, fact, onSaved }) {
+  const { t } = useLanguage();
   const save = useServerFn(saveHealthFact);
   const [form, setForm] = useState(blank);
   const [saving, setSaving] = useState(false);
@@ -82,7 +84,7 @@ export default function HealthFactDialog({ open, onOpenChange, fact, onSaved }) 
 
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-2">
-            <Label>What kind of note</Label>
+            <Label>{t("whatKindOfNote")}</Label>
             <Select value={form.kind} onValueChange={set("kind")}>
               <SelectTrigger>
                 <SelectValue />
@@ -98,32 +100,32 @@ export default function HealthFactDialog({ open, onOpenChange, fact, onSaved }) 
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="fact-title">In a few words</Label>
+            <Label htmlFor="fact-title">{t("inAFewWords")}</Label>
             <Input
               id="fact-title"
               value={form.title}
               onChange={(event) => set("title")(event.target.value)}
-              placeholder="Allergic to penicillin"
+              placeholder={t("allergicToPenicillin")}
               maxLength={90}
               required
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="fact-detail">The detail, if it helps</Label>
+            <Label htmlFor="fact-detail">{t("theDetailIfItHelps")}</Label>
             <Textarea
               id="fact-detail"
               value={form.detail}
               onChange={(event) => set("detail")(event.target.value)}
               rows={2}
               maxLength={200}
-              placeholder="Metformin 500 mg, after breakfast."
+              placeholder={t("metforminMgAfterBreakfast")}
             />
           </div>
 
           {form.kind === "clinician" ? (
             <div className="space-y-2">
-              <Label htmlFor="fact-phone">Phone number</Label>
+              <Label htmlFor="fact-phone">{t("phoneNumber")}</Label>
               <Input
                 id="fact-phone"
                 type="tel"
@@ -138,7 +140,7 @@ export default function HealthFactDialog({ open, onOpenChange, fact, onSaved }) 
           <div className="flex items-start justify-between gap-4 rounded-2xl border border-border bg-secondary/40 px-4 py-3">
             <div className="min-w-0">
               <Label htmlFor="fact-visible" className="text-sm font-medium">
-                Show this to the patient
+                {t("showThisToThePatient")}
               </Label>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                 When off, the note stays with the care team and is never shown on their screen or spoken in a

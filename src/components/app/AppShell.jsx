@@ -47,7 +47,7 @@ function NavList({ membership, onNavigate }) {
   const items = navItemsFor(membership);
 
   return (
-    <nav aria-label="Care space sections" className="space-y-1">
+    <nav aria-label={t("careSpaceSections")} className="space-y-1">
       {items.map((item) => {
         const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
         return (
@@ -86,7 +86,7 @@ export default function AppShell({ membership, user, spaces = [], children }) {
         href="#caregiver-main"
         className="sr-only fixed left-4 top-4 z-50 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground focus:not-sr-only focus:outline-none focus:ring-4 focus:ring-ring"
       >
-        Skip to main content
+        {t("skipToMainContent")}
       </a>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex">
         <div className="px-6 py-6">
@@ -106,7 +106,7 @@ export default function AppShell({ membership, user, spaces = [], children }) {
             className="mb-1 flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
           >
             <Eye className="h-4 w-4" strokeWidth={1.7} />
-            Preview their view
+            {t("preview")}
           </Link>
           <Button
             variant="ghost"
@@ -114,7 +114,7 @@ export default function AppShell({ membership, user, spaces = [], children }) {
             onClick={signOut}
           >
             <LogOut className="h-4 w-4" strokeWidth={1.7} />
-            Sign out
+            {t("signout")}
           </Button>
         </div>
       </aside>
@@ -124,7 +124,7 @@ export default function AppShell({ membership, user, spaces = [], children }) {
           <Brand size="sm" to="/caregiver/dashboard" />
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="rounded-full" aria-label="Open menu">
+              <Button variant="ghost" size="icon" className="rounded-full" aria-label={t("openMenu")}>
                 <Menu className="h-5 w-5" strokeWidth={1.7} />
               </Button>
             </SheetTrigger>
@@ -144,7 +144,7 @@ export default function AppShell({ membership, user, spaces = [], children }) {
                   onClick={signOut}
                 >
                   <LogOut className="h-4 w-4" strokeWidth={1.7} />
-                  Sign out
+                  {t("signout")}
                 </Button>
               </div>
             </SheetContent>

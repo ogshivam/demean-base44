@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { listMemories } from "@/lib/fns/memories";
 import { useMediaUrls } from "@/lib/useMediaUrls";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/memories/")({
   head: () => ({ meta: [{ title: "Memories — Demean" }] }),
@@ -29,6 +30,7 @@ function useDebounced(value, delay = 300) {
 }
 
 function MemoryLibraryPage() {
+  const { t } = useLanguage();
   const [search, setSearch] = useState("");
   const [tag, setTag] = useState("");
   const [open, setOpen] = useState(false);
@@ -47,13 +49,13 @@ function MemoryLibraryPage() {
   return (
     <div className="space-y-7">
       <PageHeader
-        title="Memories"
-        description="Photographs, stories and the details that keep them findable. Everything here belongs only to this care space."
+        title={t("caregiverMemories")}
+        description={t("photographsStoriesAndTheDetailsThat")}
         actions={
           data?.can_create ? (
             <Button className="rounded-full" onClick={() => setOpen(true)}>
               <Plus className="mr-2 h-4 w-4" strokeWidth={1.9} />
-              Add memory
+              {t("addMemory2")}
             </Button>
           ) : null
         }
@@ -65,8 +67,8 @@ function MemoryLibraryPage() {
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            aria-label="Search memories by name, place or word"
-            placeholder="Search a name, place or word"
+            aria-label={t("searchMemoriesByNamePlaceOr")}
+            placeholder={t("searchANamePlaceOrWord")}
             className="h-11 rounded-full pl-10"
             maxLength={120}
           />
@@ -136,14 +138,14 @@ function MemoryLibraryPage() {
           action={
             data?.can_create && !query && !tag ? (
               <Button className="rounded-full" onClick={() => setOpen(true)}>
-                Add the first memory
+                {t("addTheFirstMemory")}
               </Button>
             ) : null
           }
         />
       )}
 
-      {hasNextPage ? <Button variant="outline" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>Load more memories</Button> : null}
+      {hasNextPage ? <Button variant="outline" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>{t("loadMoreMemories")}</Button> : null}
 
       <MemoryFormDialog open={open} onOpenChange={setOpen} tagSuggestions={data?.tags || []} />
     </div>

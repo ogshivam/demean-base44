@@ -1,5 +1,6 @@
 import { formatDateShort } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 const MOOD = {
   good: { label: "Good", style: "bg-success/15 text-success" },
@@ -9,10 +10,11 @@ const MOOD = {
 
 /** Only check-ins the patient chose to share ever reach this list. */
 export default function CheckInList({ items = [] }) {
+  const { t } = useLanguage();
   if (!items.length) {
     return (
       <p className="rounded-3xl border border-border/70 bg-card px-6 py-8 text-sm text-muted-foreground">
-        No check-ins have been shared yet. They appear here only when the patient chooses to share one.
+        {t("noCheckInsHaveBeenShared")}
       </p>
     );
   }
@@ -30,7 +32,7 @@ export default function CheckInList({ items = [] }) {
             {entry.note ? (
               <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-foreground/90">{entry.note}</p>
             ) : (
-              <p className="mt-2 text-sm text-muted-foreground">No note with this check-in.</p>
+              <p className="mt-2 text-sm text-muted-foreground">{t("noNoteWithThisCheckIn")}</p>
             )}
           </li>
         );

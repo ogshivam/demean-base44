@@ -4,6 +4,7 @@ import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import LoadingScreen from "@/components/app/LoadingScreen";
 import PatientShell from "@/components/app/PatientShell";
 import { useCareSpace } from "@/lib/useCareSpace";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/patient")({
   beforeLoad: requireArea("patient"),
@@ -11,6 +12,7 @@ export const Route = createFileRoute("/_authed/patient")({
 });
 
 function PatientLayout() {
+  const { t } = useLanguage();
   const { data, isLoading } = useCareSpace();
   const navigate = useNavigate();
 
@@ -18,8 +20,8 @@ function PatientLayout() {
     if (!isLoading && !data?.membership) navigate({ to: "/onboarding", replace: true });
   }, [data, isLoading, navigate]);
 
-  if (isLoading) return <LoadingScreen label="Opening today" />;
-  if (!data?.membership) return <LoadingScreen label="Finding your place" />;
+  if (isLoading) return <LoadingScreen label={t("openingToday")} />;
+  if (!data?.membership) return <LoadingScreen label={t("findingYourPlace")} />;
 
   return (
     <PatientShell role={data.membership.role} spaces={data.spaces || []}>

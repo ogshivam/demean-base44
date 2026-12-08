@@ -9,6 +9,7 @@ import { formatDateTime } from "@/lib/datetime";
 import { listPlatformUsers } from "@/lib/fns/admin";
 import { cn } from "@/lib/utils";
 import QueryError from "@/components/common/QueryError";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/admin/users")({
   head: () => ({ meta: [{ title: "Accounts — Demean" }] }),
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/_authed/admin/users")({
 });
 
 function AdminUsersPage() {
+  const { t } = useLanguage();
   const [search, setSearch] = useState("");
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["platform-users"], queryFn: () => listPlatformUsers() });
 
@@ -30,8 +32,8 @@ function AdminUsersPage() {
   return (
     <div className="space-y-7">
       <PageHeader
-        title="Accounts"
-        description="Application accounts and their platform role. Care space membership and permissions live inside each family's space, not here."
+        title={t("accounts")}
+        description={t("applicationAccountsAndTheirPlatformRole")}
       />
 
       <div className="relative max-w-sm">
@@ -39,7 +41,7 @@ function AdminUsersPage() {
         <Input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search by name or email"
+          placeholder={t("searchByNameOrEmail")}
           className="h-11 rounded-full pl-10"
           maxLength={120}
         />
@@ -83,7 +85,7 @@ function AdminUsersPage() {
               {!users.length ? (
                 <tr>
                   <td colSpan={3} className="px-5 py-10 text-center text-sm text-muted-foreground">
-                    No accounts match that search.
+                    {t("noAccountsMatchThatSearch")}
                   </td>
                 </tr>
               ) : null}

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useSignOut } from "@/lib/useSignOut";
 import { useCareSpace } from "@/lib/useCareSpace";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/admin")({
   beforeLoad: requireArea("admin"),
@@ -23,6 +24,7 @@ const NAV = [
 ];
 
 function AdminLayout() {
+  const { t } = useLanguage();
   const { data, isLoading } = useCareSpace();
   const signOut = useSignOut();
   const navigate = useNavigate();
@@ -40,8 +42,8 @@ function AdminLayout() {
     }
   }, [data, isLoading, isAdmin, navigate]);
 
-  if (isLoading) return <LoadingScreen label="Checking your access" />;
-  if (!isAdmin) return <LoadingScreen label="This area is for administrators" />;
+  if (isLoading) return <LoadingScreen label={t("checkingYourAccess")} />;
+  if (!isAdmin) return <LoadingScreen label={t("thisAreaIsForAdministrators")} />;
 
   return (
     <div className="min-h-screen bg-background">
@@ -70,7 +72,7 @@ function AdminLayout() {
             <span className="hidden text-xs text-muted-foreground sm:inline">{data.user.email}</span>
             <Button variant="ghost" size="sm" className="rounded-full text-muted-foreground" onClick={signOut}>
               <LogOut className="mr-1.5 h-4 w-4" strokeWidth={1.7} />
-              Sign out
+              {t("signout")}
             </Button>
           </div>
         </div>

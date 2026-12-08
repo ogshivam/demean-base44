@@ -6,6 +6,7 @@ import ConfirmDialog from "@/components/common/ConfirmDialog";
 import TranscriptDialog from "@/components/memories/TranscriptDialog";
 import { Button } from "@/components/ui/button";
 import { deleteVoiceNote, transcribeVoiceNote } from "@/lib/fns/memories";
+import { useLanguage } from "@/lib/language";
 
 function clock(seconds) {
   if (!seconds) return "";
@@ -13,6 +14,7 @@ function clock(seconds) {
 }
 
 export default function VoiceNotePlayer({ asset, src, canEdit = false }) {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [showTranscript, setShowTranscript] = useState(false);
   const [draft, setDraft] = useState("");
@@ -79,7 +81,7 @@ export default function VoiceNotePlayer({ asset, src, canEdit = false }) {
                 size="icon"
                 className="h-8 w-8 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                 onClick={() => setConfirmOpen(true)}
-                aria-label="Remove recording"
+                aria-label={t("removeRecording")}
               >
                 <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
               </Button>
@@ -107,8 +109,8 @@ export default function VoiceNotePlayer({ asset, src, canEdit = false }) {
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title="Remove this recording?"
-        description="The recording will be removed from this memory. This cannot be undone."
+        title={t("removeThisRecording")}
+        description={t("theRecordingWillBeRemovedFrom")}
         confirmLabel="Remove recording"
         destructive
         onConfirm={() => remove.mutateAsync()}

@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { archivePriority, listPriority, movePriority, setPriorityStatus } from "@/lib/fns/priority";
 import { QUADRANTS } from "@/lib/priority-quadrants";
 import QueryError from "@/components/common/QueryError";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/priority")({
   head: () => ({ meta: [{ title: "Priority board — Demean" }] }),
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/_authed/caregiver/priority")({
 });
 
 function PriorityPage() {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -149,13 +151,13 @@ function PriorityPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Priority board"
-        description="What needs a caregiver's attention, kept in one calm place. Nothing here is a clinical assessment."
+        title={t("priority")}
+        description={t("priorityIntro")}
         actions={
           data.can_create ? (
             <Button className="rounded-full" onClick={openNew}>
               <Plus className="mr-2 h-4 w-4" strokeWidth={1.9} />
-              Add item
+              {t("addItem")}
             </Button>
           ) : null
         }
@@ -163,7 +165,7 @@ function PriorityPage() {
 
       {data.can_edit ? (
         <p className="text-xs text-muted-foreground">
-          Drag a card into another column, or use <span className="font-medium">Move to</span> on the card. Only its
+          {t("dragACardIntoAnotherColumn")} <span className="font-medium">{t("moveTo")}</span> on the card. Only its
           place on the board changes.
         </p>
       ) : null}
@@ -215,12 +217,12 @@ function PriorityPage() {
       ) : (
         <EmptyState
           icon={ListChecks}
-          title="The board is empty"
-          body="Keep the few things that matter in view — a call to make, an appointment to arrange, a photograph to find."
+          title={t("theBoardIsEmpty")}
+          body={t("keepTheFewThingsThatMatter")}
           action={
             data.can_create ? (
               <Button className="rounded-full" onClick={openNew}>
-                Add the first item
+                {t("addTheFirstItem")}
               </Button>
             ) : null
           }
@@ -241,8 +243,8 @@ function PriorityPage() {
       <ConfirmDialog
         open={!!pendingDelete}
         onOpenChange={(open) => !open && setPendingDelete(null)}
-        title="Archive this item?"
-        description="It leaves the board but is kept in the care space's history."
+        title={t("archiveThisItem")}
+        description={t("itLeavesTheBoardButIs")}
         confirmLabel="Archive item"
         onConfirm={() => removal.mutateAsync(pendingDelete.id)}
       />

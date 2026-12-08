@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { addVoiceNote } from "@/lib/fns/memories";
+import { useLanguage } from "@/lib/language";
 
 const MAX_SECONDS = 300;
 
@@ -28,6 +29,7 @@ function clock(total) {
  * for a transcript.
  */
 export default function VoiceNoteRecorder({ memoryId, open, onOpenChange }) {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const recorderRef = useRef(null);
   const streamRef = useRef(null);
@@ -141,7 +143,7 @@ export default function VoiceNoteRecorder({ memoryId, open, onOpenChange }) {
     <Dialog open={open} onOpenChange={(next) => (save.isPending ? null : onOpenChange(next))}>
       <DialogContent className="rounded-2xl sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">Add a voice note</DialogTitle>
+          <DialogTitle className="font-display text-2xl">{t("addAVoiceNote")}</DialogTitle>
           <DialogDescription className="leading-relaxed">
             Speak the way you would to them. Recordings are stored privately (stored privately) and stay inside this care
             space.
@@ -153,9 +155,9 @@ export default function VoiceNoteRecorder({ memoryId, open, onOpenChange }) {
             <div className="rounded-2xl border border-dashed border-border bg-card/60 px-6 py-10 text-center">
               <Button className="rounded-full px-6" onClick={start}>
                 <Mic className="mr-2 h-4 w-4" strokeWidth={1.8} />
-                Start recording
+                {t("startRecording")}
               </Button>
-              <p className="mt-4 text-xs text-muted-foreground">Up to five minutes.</p>
+              <p className="mt-4 text-xs text-muted-foreground">{t("upToFiveMinutes")}</p>
             </div>
           ) : null}
 
@@ -174,10 +176,10 @@ export default function VoiceNoteRecorder({ memoryId, open, onOpenChange }) {
 
           {status === "ready" ? (
             <div className="space-y-3">
-              <audio controls src={clip.url} className="w-full" aria-label="Your recording" />
+              <audio controls src={clip.url} className="w-full" aria-label={t("yourRecording")} />
               <p className="text-xs text-muted-foreground">{clock(seconds)} recorded.</p>
               <Button variant="ghost" size="sm" className="rounded-full" onClick={reset} disabled={save.isPending}>
-                Record again
+                {t("recordAgain")}
               </Button>
             </div>
           ) : null}

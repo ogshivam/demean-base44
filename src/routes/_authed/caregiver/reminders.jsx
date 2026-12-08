@@ -187,8 +187,8 @@ function RemindersPage() {
       <ConfirmDialog
         open={!!pendingDelete}
         onOpenChange={(open) => !open && setPendingDelete(null)}
-        title="Archive this reminder?"
-        description="It stops appearing on the Today screen and is never sent to a phone again. Its history is kept and you can restore it from Archived."
+        title={t("archiveThisReminder")}
+        description={t("itStopsAppearingOnTheToday")}
         confirmLabel="Archive reminder"
         onConfirm={() => removal.mutateAsync(pendingDelete.id)}
       />
@@ -220,13 +220,13 @@ function ReminderGroup({ title, reminders, data, onEdit, onDelete, onToggle, onS
                 <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-[11px] font-medium text-destructive">Important</span>
               ) : null}
               {reminder.acknowledged_today ? (
-                <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">Done today</span>
+                <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">{t("doneToday")}</span>
               ) : null}
               {reminder.snoozed ? (
                 <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-secondary-foreground">Later</span>
               ) : null}
               {reminder.dismissed_today ? (
-                <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-secondary-foreground">Not today</span>
+                <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-secondary-foreground">{t("vcNotToday")}</span>
               ) : null}
             </div>
             <div className="flex items-center gap-1">
@@ -238,7 +238,7 @@ function ReminderGroup({ title, reminders, data, onEdit, onDelete, onToggle, onS
                     className="rounded-full"
                     onClick={() => onSnooze(reminder)}
                     aria-label={`Put off ${reminder.title} for an hour`}
-                    title="Put off for an hour"
+                    title={t("putOffForAnHour")}
                   >
                     <Clock className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
                   </Button>
@@ -248,7 +248,7 @@ function ReminderGroup({ title, reminders, data, onEdit, onDelete, onToggle, onS
                     className="rounded-full text-muted-foreground"
                     onClick={() => onDismiss(reminder)}
                     aria-label={`Set aside ${reminder.title} for today`}
-                    title="Not today"
+                    title={t("vcNotToday")}
                   >
                     <CalendarX className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
                   </Button>
@@ -262,7 +262,7 @@ function ReminderGroup({ title, reminders, data, onEdit, onDelete, onToggle, onS
                 />
               ) : null}
               {data.can_edit ? (
-                <Button variant="ghost" size="icon" className="rounded-full" onClick={() => onEdit(reminder)} aria-label="Edit reminder">
+                <Button variant="ghost" size="icon" className="rounded-full" onClick={() => onEdit(reminder)} aria-label={t("editReminder")}>
                   <Pencil className="h-4 w-4" strokeWidth={1.8} />
                 </Button>
               ) : null}
@@ -272,7 +272,7 @@ function ReminderGroup({ title, reminders, data, onEdit, onDelete, onToggle, onS
                   size="icon"
                   className="rounded-full text-muted-foreground hover:text-destructive"
                   onClick={() => onDelete(reminder)}
-                  aria-label="Archive reminder"
+                  aria-label={t("archiveReminder")}
                 >
                   <Trash2 className="h-4 w-4" strokeWidth={1.8} />
                 </Button>

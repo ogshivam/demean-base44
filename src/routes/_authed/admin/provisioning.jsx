@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { provisionAdmin } from "@/lib/fns/admin";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/admin/provisioning")({
   head: () => ({ meta: [{ title: "Provisioning — Demean" }] }),
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/_authed/admin/provisioning")({
 });
 
 function ProvisioningPage() {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
@@ -32,8 +34,8 @@ function ProvisioningPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Provisioning"
-        description="Administrators are created only by another administrator. There is no public administrator signup, and no self-service elevation."
+        title={t("provisioning")}
+        description={t("administratorsAreCreatedOnlyByAnother")}
       />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_0.9fr]">
@@ -47,7 +49,7 @@ function ProvisioningPage() {
           }}
         >
           <div className="space-y-2">
-            <Label htmlFor="admin-email">Invite an administrator</Label>
+            <Label htmlFor="admin-email">{t("inviteAnAdministrator")}</Label>
             <Input
               id="admin-email"
               type="email"
@@ -71,7 +73,7 @@ function ProvisioningPage() {
         </form>
 
         <section className="rounded-3xl border border-border/70 bg-card p-6">
-          <h2 className="font-display text-xl text-foreground">How administrator access begins</h2>
+          <h2 className="font-display text-xl text-foreground">{t("howAdministratorAccessBegins")}</h2>
           <ol className="mt-4 space-y-3 text-sm leading-relaxed text-muted-foreground">
             <li>
               <span className="font-medium text-foreground">1.</span> One designated account is made administrator during

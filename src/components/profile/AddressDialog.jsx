@@ -7,11 +7,13 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { saveCareAddress } from "@/lib/fns/care-profile";
+import { useLanguage } from "@/lib/language";
 
 const blank = { label: "", address: "", patient_visible: true };
 
 /** One other useful address — the clinic, a day centre, a son's home. */
 export default function AddressDialog({ open, onOpenChange, address, onSaved }) {
+  const { t } = useLanguage();
   const save = useServerFn(saveCareAddress);
   const [form, setForm] = useState(blank);
   const [saving, setSaving] = useState(false);
@@ -58,31 +60,31 @@ export default function AddressDialog({ open, onOpenChange, address, onSaved }) 
         <DialogHeader>
           <DialogTitle>{address ? "Edit this address" : "Add another address"}</DialogTitle>
           <DialogDescription>
-            A place the person may need to know or go to. It is only shown to them once you have checked it.
+            {t("aPlaceThePersonMayNeed")}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="address-label">What is this place</Label>
+            <Label htmlFor="address-label">{t("whatIsThisPlace")}</Label>
             <Input
               id="address-label"
               value={form.label}
               onChange={(event) => set("label")(event.target.value)}
-              placeholder="The clinic"
+              placeholder={t("theClinic")}
               maxLength={60}
               required
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="address-value">The address</Label>
+            <Label htmlFor="address-value">{t("theAddress")}</Label>
             <Textarea
               id="address-value"
               value={form.address}
               onChange={(event) => set("address")(event.target.value)}
               rows={3}
               maxLength={240}
-              placeholder="Dr Kulkarni's clinic, 12 FC Road, Pune 411004"
+              placeholder={t("drKulkarniSClinicFcRoad")}
               required
             />
           </div>
@@ -90,7 +92,7 @@ export default function AddressDialog({ open, onOpenChange, address, onSaved }) 
           <div className="flex items-start justify-between gap-4 rounded-2xl border border-border bg-secondary/40 px-4 py-3">
             <div className="min-w-0">
               <Label htmlFor="address-visible" className="text-sm font-medium">
-                Show this to the patient
+                {t("showThisToThePatient")}
               </Label>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                 When off, the address stays with the care team and is never shown on their screen or spoken in a

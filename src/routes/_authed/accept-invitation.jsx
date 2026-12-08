@@ -5,6 +5,7 @@ import { AlertCircle, Check, Loader2 } from "lucide-react";
 import Brand from "@/components/Brand";
 import { Button } from "@/components/ui/button";
 import { acceptInvitation } from "@/lib/fns/access";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/accept-invitation")({
   head: () => ({ meta: [{ title: "Join a care space — Demean" }] }),
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/_authed/accept-invitation")({
 });
 
 function AcceptInvitationPage() {
+  const { t } = useLanguage();
   const { token } = Route.useSearch();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -57,15 +59,15 @@ function AcceptInvitationPage() {
               <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-destructive/10 text-destructive">
                 <AlertCircle className="h-5 w-5" strokeWidth={1.8} />
               </span>
-              <h1 className="mt-5 font-display text-2xl text-foreground">This link cannot be used</h1>
+              <h1 className="mt-5 font-display text-2xl text-foreground">{t("thisLinkCannotBeUsed")}</h1>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{state.message}</p>
               <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
                 Invitations expire after seven days and only work once, for the email address they were sent to. Ask the
                 owner of the care space for a fresh one.
               </p>
-              <Button className="mt-6 rounded-full" onClick={() => { started.current = false; setAttempt((value) => value + 1); }}>Try again</Button>
+              <Button className="mt-6 rounded-full" onClick={() => { started.current = false; setAttempt((value) => value + 1); }}>{t("retry")}</Button>
               <Button asChild variant="ghost" className="mt-6 rounded-full">
-                <Link to="/">Back to the start</Link>
+                <Link to="/">{t("backToTheStart")}</Link>
               </Button>
             </>
           ) : state.status === "done" ? (
@@ -73,20 +75,20 @@ function AcceptInvitationPage() {
               <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <Check className="h-5 w-5" strokeWidth={2} />
               </span>
-              <h1 className="mt-5 font-display text-2xl text-foreground">You’re in</h1>
+              <h1 className="mt-5 font-display text-2xl text-foreground">{t("youReIn")}</h1>
               <p className="mt-3 text-sm text-muted-foreground">Opening the care space…</p>
             </>
           ) : !token ? (
             <>
-              <h1 className="font-display text-2xl text-foreground">Invitation needed</h1>
+              <h1 className="font-display text-2xl text-foreground">{t("invitationNeeded")}</h1>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                This page needs an invitation link. Please open the link from your invitation email.
+                {t("thisPageNeedsAnInvitationLink")}
               </p>
             </>
           ) : (
             <>
               <Loader2 className="mx-auto h-6 w-6 animate-spin text-primary" />
-              <h1 className="mt-5 font-display text-2xl text-foreground">Joining the care space</h1>
+              <h1 className="mt-5 font-display text-2xl text-foreground">{t("joiningTheCareSpace")}</h1>
               <p className="mt-3 text-sm text-muted-foreground">Checking your invitation…</p>
             </>
           )}

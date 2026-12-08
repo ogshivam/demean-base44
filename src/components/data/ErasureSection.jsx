@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { listMyErasures, requestErasure } from "@/lib/fns/erasure";
 import QueryError from "@/components/common/QueryError";
+import { useLanguage } from "@/lib/language";
 
 /**
  * Asking for information to be erased. Nothing is deleted here: the request is
@@ -28,6 +29,7 @@ import QueryError from "@/components/common/QueryError";
  * that decides what can actually go.
  */
 export default function ErasureSection({ role }) {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const { data, isError, refetch } = useQuery({ queryKey: ["erasures"], queryFn: () => listMyErasures() });
 
@@ -57,7 +59,7 @@ export default function ErasureSection({ role }) {
   return (
     <section className="space-y-4">
       <div className="rounded-3xl border border-border/70 bg-card p-6">
-        <h2 className="font-display text-xl text-foreground">Request erasure</h2>
+        <h2 className="font-display text-xl text-foreground">{t("requestErasure")}</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
           You can ask for your information to be erased. A request is reviewed by a person before
           anything is deleted, and you can cancel it while it is still open.
@@ -65,14 +67,14 @@ export default function ErasureSection({ role }) {
 
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl bg-secondary p-4">
-            <h3 className="text-sm font-medium text-foreground">What belongs to you</h3>
+            <h3 className="text-sm font-medium text-foreground">{t("whatBelongsToYou")}</h3>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
               Your name, your email address, your photograph on the members list, and your access to
               this care space. These can be erased.
             </p>
           </div>
           <div className="rounded-2xl bg-secondary p-4">
-            <h3 className="text-sm font-medium text-foreground">What is shared</h3>
+            <h3 className="text-sm font-medium text-foreground">{t("whatIsShared")}</h3>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
               The memories, photographs, recordings, reminders and notes in this care space belong to
               everyone in it — including memories you added. Erasing your account does not remove
@@ -87,7 +89,7 @@ export default function ErasureSection({ role }) {
 
         <div className="mt-4">
           <Label htmlFor="erasure-reason" className="text-sm">
-            Anything you would like the reviewer to know (optional)
+            {t("anythingYouWouldLikeTheReviewer")}
           </Label>
           <Textarea
             id="erasure-reason"
@@ -96,7 +98,7 @@ export default function ErasureSection({ role }) {
             rows={3}
             maxLength={1000}
             className="mt-2 rounded-2xl"
-            placeholder="For example: I am no longer involved in this care space."
+            placeholder={t("forExampleIAmNoLonger")}
           />
         </div>
 
@@ -128,7 +130,7 @@ export default function ErasureSection({ role }) {
       </div>
 
       <div className="rounded-3xl border border-border/70 bg-card p-6">
-        <h2 className="font-display text-lg text-foreground">Your requests</h2>
+        <h2 className="font-display text-lg text-foreground">{t("yourRequests")}</h2>
         <div className="mt-3">
           <ErasureList items={data?.items || []} />
         </div>
@@ -137,7 +139,7 @@ export default function ErasureSection({ role }) {
       <AlertDialog open={askOpen} onOpenChange={setAskOpen}>
         <AlertDialogContent className="rounded-3xl">
           <AlertDialogHeader>
-            <AlertDialogTitle>Send this erasure request?</AlertDialogTitle>
+            <AlertDialogTitle>{t("sendThisErasureRequest")}</AlertDialogTitle>
             <AlertDialogDescription className="leading-relaxed">
               {scope === "care_space"
                 ? "You are asking for the whole care space to be erased. That would include every memory, photograph and recording other members have added. It will not happen until a reviewer approves it, and you will see each step here."
@@ -145,9 +147,9 @@ export default function ErasureSection({ role }) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-full">Not yet</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-full">{t("notYet")}</AlertDialogCancel>
             <AlertDialogAction className="rounded-full" onClick={() => submit.mutate()}>
-              Send request
+              {t("sendRequest")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { updateStory } from "@/lib/fns/stories";
+import { useLanguage } from "@/lib/language";
 
 const STATUS = {
   needs_review: { label: "Waiting for review", style: "bg-warm/25 text-warm-foreground" },
@@ -13,6 +14,7 @@ const STATUS = {
 
 /** One of the contributor's own submissions, with the note a caregiver left. */
 export default function StorySubmissionRow({ story }) {
+  const { t } = useLanguage();
   const status = STATUS[story.status] || STATUS.needs_review;
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(story.title);
@@ -39,11 +41,11 @@ export default function StorySubmissionRow({ story }) {
         <form className="mt-3 space-y-3" onSubmit={(event) => { event.preventDefault(); submit.mutate(); }}>
           <label className="block text-sm">Title<input required maxLength={120} value={title} onChange={(event) => setTitle(event.target.value)} className="mt-1 w-full rounded-lg border border-border p-2" /></label>
           <label className="block text-sm">Story<textarea required maxLength={6000} value={body} onChange={(event) => setBody(event.target.value)} className="mt-1 min-h-32 w-full rounded-lg border border-border p-2" /></label>
-          {submit.isError ? <p role="alert">Could not resubmit. Please try again.</p> : null}
-          <button type="submit" disabled={submit.isPending} className="rounded-lg bg-primary px-4 py-2 text-primary-foreground">Send for review</button>
+          {submit.isError ? <p role="alert">{t("couldNotResubmitPleaseTryAgain")}</p> : null}
+          <button type="submit" disabled={submit.isPending} className="rounded-lg bg-primary px-4 py-2 text-primary-foreground">{t("sendForReview")}</button>
           <button type="button" className="ml-3 px-3 py-2" onClick={() => setEditing(false)}>Cancel</button>
         </form>
-      ) : <button type="button" className="mt-3 rounded-lg border border-border px-4 py-2" onClick={() => setEditing(true)}>Edit and resend</button> : null}
+      ) : <button type="button" className="mt-3 rounded-lg border border-border px-4 py-2" onClick={() => setEditing(true)}>{t("editAndResend")}</button> : null}
     </li>
   );
 }

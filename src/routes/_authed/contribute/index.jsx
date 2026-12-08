@@ -8,6 +8,7 @@ import StorySubmissionRow from "@/components/contributor/StorySubmissionRow";
 import EmptyState from "@/components/common/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { createStory, listStories } from "@/lib/fns/stories";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/contribute/")({
   head: () => ({ meta: [{ title: "Share a story — Demean" }] }),
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/_authed/contribute/")({
 });
 
 function ContributePage() {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["stories"], queryFn: () => listStories() });
 
@@ -29,7 +31,7 @@ function ContributePage() {
   return (
     <div className="space-y-8">
       <header>
-        <h1 className="font-display text-2xl text-foreground">Share a story</h1>
+        <h1 className="font-display text-2xl text-foreground">{t("shareAStory")}</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           A memory you would tell at the table: who was there, where it happened, the detail everyone remembers. A
           caregiver reads it before it is added to the care space.
@@ -39,7 +41,7 @@ function ContributePage() {
       <StoryForm onSubmit={(payload) => create.mutateAsync(payload)} busy={create.isPending} />
 
       <section className="space-y-3">
-        <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">What you have shared</h2>
+        <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{t("whatYouHaveShared")}</h2>
         {isLoading ? (
           <Skeleton className="h-24 rounded-2xl" />
         ) : isError ? <QueryError retry={refetch} /> : data?.items?.length ? (
@@ -51,8 +53,8 @@ function ContributePage() {
         ) : (
           <EmptyState
             icon={PenLine}
-            title="Nothing shared yet"
-            body="When you send a story, you will see it here — and what the caregiver said about it."
+            title={t("nothingSharedYet")}
+            body={t("whenYouSendAStoryYou")}
           />
         )}
       </section>

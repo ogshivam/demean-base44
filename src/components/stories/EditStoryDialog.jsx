@@ -4,12 +4,14 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useLanguage } from "@/lib/language";
 
 /**
  * A caregiver may tidy a relative's story before publishing it. What they save
  * here is exactly what the patient sees — nothing is added on their behalf.
  */
 export default function EditStoryDialog({ story, open, onOpenChange, onApprove, busy }) {
+  const { t } = useLanguage();
   const [form, setForm] = useState({ title: "", body: "", memory_date: "", people: "", place: "" });
 
   useEffect(() => {
@@ -29,9 +31,9 @@ export default function EditStoryDialog({ story, open, onOpenChange, onApprove, 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle className="font-display">Edit before publishing</DialogTitle>
+          <DialogTitle className="font-display">{t("editBeforePublishing")}</DialogTitle>
           <DialogDescription>
-            Keep the relative's own words wherever you can. This text becomes the memory exactly as written here.
+            {t("keepTheRelativeSOwnWords")}
           </DialogDescription>
         </DialogHeader>
 

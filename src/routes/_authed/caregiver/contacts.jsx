@@ -12,6 +12,7 @@ import HomeAddressCard from "@/components/contacts/HomeAddressCard";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getHelpAndContacts, removeContact } from "@/lib/fns/contacts";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/contacts")({
   head: () => ({ meta: [{ title: "Help & contacts — Demean" }] }),
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/_authed/caregiver/contacts")({
 });
 
 function CaregiverContactsPage() {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const remove = useServerFn(removeContact);
   const { data, isLoading, isError, refetch } = useQuery({
@@ -51,13 +53,13 @@ function CaregiverContactsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Help & contacts"
-        description="The address and the phone numbers the patient can see and call. Nothing here is shown to them until the care team has checked it, and a number marked care-team-only never reaches their screen or a conversation."
+        title={t("helpContacts")}
+        description={t("theAddressAndThePhoneNumbers")}
         actions={
           data?.can_create ? (
             <Button onClick={openNew}>
               <Plus className="h-4 w-4" />
-              Add a contact
+              {t("addAContact")}
             </Button>
           ) : null
         }
@@ -70,9 +72,9 @@ function CaregiverContactsPage() {
         </div>
       ) : isError ? (
         <div role="alert" className="rounded-2xl border border-border bg-card px-5 py-6">
-          <p className="text-sm text-foreground">This could not be loaded right now.</p>
+          <p className="text-sm text-foreground">{t("thisCouldNotBeLoadedRight")}</p>
           <Button variant="outline" className="mt-3" onClick={() => refetch()}>
-            Try again
+            {t("retry")}
           </Button>
         </div>
       ) : (
@@ -101,13 +103,13 @@ function CaregiverContactsPage() {
           ) : (
             <EmptyState
               icon={Users}
-              title="No trusted contacts yet"
-              body="Add the people the patient may want to call — a daughter, a neighbour, the clinic. Each number is only spoken to them once you have checked it."
+              title={t("noTrustedContactsYet")}
+              body={t("addThePeopleThePatientMay")}
               action={
                 data?.can_create ? (
                   <Button onClick={openNew}>
                     <Plus className="h-4 w-4" />
-                    Add a contact
+                    {t("addAContact")}
                   </Button>
                 ) : null
               }
@@ -121,7 +123,7 @@ function CaregiverContactsPage() {
       <ConfirmDialog
         open={!!pendingRemove}
         onOpenChange={(open) => !open && setPendingRemove(null)}
-        title="Remove this contact?"
+        title={t("removeThisContact")}
         description={`${pendingRemove?.name || "This contact"} will stop appearing on the patient's screen. The change is recorded in the care space history.`}
         confirmLabel="Remove"
         destructive

@@ -16,6 +16,7 @@ import {
 } from "@/lib/fns/archive";
 import { formatDateTime } from "@/lib/datetime";
 import QueryError from "@/components/common/QueryError";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/archived")({
   head: () => ({ meta: [{ title: "Archived — Demean" }] }),
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/_authed/caregiver/archived")({
 });
 
 function ArchivedPage() {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["archived"], queryFn: () => listArchived() });
 
@@ -88,12 +90,12 @@ function ArchivedPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Archived"
-        description="Nothing in Demean is deleted. Archiving hides a record from today's screens, the companion and reminders, and everything stays here until you restore it."
+        title={t("archived")}
+        description={t("nothingInDemeanIsDeletedArchiving")}
       />
 
       {nothing ? (
-        <EmptyState icon={Archive} title="Nothing is archived" body="When you archive a memory or a reminder it will wait here." />
+        <EmptyState icon={Archive} title={t("nothingIsArchived")} body={t("whenYouArchiveAMemoryOr")} />
       ) : null}
 
       {data.memories.length ? (
@@ -187,7 +189,7 @@ function ArchivedPage() {
 
       {data.priorities.length ? (
         <section className="space-y-3">
-          <h2 className="font-display text-2xl">Priority board</h2>
+          <h2 className="font-display text-2xl">{t("priority")}</h2>
           <ul className="space-y-3">
             {data.priorities.map((item) => (
               <ArchivedRow

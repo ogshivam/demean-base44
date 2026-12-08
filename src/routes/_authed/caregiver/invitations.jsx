@@ -14,6 +14,7 @@ import { formatDateTime } from "@/lib/datetime";
 import { createInvitation, listInvitations, revokeInvitation } from "@/lib/fns/access";
 import { DEFAULT_CAREGIVER_GRANTS } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/invitations")({
   head: () => ({ meta: [{ title: "Invitations — Demean" }] }),
@@ -36,6 +37,7 @@ const STATUS_STYLE = {
 };
 
 function InvitationsPage() {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [email, setEmail] = useState("");
   const [grants, setGrants] = useState(defaultValue);
@@ -92,8 +94,8 @@ function InvitationsPage() {
   if (queryError) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Invitations" />
-        <EmptyState icon={Mail} title="You cannot invite anyone" body="Only people with the invitation permission can do this." />
+        <PageHeader title={t("invitations")} />
+        <EmptyState icon={Mail} title={t("youCannotInviteAnyone")} body={t("onlyPeopleWithTheInvitationPermission")} />
       </div>
     );
   }
@@ -115,8 +117,8 @@ function InvitationsPage() {
       </Link>
 
       <PageHeader
-        title="Invitations"
-        description="Invitations expire after seven days, work once, and only for the email address you enter. We store only a hash of the link token."
+        title={t("invitations")}
+        description={t("invitationsExpireAfterSevenDaysWork")}
       />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_0.85fr]">
@@ -131,7 +133,7 @@ function InvitationsPage() {
           }}
         >
           <div className="space-y-2">
-            <Label htmlFor="invite-email">Their email address</Label>
+            <Label htmlFor="invite-email">{t("theirEmailAddress")}</Label>
             <Input
               id="invite-email"
               type="email"
@@ -143,7 +145,7 @@ function InvitationsPage() {
           </div>
 
           <div className="space-y-2">
-            <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">What kind of invitation</p>
+            <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{t("whatKindOfInvitation")}</p>
             <div className="grid grid-cols-2 gap-2">
               {[
                 { value: "caregiver", label: "Caregiver", hint: "Help run the care space" },
@@ -170,7 +172,7 @@ function InvitationsPage() {
 
           {role === "caregiver" ? (
             <div className="space-y-3">
-              <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">What they may do</p>
+              <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{t("whatTheyMayDo")}</p>
               <GrantEditor value={grants} onChange={setGrants} />
             </div>
           ) : (
@@ -202,7 +204,7 @@ function InvitationsPage() {
               </p>
               <div className="mt-4 flex items-center gap-2">
                 <Input readOnly value={issued.link} className="h-10 bg-card text-xs" onFocus={(event) => event.target.select()} />
-                <Button variant="outline" size="icon" className="shrink-0 rounded-full" onClick={() => copy(issued.link)} aria-label="Copy link">
+                <Button variant="outline" size="icon" className="shrink-0 rounded-full" onClick={() => copy(issued.link)} aria-label={t("copyLink")}>
                   <Copy className="h-4 w-4" strokeWidth={1.8} />
                 </Button>
               </div>
@@ -210,7 +212,7 @@ function InvitationsPage() {
           ) : null}
 
           <div className="rounded-3xl border border-border/70 bg-card p-6">
-            <h2 className="font-display text-lg text-foreground">Recent invitations</h2>
+            <h2 className="font-display text-lg text-foreground">{t("recentInvitations")}</h2>
             {data.length ? (
               <ul className="mt-4 space-y-3">
                 {data.map((invitation) => (
@@ -230,7 +232,7 @@ function InvitationsPage() {
                         size="icon"
                         className="h-7 w-7 rounded-full text-muted-foreground hover:text-destructive"
                         onClick={() => revoke.mutate(invitation.id)}
-                        aria-label="Cancel invitation"
+                        aria-label={t("cancelInvitation")}
                       >
                         <X className="h-3.5 w-3.5" strokeWidth={2} />
                       </Button>
@@ -239,7 +241,7 @@ function InvitationsPage() {
                 ))}
               </ul>
             ) : (
-              <p className="mt-3 text-sm text-muted-foreground">No invitations yet.</p>
+              <p className="mt-3 text-sm text-muted-foreground">{t("noInvitationsYet")}</p>
             )}
           </div>
         </div>

@@ -13,7 +13,7 @@ import QueryError from "@/components/common/QueryError";
  * reused until the underlying reminders or routines change.
  */
 export default function RoutineAdviceCard() {
-  const { language } = useLanguage();
+  const { t, language } = useLanguage();
   const queryClient = useQueryClient();
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -43,7 +43,7 @@ export default function RoutineAdviceCard() {
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2">
           <Lightbulb className="h-4 w-4 text-accent" strokeWidth={1.8} />
-          <h2 className="font-display text-lg text-foreground">Worth reviewing</h2>
+          <h2 className="font-display text-lg text-foreground">{t("worthReviewing")}</h2>
         </div>
         <Button
           variant="ghost"
@@ -51,7 +51,7 @@ export default function RoutineAdviceCard() {
           className="rounded-full text-muted-foreground"
           onClick={() => refresh.mutate()}
           disabled={refresh.isPending || data.limited}
-          aria-label="Refresh suggestions"
+          aria-label={t("refreshSuggestions")}
         >
           <RefreshCw className={refresh.isPending ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"} strokeWidth={1.9} />
         </Button>
@@ -67,7 +67,7 @@ export default function RoutineAdviceCard() {
         ))}
       </ul>
       <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
-        Suggestions only. Nothing changes until you change it, and medication is never altered here.
+        {t("suggestionsOnlyNothingChangesUntilYou")}
       </p>
     </section>
   );

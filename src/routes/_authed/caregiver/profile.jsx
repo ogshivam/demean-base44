@@ -9,6 +9,7 @@ import OtherAddresses from "@/components/profile/OtherAddresses";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCareProfile } from "@/lib/fns/care-profile";
 import { formatDateTime } from "@/lib/datetime";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/profile")({
   head: () => ({ meta: [{ title: "Care profile — Demean" }] }),
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/_authed/caregiver/profile")({
 });
 
 function CaregiverProfilePage() {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["care-profile"],
@@ -27,8 +29,8 @@ function CaregiverProfilePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Care profile"
-        description="Who this person is, what steadies them, and the practical shape of their day. Everything except the private notes at the bottom is shown to the patient and can be read by the companion. Saving marks it as checked just now."
+        title={t("careProfile")}
+        description={t("whoThisPersonIsWhatSteadies")}
       />
 
       {isLoading ? (
@@ -38,16 +40,16 @@ function CaregiverProfilePage() {
         </div>
       ) : isError ? (
         <div role="alert" className="rounded-2xl border border-border bg-card px-5 py-6">
-          <p className="text-sm text-foreground">This could not be loaded right now.</p>
+          <p className="text-sm text-foreground">{t("thisCouldNotBeLoadedRight")}</p>
           <button type="button" className="mt-3 text-sm font-medium text-primary underline" onClick={() => refetch()}>
-            Try again
+            {t("retry")}
           </button>
         </div>
       ) : !data?.allowed ? (
         <EmptyState
           icon={UserRound}
-          title="This profile is kept by the care team"
-          body="You do not have permission to see these details. Ask the owner of this care space if you need access."
+          title={t("thisProfileIsKeptByThe")}
+          body={t("youDoNotHavePermissionTo")}
         />
       ) : (
         <>

@@ -25,7 +25,7 @@ import { useLanguage } from "@/lib/language";
  * nothing is created until the caregiver confirms the details on screen.
  */
 export default function NaturalReminderDialog({ open, onOpenChange, initialText = "", onSaved, sourceRequestId, existingRequestId }) {
-  const { language } = useLanguage();
+  const { t, language } = useLanguage();
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   const [result, setResult] = useState(null);
@@ -93,7 +93,7 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] overflow-y-auto rounded-2xl sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">Describe it in your own words</DialogTitle>
+          <DialogTitle className="font-display text-2xl">{t("describeItInYourOwnWords")}</DialogTitle>
           <DialogDescription className="leading-relaxed">
             For example: “Remind me to call my daughter tomorrow at 6 PM.” You will see what was understood before
             anything is saved.
@@ -102,7 +102,7 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
 
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="natural-reminder">What should Demean remember?</Label>
+            <Label htmlFor="natural-reminder">{t("whatShouldDemeanRemember")}</Label>
             <Textarea
               id="natural-reminder"
               value={text}
@@ -113,7 +113,7 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
               }}
               rows={3}
               maxLength={300}
-              placeholder="Remind me to call my daughter tomorrow at 6 PM."
+              placeholder={t("remindMeToCallMyDaughter")}
             />
           </div>
 
@@ -140,7 +140,7 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
             <div className="rounded-2xl border border-warm/60 bg-warm/15 px-4 py-4">
               <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
                 <AlertCircle className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                One thing is missing
+                {t("oneThingIsMissing")}
               </p>
               <p className="mt-1.5 text-sm leading-relaxed text-foreground/85">{result.question}</p>
               <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
@@ -153,7 +153,7 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
             <div className="rounded-2xl border border-accent/40 bg-accent/[0.06] px-4 py-4">
               <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
                 <Check className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
-                What was understood
+                {t("whatWasUnderstood")}
               </p>
 
               <div className="mt-3 space-y-3">
@@ -214,7 +214,7 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
               </div>
 
               <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                Nothing is saved until you press Save. Correct anything that was heard wrongly.
+                {t("nothingIsSavedUntilYouPress")}
               </p>
             </div>
           ) : null}

@@ -9,9 +9,11 @@ import { Switch } from "@/components/ui/switch";
 import { NOTIFICATION_TYPES } from "@/lib/notification-types";
 import { getNotificationPreferences, saveNotificationPreferences } from "@/lib/fns/notifications";
 import QueryError from "@/components/common/QueryError";
+import { useLanguage } from "@/lib/language";
 
 /** What this person hears about, and when nothing should arrive at all. */
 export default function NotificationPreferences({ className = "" }) {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["notification-preferences"],
@@ -53,26 +55,26 @@ export default function NotificationPreferences({ className = "" }) {
     <section className={`rounded-3xl border border-border bg-card px-5 py-5 ${className}`}>
       <p className="flex items-center gap-3 text-lg font-semibold text-foreground">
         <BellRing className="h-5 w-5 text-accent" strokeWidth={1.8} aria-hidden="true" />
-        What this phone tells me
+        {t("whatThisPhoneTellsMe")}
       </p>
       <p className="mt-2 text-base leading-relaxed text-muted-foreground">
-        Notifications only arrive after this phone is set up, and a quiet copy never shows a memory, a name or a message.
+        {t("notificationsOnlyArriveAfterThisPhone")}
       </p>
 
       <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl bg-secondary/50 px-4 py-3">
         <div>
-          <p className="text-base font-medium text-foreground">Allow notifications</p>
-          <p className="text-sm text-muted-foreground">Turn this off to pause everything, quietly.</p>
+          <p className="text-base font-medium text-foreground">{t("allowNotifications")}</p>
+          <p className="text-sm text-muted-foreground">{t("turnThisOffToPauseEverything")}</p>
         </div>
         <Switch
           checked={form.enabled}
           onCheckedChange={(checked) => setForm((current) => ({ ...current, enabled: checked }))}
-          aria-label="Allow notifications"
+          aria-label={t("allowNotifications")}
         />
       </div>
 
       <fieldset className="mt-4 space-y-2" disabled={!form.enabled}>
-        <legend className="text-sm font-medium text-muted-foreground">What to tell me about</legend>
+        <legend className="text-sm font-medium text-muted-foreground">{t("whatToTellMeAbout")}</legend>
         {NOTIFICATION_TYPES.map((type) => (
           <label key={type.key} className="flex items-center gap-3 rounded-2xl px-2 py-2 text-base text-foreground">
             <input
@@ -88,7 +90,7 @@ export default function NotificationPreferences({ className = "" }) {
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="quiet-start">Quiet from</Label>
+          <Label htmlFor="quiet-start">{t("quietFrom")}</Label>
           <Input
             id="quiet-start"
             type="time"
@@ -98,7 +100,7 @@ export default function NotificationPreferences({ className = "" }) {
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="quiet-end">Quiet until</Label>
+          <Label htmlFor="quiet-end">{t("quietUntil")}</Label>
           <Input
             id="quiet-end"
             type="time"

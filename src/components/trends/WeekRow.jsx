@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, Heart, Images, Mic, Sunrise } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 const KIND = {
   routines: { icon: Sunrise, label: "Routine" },
@@ -14,6 +15,7 @@ const KIND = {
  * a number against what actually happened instead of taking the chart's word.
  */
 export default function WeekRow({ week, isCurrent }) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const counts = [
     { key: "routines", value: week.routines },
@@ -59,12 +61,12 @@ export default function WeekRow({ week, isCurrent }) {
               );
             })}
             {week.records.length >= 24 ? (
-              <li className="pt-2 text-xs text-muted-foreground">Showing the most recent 24 records for this week.</li>
+              <li className="pt-2 text-xs text-muted-foreground">{t("showingTheMostRecentRecordsFor")}</li>
             ) : null}
           </ul>
         ) : (
           <p className="border-t border-border/70 px-4 py-3 text-sm text-muted-foreground">
-            Nothing was recorded in this week.
+            {t("nothingWasRecordedInThisWeek")}
           </p>
         )
       ) : null}

@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { saveContact } from "@/lib/fns/contacts";
+import { useLanguage } from "@/lib/language";
 
 const AUTHORITIES = [
   { value: "family", label: "Family" },
@@ -20,6 +21,7 @@ const AUTHORITIES = [
 const blank = { name: "", relation: "", phone: "", authority: "family", note: "", patient_visible: true };
 
 export default function ContactDialog({ open, onOpenChange, contact, onSaved }) {
+  const { t } = useLanguage();
   const save = useServerFn(saveContact);
   const [form, setForm] = useState(blank);
   const [saving, setSaving] = useState(false);
@@ -76,7 +78,7 @@ export default function ContactDialog({ open, onOpenChange, contact, onSaved }) 
         <DialogHeader>
           <DialogTitle>{contact ? "Edit this contact" : "Add a trusted contact"}</DialogTitle>
           <DialogDescription>
-            Only a phone number the care team has checked should go here. The patient can call it from their own screen.
+            {t("onlyAPhoneNumberTheCare")}
           </DialogDescription>
         </DialogHeader>
 
@@ -94,17 +96,17 @@ export default function ContactDialog({ open, onOpenChange, contact, onSaved }) 
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="contact-relation">Who they are</Label>
+              <Label htmlFor="contact-relation">{t("whoTheyAre")}</Label>
               <Input
                 id="contact-relation"
                 value={form.relation}
                 onChange={(event) => set("relation")(event.target.value)}
-                placeholder="Daughter"
+                placeholder={t("daughter")}
                 maxLength={40}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="contact-phone">Phone number</Label>
+              <Label htmlFor="contact-phone">{t("phoneNumber")}</Label>
               <Input
                 id="contact-phone"
                 type="tel"
@@ -127,7 +129,7 @@ export default function ContactDialog({ open, onOpenChange, contact, onSaved }) 
           </div>
 
           <div className="space-y-2">
-            <Label>What kind of contact</Label>
+            <Label>{t("whatKindOfContact")}</Label>
             <Select value={form.authority} onValueChange={set("authority")}>
               <SelectTrigger>
                 <SelectValue />
@@ -143,24 +145,24 @@ export default function ContactDialog({ open, onOpenChange, contact, onSaved }) 
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="contact-note">What to say, if it helps</Label>
+            <Label htmlFor="contact-note">{t("whatToSayIfItHelps")}</Label>
             <Textarea
               id="contact-note"
               value={form.note}
               onChange={(event) => set("note")(event.target.value)}
               rows={2}
               maxLength={160}
-              placeholder="Call Meera if you feel unsteady."
+              placeholder={t("callMeeraIfYouFeelUnsteady")}
             />
           </div>
 
           <div className="flex items-start justify-between gap-4 rounded-2xl border border-border bg-secondary/40 px-4 py-3">
             <div className="min-w-0">
               <Label htmlFor="contact-visible" className="text-sm font-medium">
-                Show this to the patient
+                {t("showThisToThePatient")}
               </Label>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                When off, the number stays with the care team and never appears on their screen or in a conversation.
+                {t("whenOffTheNumberStaysWith")}
               </p>
             </div>
             <Switch

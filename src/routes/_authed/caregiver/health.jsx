@@ -11,6 +11,7 @@ import HealthFactRow from "@/components/health/HealthFactRow";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getHealthInfo, removeHealthFact } from "@/lib/fns/health";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/health")({
   head: () => ({ meta: [{ title: "Health information — Demean" }] }),
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/_authed/caregiver/health")({
 });
 
 function CaregiverHealthPage() {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const remove = useServerFn(removeHealthFact);
   const { data, isLoading, isError, refetch } = useQuery({
@@ -50,13 +52,13 @@ function CaregiverHealthPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Health information"
-        description="What the family has recorded and confirmed — conditions, allergies, medicines. It is a record, never advice: Demean does not diagnose or suggest treatment, and a note only reaches the patient once it has been checked and marked visible."
+        title={t("healthInformation")}
+        description={t("whatTheFamilyHasRecordedAnd")}
         actions={
           data?.can_create ? (
             <Button onClick={openNew}>
               <Plus className="h-4 w-4" />
-              Add a note
+              {t("addANote")}
             </Button>
           ) : null
         }
@@ -69,9 +71,9 @@ function CaregiverHealthPage() {
         </div>
       ) : isError ? (
         <div role="alert" className="rounded-2xl border border-border bg-card px-5 py-6">
-          <p className="text-sm text-foreground">This could not be loaded right now.</p>
+          <p className="text-sm text-foreground">{t("thisCouldNotBeLoadedRight")}</p>
           <Button variant="outline" className="mt-3" onClick={() => refetch()}>
-            Try again
+            {t("retry")}
           </Button>
         </div>
       ) : data?.facts?.length ? (
@@ -90,13 +92,13 @@ function CaregiverHealthPage() {
       ) : (
         <EmptyState
           icon={HeartPulse}
-          title="Nothing recorded yet"
-          body="Add what the family already knows — an allergy, a daily medicine, a condition the doctor has written down. Keep it to facts someone has confirmed."
+          title={t("nothingRecordedYet")}
+          body={t("addWhatTheFamilyAlreadyKnows")}
           action={
             data?.can_create ? (
               <Button onClick={openNew}>
                 <Plus className="h-4 w-4" />
-                Add a note
+                {t("addANote")}
               </Button>
             ) : null
           }
@@ -108,7 +110,7 @@ function CaregiverHealthPage() {
       <ConfirmDialog
         open={!!pendingRemove}
         onOpenChange={(open) => !open && setPendingRemove(null)}
-        title="Remove this note?"
+        title={t("removeThisNote")}
         description={`"${pendingRemove?.title || "This note"}" will be taken off the patient's screen and out of the care team's list. The change is recorded in the care space history.`}
         confirmLabel="Remove"
         destructive

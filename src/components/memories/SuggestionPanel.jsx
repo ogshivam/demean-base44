@@ -16,7 +16,7 @@ import QueryError from "@/components/common/QueryError";
  * reminder list change only when the caregiver accepts it.
  */
 export default function SuggestionPanel({ memoryId, canEdit }) {
-  const { language } = useLanguage();
+  const { t, language } = useLanguage();
   const queryClient = useQueryClient();
 
   const { data, isError, refetch } = useQuery({
@@ -62,7 +62,7 @@ export default function SuggestionPanel({ memoryId, canEdit }) {
   return (
     <section className="space-y-3 border-t border-border/70 pt-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Ideas from Demean</h2>
+        <h2 className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{t("ideasFromDemean")}</h2>
         <Button
           variant="ghost"
           size="sm"
@@ -98,7 +98,7 @@ export default function SuggestionPanel({ memoryId, canEdit }) {
 
               {item.people.length ? (
                 <p className="mt-2 text-sm leading-relaxed text-foreground">
-                  People named in it: <span className="font-medium">{item.people.join(", ")}</span>
+                  {t("peopleNamedInIt")} <span className="font-medium">{item.people.join(", ")}</span>
                 </p>
               ) : null}
 
@@ -116,7 +116,7 @@ export default function SuggestionPanel({ memoryId, canEdit }) {
 
               {item.reminder ? (
                 <p className="mt-2 text-sm leading-relaxed text-foreground">
-                  Possible routine: <span className="font-medium tabular-nums">{item.reminder.time_of_day}</span> —{" "}
+                  {t("possibleRoutine")} <span className="font-medium tabular-nums">{item.reminder.time_of_day}</span> —{" "}
                   {item.reminder.title}
                 </p>
               ) : null}
@@ -130,7 +130,7 @@ export default function SuggestionPanel({ memoryId, canEdit }) {
               <div className="mt-3 flex gap-2">
                 <Button size="sm" className="rounded-full" onClick={() => apply.mutate(item.id)} disabled={apply.isPending}>
                   <Check className="mr-1.5 h-3.5 w-3.5" strokeWidth={2.2} />
-                  Add these
+                  {t("addThese")}
                 </Button>
                 <Button
                   size="sm"
@@ -140,7 +140,7 @@ export default function SuggestionPanel({ memoryId, canEdit }) {
                   disabled={dismiss.isPending}
                 >
                   <X className="mr-1.5 h-3.5 w-3.5" strokeWidth={2} />
-                  No thanks
+                  {t("noThanks")}
                 </Button>
               </div>
             </li>

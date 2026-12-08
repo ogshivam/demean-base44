@@ -2,6 +2,7 @@ import { Pencil, Phone, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/datetime";
+import { useLanguage } from "@/lib/language";
 
 const AUTHORITY_LABEL = {
   family: "Family",
@@ -13,6 +14,7 @@ const AUTHORITY_LABEL = {
 
 /** One contact as the care team sees it, with its review date and visibility. */
 export default function ContactRow({ contact, onEdit, onRemove, canEdit, canRemove }) {
+  const { t } = useLanguage();
   return (
     <li className="rounded-2xl border border-border bg-card p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -21,10 +23,10 @@ export default function ContactRow({ contact, onEdit, onRemove, canEdit, canRemo
             <p className="font-medium text-foreground">{contact.name}</p>
             <Badge variant="secondary">{AUTHORITY_LABEL[contact.authority] || "Other"}</Badge>
             {contact.patient_visible ? (
-              <Badge variant="outline">Patient can see this</Badge>
+              <Badge variant="outline">{t("patientCanSeeThis")}</Badge>
             ) : (
               <Badge variant="outline" className="text-muted-foreground">
-                Care team only
+                {t("careTeamOnly")}
               </Badge>
             )}
           </div>

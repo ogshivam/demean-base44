@@ -20,6 +20,7 @@ export const Route = createFileRoute("/_authed/caregiver/settings")({
 });
 
 function SettingsPage() {
+  const { t } = useLanguage();
   const { data, isLoading } = useCareSpace();
   const signOut = useSignOut();
   const queryClient = useQueryClient();
@@ -44,7 +45,7 @@ function SettingsPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Care space"
+        title={t("space")}
         description={
           isOwner
             ? "The details that shape what everyone sees — including the name and timezone used on the Today screen."
@@ -53,7 +54,7 @@ function SettingsPage() {
       />
 
       <section className="rounded-3xl border border-border bg-card p-6">
-        <h2 className="mb-4 font-display text-xl">Personal preferences</h2>
+        <h2 className="mb-4 font-display text-xl">{t("personalPreferences")}</h2>
         <LanguageSelect />
       </section>
 
@@ -78,11 +79,11 @@ function SettingsPage() {
           </div>
           <EmptyState
             icon={ShieldAlert}
-            title="Changing these details is the owner's job"
-            body="If something needs updating, ask the owner of this care space."
+            title={t("changingTheseDetailsIsTheOwner")}
+            body={t("ifSomethingNeedsUpdatingAskThe")}
           />
           <div className="rounded-3xl border border-border/70 bg-card p-6">
-            <h2 className="font-display text-lg text-foreground">Leave this care space</h2>
+            <h2 className="font-display text-lg text-foreground">{t("leaveThisCareSpace")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               You will lose access immediately. The owner can invite you again later. The memories,
               photographs and reminders in this care space stay where they are — they belong to
@@ -90,7 +91,7 @@ function SettingsPage() {
             </p>
             <p className="mt-2 text-sm text-muted-foreground">
               If you also want your own name and email removed from this care space, ask for that
-              first from <span className="font-medium text-foreground">Your data</span>: once you
+              first from <span className="font-medium text-foreground">{t("data")}</span>: once you
               leave, that page is no longer open to you.
             </p>
             <Button

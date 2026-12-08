@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { isTerminal } from "@/lib/erasure";
 import { listErasureQueue } from "@/lib/fns/erasure";
 import QueryError from "@/components/common/QueryError";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/admin/erasure")({
   head: () => ({ meta: [{ title: "Erasure requests — Demean" }] }),
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/_authed/admin/erasure")({
  * and carrying one out is a second, separately confirmed step.
  */
 function ErasureQueuePage() {
+  const { t } = useLanguage();
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["erasure-queue"], queryFn: () => listErasureQueue() });
 
   const items = data?.items || [];
@@ -30,8 +32,8 @@ function ErasureQueuePage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Erasure requests"
-        description="Requests to erase personal information or an entire care space. Nothing is deleted by a request: it is deleted only here, after review and a confirmed second step."
+        title={t("erasureRequests")}
+        description={t("requestsToErasePersonalInformationOr")}
       />
 
       {isLoading ? (
@@ -44,14 +46,14 @@ function ErasureQueuePage() {
       {!isLoading && items.length === 0 ? (
         <EmptyState
           icon={ShieldCheck}
-          title="No erasure requests"
-          body="When someone asks for their information to be erased, the request appears here for review."
+          title={t("noErasureRequests")}
+          body={t("whenSomeoneAsksForTheirInformation")}
         />
       ) : null}
 
       {open.length ? (
         <section className="space-y-3">
-          <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Waiting on you</h2>
+          <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{t("waitingOnYou")}</h2>
           {open.map((item) => (
             <ErasureReviewCard key={item.id} item={item} />
           ))}

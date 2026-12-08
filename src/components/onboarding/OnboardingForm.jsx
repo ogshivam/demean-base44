@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { TIMEZONES } from "@/lib/datetime";
 import { createCareSpace } from "@/lib/fns/access";
+import { useLanguage } from "@/lib/language";
 
 const initial = {
   space_name: "",
@@ -26,6 +27,7 @@ const initial = {
 
 /** Creating the first (and only) care space for one person. */
 export default function OnboardingForm({ user }) {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [form, setForm] = useState(initial);
@@ -79,9 +81,9 @@ export default function OnboardingForm({ user }) {
       <main className="mx-auto w-full max-w-4xl px-6 pb-20">
         <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr]">
           <div className="max-w-sm">
-            <p className="text-[10px] uppercase tracking-[0.26em] text-muted-foreground">First steps</p>
+            <p className="text-[10px] uppercase tracking-[0.26em] text-muted-foreground">{t("firstSteps")}</p>
             <h1 className="mt-5 font-display text-4xl leading-[1.1] text-foreground">
-              Let’s set up one calm space.
+              {t("letSSetUpOneCalm")}
             </h1>
             <p className="mt-5 text-[15px] leading-relaxed text-muted-foreground">
               A care space holds one person’s memories, routines and the people close to them. You will be its owner,
@@ -100,24 +102,24 @@ export default function OnboardingForm({ user }) {
 
           <form onSubmit={submit} className="space-y-7 rounded-3xl border border-border/70 bg-card p-6 shadow-lift sm:p-8">
             <div className="space-y-4">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-accent">The person you care for</p>
+              <p className="text-[10px] uppercase tracking-[0.22em] text-accent">{t("thePersonYouCareFor")}</p>
               <div className="space-y-2">
-                <Label htmlFor="preferred_name">What do they like to be called?</Label>
+                <Label htmlFor="preferred_name">{t("whatDoTheyLikeToBe")}</Label>
                 <Input
                   id="preferred_name"
                   value={form.preferred_name}
                   onChange={set("preferred_name")}
-                  placeholder="Margaret"
+                  placeholder={t("margaret")}
                   maxLength={60}
                 />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="full_name">Full name</Label>
-                  <Input id="full_name" value={form.full_name} onChange={set("full_name")} placeholder="Margaret Ellis" maxLength={120} />
+                  <Label htmlFor="full_name">{t("fullName")}</Label>
+                  <Input id="full_name" value={form.full_name} onChange={set("full_name")} placeholder={t("margaretEllis")} maxLength={120} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="birth_year">Year of birth</Label>
+                  <Label htmlFor="birth_year">{t("yearOfBirth")}</Label>
                   <Input
                     id="birth_year"
                     inputMode="numeric"
@@ -129,36 +131,36 @@ export default function OnboardingForm({ user }) {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="home_town">Where is home?</Label>
-                <Input id="home_town" value={form.home_town} onChange={set("home_town")} placeholder="Whitby" maxLength={120} />
+                <Label htmlFor="home_town">{t("whereIsHome")}</Label>
+                <Input id="home_town" value={form.home_town} onChange={set("home_town")} placeholder={t("whitby")} maxLength={120} />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="about">A little about them</Label>
+                <Label htmlFor="about">{t("aLittleAboutThem")}</Label>
                 <Textarea
                   id="about"
                   value={form.about}
                   onChange={set("about")}
                   rows={3}
-                  placeholder="Loves the garden, strong tea and her grandchildren."
+                  placeholder={t("lovesTheGardenStrongTeaAnd")}
                   maxLength={2000}
                 />
               </div>
             </div>
 
             <div className="space-y-4 border-t border-border/70 pt-6">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-accent">The care space</p>
+              <p className="text-[10px] uppercase tracking-[0.22em] text-accent">{t("theCareSpace")}</p>
               <div className="space-y-2">
-                <Label htmlFor="space_name">Name of this space</Label>
+                <Label htmlFor="space_name">{t("nameOfThisSpace")}</Label>
                 <Input
                   id="space_name"
                   value={form.space_name}
                   onChange={set("space_name")}
-                  placeholder="Margaret’s care space"
+                  placeholder={t("margaretSCareSpace")}
                   maxLength={80}
                 />
               </div>
               <div className="space-y-2">
-                <Label>Their timezone</Label>
+                <Label>{t("theirTimezone")}</Label>
                 <Select value={form.timezone} onValueChange={(value) => setForm((current) => ({ ...current, timezone: value }))}>
                   <SelectTrigger>
                     <SelectValue />
@@ -171,14 +173,14 @@ export default function OnboardingForm({ user }) {
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-xs text-muted-foreground">Reminders follow this timezone, not the viewer’s.</p>
+                <p className="text-xs text-muted-foreground">{t("remindersFollowThisTimezoneNotThe")}</p>
               </div>
             </div>
 
             <div className="space-y-4 border-t border-border/70 pt-6">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-accent">Their sign-in</p>
+              <p className="text-[10px] uppercase tracking-[0.22em] text-accent">{t("theirSignIn")}</p>
               <div className="space-y-2">
-                <Label htmlFor="patient_email">Their email (optional)</Label>
+                <Label htmlFor="patient_email">{t("theirEmailOptional")}</Label>
                 <Input
                   id="patient_email"
                   type="email"

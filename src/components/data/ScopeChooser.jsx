@@ -1,6 +1,7 @@
 import { AlertTriangle } from "lucide-react";
 import { SCOPE_COPY } from "@/lib/erasure";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 /**
  * Choosing what an erasure covers. The two options are described in full,
@@ -8,8 +9,9 @@ import { cn } from "@/lib/utils";
  * emptying the house.
  */
 export default function ScopeChooser({ value, onChange, ownerBlocked }) {
+  const { t } = useLanguage();
   return (
-    <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="What should be erased">
+    <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label={t("whatShouldBeErased")}>
       {Object.entries(SCOPE_COPY).map(([key, copy]) => {
         const selected = value === key;
         const blocked = key === "account" && ownerBlocked;
@@ -41,7 +43,7 @@ export default function ScopeChooser({ value, onChange, ownerBlocked }) {
             {blocked ? (
               <span className="mt-2 flex items-start gap-1.5 text-xs text-warm-foreground">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-                Your account holds this care space, so it cannot be erased on its own.
+                {t("yourAccountHoldsThisCareSpace")}
               </span>
             ) : null}
           </button>

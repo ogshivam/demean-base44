@@ -10,6 +10,7 @@ import { initials } from "@/lib/datetime";
 import { compressImage } from "@/lib/imageCompression";
 import { setMemberPhoto, setMemberVoice, updateMemberGrants } from "@/lib/fns/access";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 const toValue = (grants) => {
   const map = {};
@@ -23,6 +24,7 @@ const ROLE_LABEL = { owner: "Owner", caregiver: "Caregiver", contributor: "Contr
 
 /** One member of the care space, with their exact permissions. */
 export default function MemberCard({ member, isOwner, onRevoke }) {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const fileInput = useRef(null);
   const voiceInput = useRef(null);
@@ -165,9 +167,9 @@ export default function MemberCard({ member, isOwner, onRevoke }) {
           {ROLE_LABEL[member.role] || member.role}
         </span>
         {member.status === "pending" ? (
-          <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-muted-foreground">Not signed in yet</span>
+          <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-muted-foreground">{t("notSignedInYet")}</span>
         ) : null}
-        {member.status === "revoked" ? <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-[11px] font-medium text-destructive">Access revoked</span> : null}
+        {member.status === "revoked" ? <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-[11px] font-medium text-destructive">{t("accessRevoked")}</span> : null}
         {editable ? (
           <Button variant="ghost" size="sm" className="rounded-full text-xs" onClick={() => setOpen((current) => !current)}>
             Permissions
@@ -187,7 +189,7 @@ export default function MemberCard({ member, isOwner, onRevoke }) {
               onClick={() => onRevoke(member)}
             >
               <ShieldOff className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.8} />
-              Remove access
+              {t("removeAccess")}
             </Button>
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="sm" className="rounded-full text-xs" onClick={() => { setValue(initial); setOpen(false); }}>

@@ -10,6 +10,7 @@ import {
 import { formatDateShort } from "@/lib/datetime";
 import { QUADRANTS, quadrantFor } from "@/lib/priority-quadrants";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 const QUADRANT_STYLE = {
   "urgent-important": "bg-destructive/10 text-destructive",
@@ -42,6 +43,7 @@ export default function PriorityCard({
   onDragEnd,
   dragging = false,
 }) {
+  const { t } = useLanguage();
   const done = item.status === "done";
   const quadrant = quadrantFor(item);
   const canMove = data.can_edit && !!onMove && !done;
@@ -115,7 +117,7 @@ export default function PriorityCard({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-60">
-                <DropdownMenuLabel className="text-[11px] font-normal text-muted-foreground">Move to</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-[11px] font-normal text-muted-foreground">{t("moveTo")}</DropdownMenuLabel>
                 {QUADRANTS.map((target) => (
                   <DropdownMenuItem
                     key={target.key}
@@ -140,7 +142,7 @@ export default function PriorityCard({
             </Button>
           ) : null}
           {data.can_edit ? (
-            <Button variant="ghost" size="icon" className="h-11 w-11 rounded-full" onClick={() => onEdit(item)} aria-label="Edit item">
+            <Button variant="ghost" size="icon" className="h-11 w-11 rounded-full" onClick={() => onEdit(item)} aria-label={t("editItem")}>
               <Pencil className="h-3.5 w-3.5" strokeWidth={1.8} />
             </Button>
           ) : null}
@@ -150,7 +152,7 @@ export default function PriorityCard({
               size="icon"
               className="h-11 w-11 rounded-full text-muted-foreground hover:text-destructive"
               onClick={() => onDelete(item)}
-              aria-label="Archive item"
+              aria-label={t("archiveItem")}
             >
               <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} />
             </Button>

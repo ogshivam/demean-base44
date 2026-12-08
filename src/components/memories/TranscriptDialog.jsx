@@ -13,12 +13,14 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { saveTranscript } from "@/lib/fns/memories";
+import { useLanguage } from "@/lib/language";
 
 /**
  * A transcript is only ever a suggestion: nothing is written to the memory
  * until a caregiver reads it, can edit it, and chooses to keep it.
  */
 export default function TranscriptDialog({ open, onOpenChange, assetId, draft, onDraftChange }) {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [error, setError] = useState("");
 
@@ -41,7 +43,7 @@ export default function TranscriptDialog({ open, onOpenChange, assetId, draft, o
     <Dialog open={open} onOpenChange={(next) => (save.isPending ? null : onOpenChange(next))}>
       <DialogContent className="max-h-[92vh] overflow-y-auto rounded-2xl sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">Check the transcript</DialogTitle>
+          <DialogTitle className="font-display text-2xl">{t("checkTheTranscript")}</DialogTitle>
           <DialogDescription className="leading-relaxed">
             A transcription service wrote this from the recording, so it may mishear names or places. Edit anything that is
             wrong. Nothing is kept until you choose.
@@ -54,7 +56,7 @@ export default function TranscriptDialog({ open, onOpenChange, assetId, draft, o
             onChange={(event) => onDraftChange(event.target.value)}
             rows={9}
             maxLength={6000}
-            aria-label="Transcript"
+            aria-label={t("transcript")}
           />
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
         </div>
@@ -69,7 +71,7 @@ export default function TranscriptDialog({ open, onOpenChange, assetId, draft, o
             onClick={() => save.mutate(false)}
             disabled={!draft.trim() || save.isPending}
           >
-            Keep transcript only
+            {t("keepTranscriptOnly")}
           </Button>
           <Button className="rounded-full px-6" onClick={() => save.mutate(true)} disabled={!draft.trim() || save.isPending}>
             {save.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}

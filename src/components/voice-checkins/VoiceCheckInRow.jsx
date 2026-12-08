@@ -14,7 +14,7 @@ import { useLanguage } from "@/lib/language";
 
 /** One recorded check-in, read by a caregiver: the words, a draft, and a choice. */
 export default function VoiceCheckInRow({ entry, canReview }) {
-  const { language } = useLanguage();
+  const { t, language } = useLanguage();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(entry.followup_requested === true);
   const [note, setNote] = useState(entry.caregiver_note || "");
@@ -73,7 +73,7 @@ export default function VoiceCheckInRow({ entry, canReview }) {
           {entry.followup_requested ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-warm/20 px-3 py-1 text-sm text-foreground">
               <HandHeart className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-              Asked for help
+              {t("askedForHelp")}
             </span>
           ) : null}
           <Button variant="ghost" size="sm" className="rounded-full" onClick={() => setOpen((current) => !current)} aria-expanded={open}>
@@ -91,16 +91,16 @@ export default function VoiceCheckInRow({ entry, canReview }) {
         <div className="mt-4 space-y-4">
           {entry.transcript ? (
             <div className="rounded-2xl bg-secondary/40 px-4 py-3">
-              <p className="text-sm font-medium text-muted-foreground">What was said</p>
+              <p className="text-sm font-medium text-muted-foreground">{t("whatWasSaid")}</p>
               <p className="mt-1 whitespace-pre-line text-base leading-relaxed text-foreground">{entry.transcript}</p>
             </div>
           ) : (
-            <p className="text-base text-muted-foreground">Nothing was written down for this day.</p>
+            <p className="text-base text-muted-foreground">{t("nothingWasWrittenDownForThis")}</p>
           )}
 
           {entry.ai_summary ? (
             <div className="rounded-2xl border border-support/30 bg-support/[0.06] px-4 py-3">
-              <p className="text-sm font-medium text-foreground">AI draft summary</p>
+              <p className="text-sm font-medium text-foreground">{t("aiDraftSummary")}</p>
               <p className="mt-1 text-base leading-relaxed text-foreground">{entry.ai_summary}</p>
               <p className="mt-2 text-sm text-muted-foreground">
                 {entry.summary_approved ? "Approved by a caregiver." : "Not approved yet. Read it before relying on it."}
@@ -145,7 +145,7 @@ export default function VoiceCheckInRow({ entry, canReview }) {
 
               <div className="space-y-2">
                 <label htmlFor={`note-${entry.id}`} className="text-sm font-medium text-muted-foreground">
-                  Your own note (never written by AI)
+                  {t("yourOwnNoteNeverWrittenBy")}
                 </label>
                 <Textarea
                   id={`note-${entry.id}`}
@@ -154,10 +154,10 @@ export default function VoiceCheckInRow({ entry, canReview }) {
                   rows={2}
                   maxLength={600}
                   className="text-base"
-                  placeholder="Anything you want to remember about today."
+                  placeholder={t("anythingYouWantToRememberAbout")}
                 />
                 <Button size="sm" className="rounded-full" onClick={() => saveNote.mutate()} disabled={saveNote.isPending}>
-                  Save note
+                  {t("saveNote")}
                 </Button>
               </div>
             </>

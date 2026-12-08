@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import SuggestionPanel from "@/components/memories/SuggestionPanel";
 import { deleteMemory, getMemory } from "@/lib/fns/memories";
 import { useMediaUrls } from "@/lib/useMediaUrls";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/memories/$memoryId")({
   head: () => ({ meta: [{ title: "Memory — Demean" }] }),
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/_authed/caregiver/memories/$memoryId")({
 });
 
 function MemoryDetailPage() {
+  const { t } = useLanguage();
   const { memoryId } = Route.useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -66,7 +68,7 @@ function MemoryDetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link to="/caregiver/memories" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" strokeWidth={1.8} />
-          All memories
+          {t("allMemories")}
         </Link>
         <div className="flex items-center gap-2">
           {data.can_edit ? (
@@ -79,7 +81,7 @@ function MemoryDetailPage() {
             <Button
               variant="ghost"
               className="rounded-full text-destructive hover:bg-destructive/10"
-              aria-label="Archive this memory"
+              aria-label={t("archiveThisMemory")}
               onClick={() => setConfirmOpen(true)}
             >
               <Trash2 className="mr-2 h-4 w-4" strokeWidth={1.8} />
@@ -112,7 +114,7 @@ function MemoryDetailPage() {
             ))
           ) : (
             <div className="rounded-3xl border border-dashed border-border bg-card/40 px-6 py-16 text-center text-sm text-muted-foreground">
-              This memory has no photographs yet.
+              {t("thisMemoryHasNoPhotographsYet")}
             </div>
           )}
         </div>
@@ -128,7 +130,7 @@ function MemoryDetailPage() {
           {memory.body ? (
             <p className="whitespace-pre-line text-[15px] leading-relaxed text-foreground/90">{memory.body}</p>
           ) : (
-            <p className="text-sm italic text-muted-foreground">No story written for this memory yet.</p>
+            <p className="text-sm italic text-muted-foreground">{t("noStoryWrittenForThisMemory")}</p>
           )}
 
           <div className="space-y-3 border-t border-border/70 pt-5">
@@ -137,7 +139,7 @@ function MemoryDetailPage() {
               {data.can_edit ? (
                 <Button variant="ghost" size="sm" className="rounded-full" onClick={() => setRecorderOpen(true)}>
                   <Mic className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.8} />
-                  Add a voice note
+                  {t("addAVoiceNote")}
                 </Button>
               ) : null}
             </div>
@@ -149,7 +151,7 @@ function MemoryDetailPage() {
               </div>
             ) : (
               <p className="text-sm leading-relaxed text-muted-foreground">
-                No recordings yet. A familiar voice is often the most comforting part of a memory.
+                {t("noRecordingsYetAFamiliarVoice")}
               </p>
             )}
           </div>
@@ -215,8 +217,8 @@ function MemoryDetailPage() {
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title="Archive this memory?"
-        description="It will be hidden from today's screens, from reminders and from the companion. Its photographs and history are kept, and you can restore it from Archived."
+        title={t("archiveThisMemory2")}
+        description={t("itWillBeHiddenFromToday")}
         confirmLabel="Archive memory"
         destructive
         onConfirm={() => removal.mutateAsync()}

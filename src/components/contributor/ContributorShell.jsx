@@ -3,12 +3,14 @@ import { LogOut } from "lucide-react";
 import Brand from "@/components/Brand";
 import { Button } from "@/components/ui/button";
 import { useSignOut } from "@/lib/useSignOut";
+import { useLanguage } from "@/lib/language";
 
 /**
  * The whole of a contributor's world: share a story, read back what happened to
  * it. No care-space administration is reachable from here.
  */
 export default function ContributorShell({ membership, user, children }) {
+  const { t } = useLanguage();
   const signOut = useSignOut();
 
   return (
@@ -25,7 +27,7 @@ export default function ContributorShell({ membership, user, children }) {
             <span className="hidden max-w-[14rem] truncate text-xs text-muted-foreground sm:inline">{user.email}</span>
             <Button variant="ghost" size="sm" className="rounded-full" onClick={signOut}>
               <LogOut className="mr-1.5 h-4 w-4" strokeWidth={1.7} />
-              Sign out
+              {t("signout")}
             </Button>
           </div>
         </div>
@@ -36,7 +38,7 @@ export default function ContributorShell({ membership, user, children }) {
       <footer className="mx-auto w-full max-w-3xl px-5 pb-10 text-xs text-muted-foreground">
         Your name appears on what you share.{" "}
         <Link to="/data" className="underline underline-offset-2 hover:text-foreground">
-          Your data
+          {t("data")}
         </Link>
       </footer>
     </div>

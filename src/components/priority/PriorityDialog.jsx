@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { savePriority } from "@/lib/fns/priority";
+import { useLanguage } from "@/lib/language";
 
 const blank = {
   title: "",
@@ -30,6 +31,7 @@ const blank = {
 
 /** One item on the caregiver's own board — a working list, never a clinical note. */
 export default function PriorityDialog({ open, onOpenChange, item = null, owners = [] }) {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [form, setForm] = useState(blank);
   const [error, setError] = useState("");
@@ -86,37 +88,37 @@ export default function PriorityDialog({ open, onOpenChange, item = null, owners
         <DialogHeader>
           <DialogTitle>{item ? "Edit this item" : "Add to the board"}</DialogTitle>
           <DialogDescription>
-            Something a caregiver wants to keep in view. This is a working list, not a medical record.
+            {t("somethingACaregiverWantsToKeep")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="priority-title">What needs doing</Label>
+            <Label htmlFor="priority-title">{t("whatNeedsDoing")}</Label>
             <Input
               id="priority-title"
               value={form.title}
               onChange={(event) => set("title")(event.target.value)}
-              placeholder="Order the new glasses"
+              placeholder={t("orderTheNewGlasses")}
               maxLength={140}
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="priority-detail">Detail (optional)</Label>
+            <Label htmlFor="priority-detail">{t("detailOptional")}</Label>
             <Textarea
               id="priority-detail"
               value={form.detail}
               onChange={(event) => set("detail")(event.target.value)}
               rows={3}
               maxLength={600}
-              placeholder="Anything the next person needs to know"
+              placeholder={t("anythingTheNextPersonNeedsTo")}
             />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <fieldset className="space-y-2">
-              <legend className="text-sm font-medium leading-none">Place it on the board</legend>
+              <legend className="text-sm font-medium leading-none">{t("placeItOnTheBoard")}</legend>
               <div className="flex flex-wrap gap-2">
                 <Button
                   type="button"
@@ -139,10 +141,10 @@ export default function PriorityDialog({ open, onOpenChange, item = null, owners
                   Important
                 </Button>
               </div>
-              <p className="text-xs text-muted-foreground">Choose either, both, or neither. You can change this later.</p>
+              <p className="text-xs text-muted-foreground">{t("chooseEitherBothOrNeitherYou")}</p>
             </fieldset>
             <div className="space-y-1.5">
-              <Label htmlFor="priority-due">Date (optional)</Label>
+              <Label htmlFor="priority-due">{t("dateOptional")}</Label>
               <Input
                 id="priority-due"
                 type="date"
@@ -154,10 +156,10 @@ export default function PriorityDialog({ open, onOpenChange, item = null, owners
 
           {owners.length ? (
             <div className="space-y-1.5">
-              <Label>Who is looking after it</Label>
+              <Label>{t("whoIsLookingAfterIt")}</Label>
               <Select value={form.owner_member_id || "none"} onValueChange={(value) => set("owner_member_id")(value === "none" ? "" : value)}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Anyone" />
+                  <SelectValue placeholder={t("anyone")} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Anyone</SelectItem>

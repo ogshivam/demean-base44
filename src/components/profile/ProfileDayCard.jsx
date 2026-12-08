@@ -1,9 +1,11 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useLanguage } from "@/lib/language";
 
 /** The shape of a familiar day, and the hours that should stay quiet. */
 export default function ProfileDayCard({ form, set, disabled }) {
+  const { t } = useLanguage();
   const time = (key) => ({
     type: "time",
     value: form[key] ?? "",
@@ -13,19 +15,19 @@ export default function ProfileDayCard({ form, set, disabled }) {
 
   return (
     <section className="rounded-3xl border border-border bg-card p-6">
-      <h2 className="font-display text-xl text-foreground">Their day</h2>
+      <h2 className="font-display text-xl text-foreground">{t("theirDay")}</h2>
       <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-        Shared with the patient. The companion uses this to keep its questions and suggestions gentle and well timed.
+        {t("sharedWithThePatientTheCompanion")}
       </p>
 
       <div className="mt-5 space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="profile-routine">The usual routine</Label>
+          <Label htmlFor="profile-routine">{t("theUsualRoutine")}</Label>
           <Textarea
             id="profile-routine"
             rows={3}
             maxLength={600}
-            placeholder="Tea and the newspaper at seven, a short walk before lunch, rest in the afternoon."
+            placeholder={t("teaAndTheNewspaperAtSeven")}
             value={form.preferred_routine ?? ""}
             onChange={(event) => set("preferred_routine")(event.target.value)}
             disabled={disabled}
@@ -42,16 +44,16 @@ export default function ProfileDayCard({ form, set, disabled }) {
             <Input id="profile-sleep" {...time("sleep_time")} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="profile-quiet-start">Quiet from</Label>
+            <Label htmlFor="profile-quiet-start">{t("quietFrom")}</Label>
             <Input id="profile-quiet-start" {...time("quiet_start")} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="profile-quiet-end">Quiet until</Label>
+            <Label htmlFor="profile-quiet-end">{t("quietUntil")}</Label>
             <Input id="profile-quiet-end" {...time("quiet_end")} />
           </div>
         </div>
         <p className="text-xs text-muted-foreground">
-          Quiet hours are a guide for the care team. Each person can also pause their own notifications.
+          {t("quietHoursAreAGuideFor")}
         </p>
       </div>
     </section>

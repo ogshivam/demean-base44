@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatDateTime } from "@/lib/datetime";
 import { listAudit } from "@/lib/fns/access";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/activity")({
   head: () => ({ meta: [{ title: "Activity — Demean" }] }),
@@ -28,17 +29,18 @@ const GROUP_LABELS = {
 };
 
 function ActivityPage() {
+  const { t } = useLanguage();
   const [filter, setFilter] = useState("all");
   const { data, isLoading, error } = useQuery({ queryKey: ["audit"], queryFn: () => listAudit({ data: {} }) });
 
   if (error) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Activity" />
+        <PageHeader title={t("activity")} />
         <EmptyState
           icon={ShieldCheck}
-          title="You cannot see this history"
-          body="Viewing activity needs to be granted by the owner of this care space."
+          title={t("youCannotSeeThisHistory")}
+          body={t("viewingActivityNeedsToBeGranted")}
         />
       </div>
     );
@@ -59,7 +61,7 @@ function ActivityPage() {
   return (
     <div className="space-y-7">
       <PageHeader
-        title="Activity"
+        title={t("activity")}
         description={
           data.can_view_audit
             ? "Every access and change in this care space, with who did it and when. Records are written by the server, never by the browser."
@@ -103,7 +105,7 @@ function ActivityPage() {
           </ul>
         </div>
       ) : (
-        <EmptyState icon={History} title="Nothing recorded yet" body="Changes to memories, reminders and access will appear here." />
+        <EmptyState icon={History} title={t("nothingRecordedYet")} body={t("changesToMemoriesRemindersAndAccess")} />
       )}
     </div>
   );

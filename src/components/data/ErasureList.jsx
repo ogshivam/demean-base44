@@ -5,11 +5,13 @@ import RequestStatus from "@/components/data/RequestStatus";
 import { Button } from "@/components/ui/button";
 import { statusOf } from "@/lib/erasure";
 import { cancelErasure } from "@/lib/fns/erasure";
+import { useLanguage } from "@/lib/language";
 
 const when = (value) => (value ? new Date(value).toLocaleString("en-GB", { timeZone: "UTC" }) + " UTC" : "");
 
 /** What happened to each request this person has made. */
 export default function ErasureList({ items }) {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
 
   const cancel = useMutation({
@@ -22,7 +24,7 @@ export default function ErasureList({ items }) {
   });
 
   if (!items.length) {
-    return <p className="text-sm text-muted-foreground">You have not made an erasure request.</p>;
+    return <p className="text-sm text-muted-foreground">{t("youHaveNotMadeAnErasure")}</p>;
   }
 
   return (
@@ -56,7 +58,7 @@ export default function ErasureList({ items }) {
             {item.deletion_report && item.status === "completed" ? (
               <details className="mt-2 text-xs text-muted-foreground">
                 <summary className="cursor-pointer font-medium text-foreground/80">
-                  What was deleted, and what was kept
+                  {t("whatWasDeletedAndWhatWas")}
                 </summary>
                 <div className="mt-2 space-y-1 whitespace-pre-line">{item.deletion_report}</div>
               </details>
@@ -71,7 +73,7 @@ export default function ErasureList({ items }) {
                 disabled={cancel.isPending}
               >
                 <X className="mr-1.5 h-4 w-4" strokeWidth={1.8} />
-                Cancel this request
+                {t("cancelThisRequest")}
               </Button>
             ) : null}
           </div>

@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import LoadingScreen from "@/components/app/LoadingScreen";
 import OnboardingForm from "@/components/onboarding/OnboardingForm";
 import { useCareSpace } from "@/lib/useCareSpace";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/onboarding")({
   head: () => ({ meta: [{ title: "Set up your care space — Demean" }] }),
@@ -10,6 +11,7 @@ export const Route = createFileRoute("/_authed/onboarding")({
 });
 
 function OnboardingPage() {
+  const { t } = useLanguage();
   const { data, isLoading } = useCareSpace();
   const navigate = useNavigate();
 
@@ -21,7 +23,7 @@ function OnboardingPage() {
     });
   }, [data, navigate]);
 
-  if (isLoading) return <LoadingScreen label="Checking your account" />;
-  if (data?.membership) return <LoadingScreen label="Opening your care space" />;
+  if (isLoading) return <LoadingScreen label={t("checkingYourAccount")} />;
+  if (data?.membership) return <LoadingScreen label={t("openingYourCareSpace")} />;
   return <OnboardingForm user={data?.user} />;
 }

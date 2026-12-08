@@ -8,6 +8,7 @@ import HowItWorks from "@/components/welcome/HowItWorks";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/AuthContext";
 import { bootstrapQuery } from "@/lib/useCareSpace";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -24,6 +25,7 @@ export const Route = createFileRoute("/")({
 });
 
 function WelcomePage() {
+  const { t } = useLanguage();
   const { navigateToLogin, isLoadingAuth, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const { data } = useQuery({ ...bootstrapQuery, enabled: isAuthenticated });
@@ -60,7 +62,7 @@ function WelcomePage() {
             className="rounded-full px-4 text-sm font-medium text-muted-foreground hover:text-foreground"
             onClick={navigateToLogin}
           >
-            Sign in
+            {t("signIn")}
           </Button>
           <Button
             className="hidden rounded-full px-5 sm:inline-flex"
@@ -79,10 +81,10 @@ function WelcomePage() {
               Memory &amp; daily-life companion
             </p>
             <h1 className="mt-6 font-display text-[2.75rem] leading-[1.04] tracking-[-0.01em] text-foreground sm:text-6xl">
-              A quiet place for the memories that hold a family together.
+              {t("aQuietPlaceForTheMemories")}
             </h1>
             <p className="mt-7 max-w-md text-[17px] leading-relaxed text-muted-foreground">
-              Demean brings photographs, family stories and daily routines together in one calm place, helping families stay connected through the moments that matter.
+              {t("demeanBringsPhotographsFamilyStoriesAnd")}
             </p>
 
             <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -102,18 +104,18 @@ function WelcomePage() {
                 onClick={navigateToLogin}
                 disabled={isLoadingAuth}
               >
-                Create a care space
+                {t("createACareSpace")}
               </Button>
             </div>
 
             <ul className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 text-[13px] text-muted-foreground">
               <li className="flex items-center gap-2">
                 <Lock className="h-3.5 w-3.5 text-primary/70" strokeWidth={1.8} />
-                Private by default
+                {t("privateByDefault")}
               </li>
               <li className="flex items-center gap-2">
                 <ShieldCheck className="h-3.5 w-3.5 text-primary/70" strokeWidth={1.8} />
-                Only the people you invite
+                {t("onlyThePeopleYouInvite")}
               </li>
             </ul>
           </div>
@@ -124,8 +126,8 @@ function WelcomePage() {
         <HowItWorks />
 
         <section className="mt-24 rounded-[2rem] border border-border bg-card p-7 shadow-soft sm:p-12" aria-labelledby="features-heading">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">Made for everyday care</p>
-          <h2 id="features-heading" className="mt-4 max-w-2xl font-display text-3xl text-foreground sm:text-4xl">Familiar moments, shared by the people who care.</h2>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">{t("madeForEverydayCare")}</p>
+          <h2 id="features-heading" className="mt-4 max-w-2xl font-display text-3xl text-foreground sm:text-4xl">{t("familiarMomentsSharedByThePeople")}</h2>
           <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {[
               { icon: Images, title: "Keep their stories", text: "Gather memories, photographs and recordings in a shared family space." },
@@ -143,35 +145,35 @@ function WelcomePage() {
         </section>
         <section className="mt-20 grid items-center gap-10 lg:grid-cols-2" aria-labelledby="together-heading">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">For families, together</p>
-            <h2 id="together-heading" className="mt-4 font-display text-3xl leading-tight sm:text-4xl">Care feels lighter when the little details are shared.</h2>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground">Whether family is nearby or in another city, bring their stories together and give caregivers a clearer picture of the day.</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">{t("forFamiliesTogether")}</p>
+            <h2 id="together-heading" className="mt-4 font-display text-3xl leading-tight sm:text-4xl">{t("careFeelsLighterWhenTheLittle")}</h2>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground">{t("whetherFamilyIsNearbyOrIn")}</p>
             <ol className="mt-7 space-y-4 text-sm leading-relaxed text-foreground">
-              <li><strong>1. Create a care space.</strong> Set up a shared place around the person you care for.</li>
-              <li><strong>2. Invite trusted people.</strong> Choose who can contribute and what they can access.</li>
-              <li><strong>3. Build familiar routines.</strong> Add reminders, photographs and stories over time.</li>
+              <li><strong>1. Create a care space.</strong> {t("setUpASharedPlaceAround")}</li>
+              <li><strong>2. Invite trusted people.</strong> {t("chooseWhoCanContributeAndWhat")}</li>
+              <li><strong>3. Build familiar routines.</strong> {t("addRemindersPhotographsAndStoriesOver")}</li>
             </ol>
           </div>
-          <div className="[perspective:900px]" aria-label="An example of a family care space">
+          <div className="[perspective:900px]" aria-label={t("anExampleOfAFamilyCare")}>
             <div className="rounded-3xl border border-border bg-card p-6 shadow-lift motion-safe:transition-transform motion-safe:duration-500 lg:[transform:rotateY(7deg)_rotateX(3deg)] lg:hover:[transform:rotateY(0deg)_rotateX(0deg)]">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">A day, together</p>
-              <p className="mt-3 font-display text-2xl">A little more familiar</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">{t("aDayTogether")}</p>
+              <p className="mt-3 font-display text-2xl">{t("aLittleMoreFamiliar")}</p>
               <div className="mt-6 space-y-3">
-                <div className="rounded-2xl bg-secondary p-4"><p className="text-xs text-muted-foreground">MORNING</p><p className="mt-1 font-medium">Tea and a familiar routine</p></div>
-                <div className="rounded-2xl bg-accent/10 p-4"><p className="text-xs text-muted-foreground">A FAMILY MEMORY</p><p className="mt-1 font-medium">Stories worth hearing again</p></div>
-                <div className="rounded-2xl border border-border p-4"><p className="text-xs text-muted-foreground">FAMILY CIRCLE</p><p className="mt-1 font-medium">A shared place for loved ones</p></div>
+                <div className="rounded-2xl bg-secondary p-4"><p className="text-xs text-muted-foreground">MORNING</p><p className="mt-1 font-medium">{t("teaAndAFamiliarRoutine")}</p></div>
+                <div className="rounded-2xl bg-accent/10 p-4"><p className="text-xs text-muted-foreground">{t("aFamilyMemory")}</p><p className="mt-1 font-medium">{t("storiesWorthHearingAgain")}</p></div>
+                <div className="rounded-2xl border border-border p-4"><p className="text-xs text-muted-foreground">{t("familyCircle")}</p><p className="mt-1 font-medium">{t("aSharedPlaceForLovedOnes")}</p></div>
               </div>
-              <p className="mt-4 text-xs text-muted-foreground">Illustrative example</p>
+              <p className="mt-4 text-xs text-muted-foreground">{t("illustrativeExample")}</p>
             </div>
           </div>
         </section>
         <section className="mt-12 flex flex-col items-start justify-between gap-6 rounded-[2rem] bg-primary p-8 text-primary-foreground sm:flex-row sm:items-center sm:p-12">
-          <div><HeartHandshake className="h-7 w-7" aria-hidden="true" /><h2 className="mt-4 font-display text-2xl sm:text-3xl">Make room for the stories you share.</h2><p className="mt-2 max-w-xl text-sm leading-relaxed text-primary-foreground/85">Start a care space for your family and build it together, at your own pace.</p></div>
-          <Button variant="secondary" size="lg" className="shrink-0 rounded-full" onClick={navigateToLogin} disabled={isLoadingAuth}>Get started <ArrowRight className="ml-2 h-4 w-4" /></Button>
+          <div><HeartHandshake className="h-7 w-7" aria-hidden="true" /><h2 className="mt-4 font-display text-2xl sm:text-3xl">{t("makeRoomForTheStoriesYou")}</h2><p className="mt-2 max-w-xl text-sm leading-relaxed text-primary-foreground/85">{t("startACareSpaceForYour")}</p></div>
+          <Button variant="secondary" size="lg" className="shrink-0 rounded-full" onClick={navigateToLogin} disabled={isLoadingAuth}>{t("getStarted")} <ArrowRight className="ml-2 h-4 w-4" /></Button>
         </section>
 
         <footer className="mt-16 flex flex-col gap-3 border-t border-border/70 pt-8 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>Demean is a companion, not a medical device. It never diagnoses or advises on care.</p>
+          <p>{t("demeanIsACompanionNotA")}</p>
           <p className="text-muted-foreground/80">© Demean</p>
         </footer>
       </main>

@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { WEEKDAYS } from "@/lib/datetime";
 import { saveReminder } from "@/lib/fns/reminders";
+import { useLanguage } from "@/lib/language";
 
 const blank = {
   title: "",
@@ -36,6 +37,7 @@ const blank = {
 
 /** Creating or changing one reminder. Times follow the care space's timezone. */
 export default function ReminderDialog({ open, onOpenChange, reminder = null, defaults = null }) {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [form, setForm] = useState(blank);
   const [error, setError] = useState("");
@@ -112,29 +114,29 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">{reminder ? "Edit reminder" : "New reminder"}</DialogTitle>
           <DialogDescription className="leading-relaxed">
-            A reminder shows on the Today screen at its time. It is never treated as proof that something was done.
+            {t("aReminderShowsOnTheToday")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-5">
           <div className="space-y-2">
-            <Label htmlFor="reminder-title">What is it for?</Label>
+            <Label htmlFor="reminder-title">{t("whatIsItFor")}</Label>
             <Input
               id="reminder-title"
               value={form.title}
               onChange={(event) => set("title")(event.target.value)}
-              placeholder="Morning tablets"
+              placeholder={t("morningTablets")}
               maxLength={120}
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="reminder-note">A gentle note (optional)</Label>
+            <Label htmlFor="reminder-note">{t("aGentleNoteOptional")}</Label>
             <Input
               id="reminder-note"
               value={form.note}
               onChange={(event) => set("note")(event.target.value)}
-              placeholder="After breakfast, with water"
+              placeholder={t("afterBreakfastWithWater")}
               maxLength={500}
             />
           </div>
@@ -150,17 +152,17 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
               />
             </div>
             <div className="space-y-2">
-              <Label>How often</Label>
+              <Label>{t("howOften")}</Label>
               <Select value={form.recurrence} onValueChange={set("recurrence")}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="daily">Every day</SelectItem>
-                  <SelectItem value="weekly">Once a week</SelectItem>
-                  <SelectItem value="monthly">Once a month</SelectItem>
-                  <SelectItem value="custom">At my own interval</SelectItem>
-                  <SelectItem value="once">Just once</SelectItem>
+                  <SelectItem value="daily">{t("everyDay")}</SelectItem>
+                  <SelectItem value="weekly">{t("onceAWeek")}</SelectItem>
+                  <SelectItem value="monthly">{t("onceAMonth")}</SelectItem>
+                  <SelectItem value="custom">{t("atMyOwnInterval")}</SelectItem>
+                  <SelectItem value="once">{t("justOnce")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -168,7 +170,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
 
           {form.recurrence === "weekly" ? (
             <div className="space-y-2">
-              <Label>Which day</Label>
+              <Label>{t("whichDay")}</Label>
               <Select value={String(form.weekday)} onValueChange={(value) => set("weekday")(Number(value))}>
                 <SelectTrigger>
                   <SelectValue />
@@ -186,7 +188,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
 
           {form.recurrence === "monthly" ? (
             <div className="space-y-2">
-              <Label htmlFor="reminder-month-day">Which day of the month</Label>
+              <Label htmlFor="reminder-month-day">{t("whichDayOfTheMonth")}</Label>
               <Input
                 id="reminder-month-day"
                 type="number"
@@ -196,25 +198,25 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
                 onChange={(event) => set("month_day")(Number(event.target.value))}
               />
               <p className="text-xs leading-relaxed text-muted-foreground">
-                In a shorter month the 31st falls on its last day.
+                {t("inAShorterMonthTheSt")}
               </p>
             </div>
           ) : null}
 
           {form.recurrence === "custom" ? (
             <div className="space-y-2">
-              <Label>How often</Label>
+              <Label>{t("howOften")}</Label>
               <div className="grid grid-cols-[6rem_1fr] gap-3">
                 <Input
                   type="number"
                   min={1}
                   max={365}
-                  aria-label="How many"
+                  aria-label={t("howMany")}
                   value={form.interval_count}
                   onChange={(event) => set("interval_count")(Number(event.target.value))}
                 />
                 <Select value={form.interval_unit} onValueChange={set("interval_unit")}>
-                  <SelectTrigger aria-label="Days, weeks or months apart">
+                  <SelectTrigger aria-label={t("daysWeeksOrMonthsApart")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -239,7 +241,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
 
           {form.recurrence === "once" ? null : (
             <div className="space-y-2">
-              <Label htmlFor="reminder-end-date">Last day (optional)</Label>
+              <Label htmlFor="reminder-end-date">{t("lastDayOptional")}</Label>
               <Input
                 id="reminder-end-date"
                 type="date"
@@ -271,7 +273,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
 
           <div className="flex items-center justify-between rounded-xl border border-border/70 px-4 py-3">
             <div>
-              <p className="text-sm font-medium text-foreground">Ask to confirm when done</p>
+              <p className="text-sm font-medium text-foreground">{t("askToConfirmWhenDone")}</p>
               <p className="text-xs text-muted-foreground">Shows a large “I’ve done this” button.</p>
             </div>
             <Switch checked={form.requires_ack} onCheckedChange={set("requires_ack")} />
@@ -280,7 +282,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
           <div className="flex items-center justify-between rounded-xl border border-border/70 px-4 py-3">
             <div>
               <p className="text-sm font-medium text-foreground">Active</p>
-              <p className="text-xs text-muted-foreground">Paused reminders stay saved but are not shown.</p>
+              <p className="text-xs text-muted-foreground">{t("pausedRemindersStaySavedButAre")}</p>
             </div>
             <Switch checked={form.active} onCheckedChange={set("active")} />
           </div>

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCareTrends } from "@/lib/fns/trends";
 import QueryError from "@/components/common/QueryError";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/trends")({
   head: () => ({ meta: [{ title: "Care trends — Demean" }] }),
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/_authed/caregiver/trends")({
 });
 
 function CareTrendsPage() {
+  const { t } = useLanguage();
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["trends"], queryFn: () => getCareTrends() });
   const who = data?.who || "The person you care for";
 
@@ -24,13 +26,13 @@ function CareTrendsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Care trends"
-        description="Six weeks of the same few counts, so a change is easy to notice and easy to check."
+        title={t("trends")}
+        description={t("sixWeeksOfTheSameFew")}
         actions={
           <Button asChild variant="outline" className="rounded-full">
             <Link to="/caregiver/engagement">
               <Activity className="mr-2 h-4 w-4" aria-hidden="true" />
-              Care engagement
+              {t("engagement")}
             </Link>
           </Button>
         }
@@ -53,8 +55,8 @@ function CareTrendsPage() {
 
           <section className="space-y-2">
             <div className="flex items-baseline justify-between gap-3">
-              <h2 className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Week by week</h2>
-              <p className="text-xs text-muted-foreground">Tap a week to see the records</p>
+              <h2 className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{t("weekByWeek")}</h2>
+              <p className="text-xs text-muted-foreground">{t("tapAWeekToSeeThe")}</p>
             </div>
             {data.weeks.map((week, index) => (
               <WeekRow key={week.start} week={week} isCurrent={index === 0} />
@@ -64,8 +66,8 @@ function CareTrendsPage() {
       ) : (
         <EmptyState
           icon={TrendingUp}
-          title="Not enough to show yet"
-          body="When routines are marked done or check-ins are shared, six weeks of counts appear here."
+          title={t("notEnoughToShowYet")}
+          body={t("whenRoutinesAreMarkedDoneOr")}
         />
       )}
     </div>

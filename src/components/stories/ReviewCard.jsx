@@ -2,9 +2,11 @@ import { Check, CornerUpLeft, Pencil, X } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { Button } from "@/components/ui/button";
 import { formatDateShort } from "@/lib/datetime";
+import { useLanguage } from "@/lib/language";
 
 /** One submission awaiting a caregiver's decision, with its private media. */
 export default function ReviewCard({ story, busy, onApprove, onEdit, onReturn, onReject }) {
+  const { t } = useLanguage();
   const images = (story.assets || []).filter((asset) => asset.kind !== "audio" && asset.url);
   const recordings = (story.assets || []).filter((asset) => asset.kind === "audio" && asset.url);
 
@@ -64,11 +66,11 @@ export default function ReviewCard({ story, busy, onApprove, onEdit, onReturn, o
         </Button>
         <Button variant="outline" className="rounded-full" disabled={busy} onClick={() => onEdit(story)}>
           <Pencil className="mr-1.5 h-4 w-4" strokeWidth={1.8} />
-          Edit before publishing
+          {t("editBeforePublishing")}
         </Button>
         <Button variant="ghost" className="rounded-full" disabled={busy} onClick={() => onReturn(story, "return")}>
           <CornerUpLeft className="mr-1.5 h-4 w-4" strokeWidth={1.8} />
-          Return with a note
+          {t("returnWithANote")}
         </Button>
         <Button
           variant="ghost"

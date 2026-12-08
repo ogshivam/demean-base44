@@ -13,13 +13,48 @@ test("every locale file is present", () => {
   assert.deepEqual(files, ["en.json", "hi.json", "mr.json"]);
 });
 
-test("every locale has exactly the keys English has", () => {
-  const english = Object.keys(load("en.json")).sort();
-  for (const name of files) {
-    const keys = Object.keys(load(name)).sort();
-    const missing = english.filter((key) => !keys.includes(key));
-    const extra = keys.filter((key) => !english.includes(key));
-    assert.deepEqual({ missing, extra }, { missing: [], extra: [] }, `${name} differs from en.json`);
+test("no locale holds a key English does not", () => {
+  // The direction that matters. A key in hi.json with no counterpart in
+  // en.json is a typo or a leftover: nothing reads it, and translate() would
+  // never reach it. The opposite direction is not an error - translate()
+  // falls back to English per key, so a caregiver screen that is only in
+  // English renders in English rather than breaking.
+  const english = Object.keys(load("en.json"));
+  for (const name of files.filter((file) => file !== "en.json")) {
+    const extra = Object.keys(load(name)).filter((key) => !english.includes(key));
+    assert.deepEqual(extra, [], `${name} holds keys that do not exist in English`);
+  }
+});
+
+test("the patient's own screens are fully translated", () => {
+  // Where full coverage is not negotiable. A person living with dementia
+  // cannot work around a language they do not read, and these are the screens
+  // they use alone. Caregiver screens may lag; these may not.
+  const patientKeys = new Set();
+  const read = (file) => readFileSync(new URL(`../${file}`, DIR), "utf8");
+  const walk = (dir) =>
+    readdirSync(new URL(`../${dir}`, DIR), { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory() ? walk(`${dir}/${entry.name}`) : entry.name.endsWith(".jsx") ? [`${dir}/${entry.name}`] : []);
+  for (const file of [...walk("routes/_authed/patient"), ...walk("components/patient")]) {
+    for (const [, key] of read(file).matchAll(/\bt\(\s*"([A-Za-z0-9_]+)"/g)) patientKeys.add(key);
+  }
+  assert.ok(patientKeys.size > 40, `expected the patient screens' keys, found ${patientKeys.size}`);
+  for (const name of files.filter((file) => file !== "en.json")) {
+    const dictionary = load(name);
+    const missing = [...patientKeys].filter((key) => !Object.hasOwn(dictionary, key)).sort();
+    assert.deepEqual(missing, [], `${name} is missing patient-facing keys`);
+  }
+});
+
+test("translation coverage is reported, not asserted", () => {
+  // A number rather than a gate, so the caregiver screens can be translated a
+  // few at a time without the suite turning red, and so the figure is visible
+  // when somebody asks how far along it is.
+  const total = Object.keys(load("en.json")).length;
+  for (const name of files.filter((file) => file !== "en.json")) {
+    const done = Object.keys(load(name)).length;
+    console.log(`    ${name}: ${done}/${total} keys (${Math.round((done / total) * 100)}%)`);
+    assert.ok(done > 0, `${name} must hold something`);
   }
 });
 

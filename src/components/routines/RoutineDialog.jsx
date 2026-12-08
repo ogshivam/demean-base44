@@ -19,6 +19,7 @@ import { WEEKDAYS } from "@/lib/datetime";
 import { listMemories } from "@/lib/fns/memories";
 import { saveRoutine } from "@/lib/fns/routines";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 const blank = {
   name: "",
@@ -32,6 +33,7 @@ const blank = {
 
 /** A routine is a familiar sequence, written the way the family would say it. */
 export default function RoutineDialog({ open, onOpenChange, routine = null }) {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [form, setForm] = useState(blank);
   const [stepDraft, setStepDraft] = useState("");
@@ -110,7 +112,7 @@ export default function RoutineDialog({ open, onOpenChange, routine = null }) {
         <DialogHeader>
           <DialogTitle>{routine ? "Edit this routine" : "Add a routine"}</DialogTitle>
           <DialogDescription>
-            The familiar shape of a day. Shown on Today; never changed or skipped automatically.
+            {t("theFamiliarShapeOfADay")}
           </DialogDescription>
         </DialogHeader>
 
@@ -121,25 +123,25 @@ export default function RoutineDialog({ open, onOpenChange, routine = null }) {
               id="routine-name"
               value={form.name}
               onChange={(event) => set("name")(event.target.value)}
-              placeholder="Morning routine"
+              placeholder={t("morningRoutine")}
               maxLength={120}
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="routine-description">A short description (optional)</Label>
+            <Label htmlFor="routine-description">{t("aShortDescriptionOptional")}</Label>
             <Textarea
               id="routine-description"
               value={form.description}
               onChange={(event) => set("description")(event.target.value)}
               rows={2}
               maxLength={400}
-              placeholder="Tea, the radio, then a wash and dressed"
+              placeholder={t("teaTheRadioThenAWash")}
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="routine-time">Around what time</Label>
+            <Label htmlFor="routine-time">{t("aroundWhatTime")}</Label>
             <Input
               id="routine-time"
               type="time"
@@ -149,7 +151,7 @@ export default function RoutineDialog({ open, onOpenChange, routine = null }) {
           </div>
 
           <div className="space-y-2">
-            <Label>Which days</Label>
+            <Label>{t("whichDays")}</Label>
             <div className="flex flex-wrap gap-1.5">
               {WEEKDAYS.map((day, index) => (
                 <button
@@ -173,19 +175,19 @@ export default function RoutineDialog({ open, onOpenChange, routine = null }) {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="routine-cue">A familiar picture (optional)</Label>
+            <Label htmlFor="routine-cue">{t("aFamiliarPictureOptional")}</Label>
             <Select
               value={form.memory_id || "none"}
               onValueChange={(value) => set("memory_id")(value === "none" ? "" : value)}
             >
               <SelectTrigger id="routine-cue">
-                <SelectValue placeholder="No picture" />
+                <SelectValue placeholder={t("noPicture")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">No picture</SelectItem>
+                <SelectItem value="none">{t("noPicture")}</SelectItem>
                 {memories.isError ? (
                   <div role="alert" className="px-2 py-1.5 text-[11px] text-muted-foreground">
-                    The pictures could not be loaded. The routine can still be saved without one.
+                    {t("thePicturesCouldNotBeLoaded")}
                   </div>
                 ) : null}
                 {(memories.data?.items || []).map((memory) => (
@@ -196,12 +198,12 @@ export default function RoutineDialog({ open, onOpenChange, routine = null }) {
               </SelectContent>
             </Select>
             <p className="text-[11px] text-muted-foreground">
-              Shown beside this routine on Today, with its photograph when it has one.
+              {t("shownBesideThisRoutineOnToday")}
             </p>
           </div>
 
           <div className="space-y-2">
-            <Label>Steps (optional)</Label>
+            <Label>{t("stepsOptional")}</Label>
             {form.steps.length ? (
               <ul className="space-y-1.5">
                 {form.steps.map((step, index) => (
@@ -213,7 +215,7 @@ export default function RoutineDialog({ open, onOpenChange, routine = null }) {
                         setForm((current) => ({ ...current, steps: current.steps.filter((_, i) => i !== index) }))
                       }
                       className="text-muted-foreground hover:text-destructive"
-                      aria-label="Remove step"
+                      aria-label={t("removeStep")}
                     >
                       <X className="h-3.5 w-3.5" strokeWidth={2} />
                     </button>
@@ -231,7 +233,7 @@ export default function RoutineDialog({ open, onOpenChange, routine = null }) {
                     addStep();
                   }
                 }}
-                placeholder="Fill the kettle"
+                placeholder={t("fillTheKettle")}
                 maxLength={120}
               />
               <Button type="button" variant="outline" onClick={addStep} disabled={!stepDraft.trim()}>

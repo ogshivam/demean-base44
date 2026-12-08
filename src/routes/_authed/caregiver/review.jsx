@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatDateTime } from "@/lib/datetime";
 import { listStories, reviewStory } from "@/lib/fns/stories";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/review")({
   head: () => ({ meta: [{ title: "Stories to review — Demean" }] }),
@@ -25,6 +26,7 @@ const REVIEWED_STYLE = {
 };
 
 function ReviewPage() {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(null);
   const [returning, setReturning] = useState(null);
@@ -48,11 +50,11 @@ function ReviewPage() {
     if (error.status !== 403) return <QueryError retry={refetch} />;
     return (
       <div className="space-y-6">
-        <PageHeader title="Stories to review" />
+        <PageHeader title={t("stories")} />
         <EmptyState
           icon={Inbox}
-          title="You cannot review stories"
-          body="Reviewing family stories is a separate permission. Ask the owner of this care space for it."
+          title={t("youCannotReviewStories")}
+          body={t("reviewingFamilyStoriesIsASeparate")}
         />
       </div>
     );
@@ -73,8 +75,8 @@ function ReviewPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Stories to review"
-        description="What relatives have shared. Nothing here is visible to the patient until you publish it, and what you publish keeps their words."
+        title={t("stories")}
+        description={t("whatRelativesHaveSharedNothingHere")}
       />
 
       {waiting.length ? (
@@ -93,14 +95,14 @@ function ReviewPage() {
       ) : (
         <EmptyState
           icon={Inbox}
-          title="Nothing waiting"
-          body="When a relative shares a story it arrives here for you to read first."
+          title={t("nothingWaiting")}
+          body={t("whenARelativeSharesAStory")}
         />
       )}
 
       {reviewed.length ? (
         <section className="space-y-3">
-          <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Already reviewed</h2>
+          <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{t("alreadyReviewed")}</h2>
           <ul className="space-y-2">
             {reviewed.map((story) => (
               <li key={story.id} className="rounded-2xl border border-border/70 bg-card px-4 py-3">

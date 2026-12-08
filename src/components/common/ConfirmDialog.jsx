@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 /** Confirmation for anything that removes access or content. */
 export default function ConfirmDialog({
@@ -22,6 +23,7 @@ export default function ConfirmDialog({
   destructive = false,
   onConfirm,
 }) {
+  const { t } = useLanguage();
   const [pending, setPending] = useState(false);
 
   const handleConfirm = async () => {
@@ -42,7 +44,7 @@ export default function ConfirmDialog({
           {description ? <AlertDialogDescription className="leading-relaxed">{description}</AlertDialogDescription> : null}
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>Keep it</AlertDialogCancel>
+          <AlertDialogCancel disabled={pending}>{t("keepIt")}</AlertDialogCancel>
           <AlertDialogAction
             disabled={pending}
             className={cn(destructive && buttonVariants({ variant: "destructive" }))}

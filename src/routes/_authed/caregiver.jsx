@@ -4,6 +4,7 @@ import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import AppShell from "@/components/app/AppShell";
 import LoadingScreen from "@/components/app/LoadingScreen";
 import { useCareSpace } from "@/lib/useCareSpace";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver")({
   beforeLoad: requireArea("caregiver"),
@@ -11,6 +12,7 @@ export const Route = createFileRoute("/_authed/caregiver")({
 });
 
 function CaregiverLayout() {
+  const { t } = useLanguage();
   const { data, isLoading } = useCareSpace();
   const navigate = useNavigate();
 
@@ -28,9 +30,9 @@ function CaregiverLayout() {
     }
   }, [data, isLoading, navigate]);
 
-  if (isLoading) return <LoadingScreen label="Opening your care space" />;
+  if (isLoading) return <LoadingScreen label={t("openingYourCareSpace")} />;
   if (!data?.membership || data.membership.role === "patient" || data.membership.role === "contributor") {
-    return <LoadingScreen label="Finding your place" />;
+    return <LoadingScreen label={t("findingYourPlace")} />;
   }
 
   return (

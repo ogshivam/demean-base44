@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { getExportDownload } from "@/lib/fns/exports";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 const size = (bytes) => {
   if (!bytes) return "";
@@ -22,6 +23,7 @@ const STATE = {
 
 /** One prepared export: what it holds, and the only way to open it. */
 export default function ExportRow({ item }) {
+  const { t } = useLanguage();
   const [showNotes, setShowNotes] = useState(false);
   const state = STATE[item.status] || STATE.preparing;
 
@@ -96,7 +98,7 @@ export default function ExportRow({ item }) {
           >
             {item.media_skipped} item(s) could not be included
           </button>
-          <p className="mt-1">They are still stored here; only this copy is missing them.</p>
+          <p className="mt-1">{t("theyAreStillStoredHereOnly")}</p>
           {showNotes ? (
             <ul className="mt-2 space-y-1">
               {(item.warnings || "").split("\n").filter(Boolean).map((line) => (

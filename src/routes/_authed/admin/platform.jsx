@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatDateTime } from "@/lib/datetime";
 import { getPlatformOverview } from "@/lib/fns/admin";
 import QueryError from "@/components/common/QueryError";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/admin/platform")({
   head: () => ({ meta: [{ title: "Platform — Demean" }] }),
@@ -13,6 +14,7 @@ export const Route = createFileRoute("/_authed/admin/platform")({
 });
 
 function PlatformPage() {
+  const { t } = useLanguage();
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["platform"], queryFn: () => getPlatformOverview() });
 
   const tiles = [
@@ -27,8 +29,8 @@ function PlatformPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Platform"
-        description="Operational counts only. This console deliberately contains no memories, photographs, reminders or other patient content."
+        title={t("platform")}
+        description={t("operationalCountsOnlyThisConsoleDelibera")}
       />
 
       {isLoading || !data ? (
@@ -52,9 +54,9 @@ function PlatformPage() {
       )}
 
       <section className="rounded-3xl border border-border/70 bg-card p-6">
-        <h2 className="font-display text-xl text-foreground">What this console can and cannot do</h2>
+        <h2 className="font-display text-xl text-foreground">{t("whatThisConsoleCanAndCannot")}</h2>
         <ul className="mt-4 space-y-3 text-sm leading-relaxed text-muted-foreground">
-          <li>Accounts, roles and provisioning are managed here, and every action is recorded.</li>
+          <li>{t("accountsRolesAndProvisioningAreManaged")}</li>
           <li>There is no public path to administrator access — new administrators are invited by an existing one.</li>
           <li>
             There is no way to open a family’s memories from here. Support access to content would be a separate,

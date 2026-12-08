@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useSwitchCareSpace } from "@/lib/useSwitchCareSpace";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 /**
  * Which care space is open. With one membership this is a quiet label; with
@@ -18,6 +19,7 @@ import { cn } from "@/lib/utils";
  * so nothing from the previous care space can appear in the new one.
  */
 export default function SpaceSwitcher({ membership, spaces = [] }) {
+  const { t } = useLanguage();
   const switchTo = useSwitchCareSpace("/caregiver/dashboard");
 
   const current = spaces.find((space) => space.active);
@@ -30,7 +32,7 @@ export default function SpaceSwitcher({ membership, spaces = [] }) {
 
   const label = (
     <>
-      <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Care space</p>
+      <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{t("space")}</p>
       <p className="mt-1.5 truncate font-display text-lg leading-tight text-foreground">{name}</p>
       {patientName ? <p className="mt-0.5 truncate text-xs text-muted-foreground">for {patientName}</p> : null}
     </>
@@ -50,7 +52,7 @@ export default function SpaceSwitcher({ membership, spaces = [] }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-60">
         <DropdownMenuLabel className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-          Your care spaces
+          {t("yourCareSpaces")}
         </DropdownMenuLabel>
         {spaces.map((space) => (
           <DropdownMenuItem
@@ -72,7 +74,7 @@ export default function SpaceSwitcher({ membership, spaces = [] }) {
         <DropdownMenuItem asChild>
           <Link to="/onboarding" className="gap-2 text-muted-foreground">
             <Users className="h-3.5 w-3.5" strokeWidth={2} />
-            Set up another care space
+            {t("setUpAnotherCareSpace")}
           </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>

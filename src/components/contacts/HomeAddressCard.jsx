@@ -5,12 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { saveHomeAddress } from "@/lib/fns/contacts";
 import { formatDateTime } from "@/lib/datetime";
+import { useLanguage } from "@/lib/language";
 
 /**
  * The home address, with the moment it was last checked. Saving is the review:
  * an address only reaches the patient once a caregiver has confirmed it.
  */
 export default function HomeAddressCard({ address, reviewedAt, reviewedByName, onSaved, canEdit }) {
+  const { t } = useLanguage();
   const save = useServerFn(saveHomeAddress);
   const [value, setValue] = useState(address || "");
   const [saving, setSaving] = useState(false);
@@ -44,7 +46,7 @@ export default function HomeAddressCard({ address, reviewedAt, reviewedByName, o
             <MapPin className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
           </span>
           <div>
-            <h2 className="font-display text-lg text-foreground">Home address</h2>
+            <h2 className="font-display text-lg text-foreground">{t("homeAddress")}</h2>
             <p className="text-xs text-muted-foreground">
               {reviewedAt
                 ? `Last checked ${formatDateTime(reviewedAt)}${reviewedByName ? ` by ${reviewedByName}` : ""}`
@@ -62,14 +64,14 @@ export default function HomeAddressCard({ address, reviewedAt, reviewedByName, o
             maxLength={240}
             value={value}
             onChange={(event) => setValue(event.target.value)}
-            placeholder="Flat 4B, Sunrise Apartments, Baner Road, Pune 411045"
-            aria-label="Home address"
+            placeholder={t("flatBSunriseApartmentsBanerRoad")}
+            aria-label={t("homeAddress")}
           />
           <div className="mt-3 flex items-center gap-3">
             <Button onClick={submit} disabled={saving}>
               {saving ? "Saving…" : "Save and confirm"}
             </Button>
-            {saved ? <p className="text-sm text-success">Saved. This is now the address the patient sees.</p> : null}
+            {saved ? <p className="text-sm text-success">{t("savedThisIsNowTheAddress")}</p> : null}
             {error ? (
               <p role="alert" className="text-sm text-destructive">
                 {error}
@@ -77,7 +79,7 @@ export default function HomeAddressCard({ address, reviewedAt, reviewedByName, o
             ) : null}
           </div>
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-            Only put an address here that the family has confirmed. Clearing it removes it from the patient's screen.
+            {t("onlyPutAnAddressHereThat")}
           </p>
         </>
       ) : (
