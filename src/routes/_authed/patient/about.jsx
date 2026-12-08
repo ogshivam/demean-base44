@@ -40,7 +40,7 @@ function PatientAboutPage() {
             onClick={() => refetch()}
             className="mt-4 min-h-12 rounded-xl bg-primary px-6 text-primary-foreground"
           >
-            {t("tryAgain")}
+            {t("retry")}
           </button>
         </div>
       </div>

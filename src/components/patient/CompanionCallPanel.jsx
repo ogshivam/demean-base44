@@ -168,7 +168,7 @@ export default function CompanionCallPanel({ patientName, onClose, onSaved }) {
           {greeting}
         </h3>
         <p className="mt-3 text-lg leading-relaxed text-muted-foreground">
-          {t("voiceIntro")} {COMPANION_NAME} {t("voiceKnowledge")}
+          {t("talkOutLoud")} {COMPANION_NAME} {t("voiceKnowledge")}
         </p>
       </div>
 

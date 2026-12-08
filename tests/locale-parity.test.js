@@ -45,3 +45,37 @@ test("a translated string keeps the placeholders English declares", () => {
     }
   }
 });
+
+test("two different English strings never translate to the same words", () => {
+  // Found live: the Marathi nav rendered Reminders and Memories as the same
+  // word, so a caregiver could not tell the two sections apart. Keys that
+  // share their English are allowed to share a translation; keys that do not
+  // must stay distinguishable.
+  const english = load("en.json");
+  for (const name of files.filter((file) => file !== "en.json")) {
+    const dictionary = load(name);
+    const byTranslation = new Map();
+    for (const [key, value] of Object.entries(dictionary)) {
+      const existing = byTranslation.get(value);
+      if (existing && english[existing] !== english[key]) {
+        assert.fail(
+          `${name}: "${value}" is used for both ${existing} ("${english[existing]}") ` +
+            `and ${key} ("${english[key]}") - the two become indistinguishable on screen`,
+        );
+      }
+      if (!existing) byTranslation.set(value, key);
+    }
+  }
+});
+
+test("no two keys hold the same English", () => {
+  // A duplicate key is a translation that has to be maintained twice and
+  // drifts. Both halves of a merge adding their own key for one phrase is how
+  // they appear.
+  const seen = new Map();
+  for (const [key, value] of Object.entries(load("en.json"))) {
+    const existing = seen.get(value);
+    assert.ok(!existing, `${key} and ${existing} both mean "${value}" - keep one`);
+    seen.set(value, key);
+  }
+});

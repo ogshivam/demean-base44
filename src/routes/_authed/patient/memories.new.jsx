@@ -102,11 +102,11 @@ function PatientNewMemoryPage() {
         className="inline-flex min-h-[3rem] items-center gap-2 text-lg font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
-        {t("myMemories")}
+        {t("memories")}
       </Link>
 
       <header>
-        <h1 className="font-display text-4xl leading-tight text-foreground sm:text-5xl">{t("addAMemory")}</h1>
+        <h1 className="font-display text-4xl leading-tight text-foreground sm:text-5xl">{t("addMemory")}</h1>
         <p className="mt-2 text-xl leading-relaxed text-muted-foreground">
           {t("sayTypeOrPhoto")}
         </p>
