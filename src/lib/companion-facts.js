@@ -34,27 +34,94 @@ export function contextTopicFrom(value) {
   return FACT_TOPICS.includes(topic) ? topic : null;
 }
 
+// A trailing \b is a plural trap: /\bcondition\b/ does not match "conditions",
+// because the boundary fails against the "s". Anything that can take a plural or
+// an inflection is left open-ended on purpose. A question that routes nowhere
+// falls back to memories, which reads as "I don't know that one" for a question
+// the records could answer - so the cost of a pattern that is too tight is paid
+// by the person, not by us.
 const PATTERNS = {
-  address: [/\baddress\b/i, /\bwhere (?:do|does|did) (?:i|he|she|they) live\b/i, /\bwhere is (?:the|my)\b/i, /\bmy home\b/i, /\bhome address\b/i],
-  contacts: [/\bphone\b/i, /\bnumber\b/i, /\bcall\b/i, /\bring\b/i, /\bcontact\b/i, /\bhelp\b/i],
-  health: [/\ballerg/i, /\bmedicine/i, /\bcondition\b/i, /\bhealth\b/i, /\bprescription\b/i, /\bdiagnos/i],
-  today: [/\btoday\b/i, /\bplanned\b/i, /\bplan\b/i, /\bdoing\b/i, /\bschedule\b/i, /\bthis morning\b/i, /\bthis afternoon\b/i, /\bthis evening\b/i],
-  reminders: [/\bremind/i, /\bdone\b/i, /\btaken\b/i, /\btook\b/i, /\bforgot/i],
-  memories: [/\bwho (?:is|was|are)\b/i, /\bremember/i, /\btell me about\b/i, /\bused to\b/i, /\bmemor(?:y|ies)\b/i, /\bwhen did\b/i],
-  people: [/\bfamily\b/i, /\bpeople\b/i, /\bperson\b/i, /\bdaughter\b/i, /\bson\b/i, /\bwife\b/i, /\bhusband\b/i, /\b(?:my interests|my background|about me|i enjoy|i like|my name|my routine)\b/i],
+  address: [/\baddress/i, /\bwhere (?:do|does|did) (?:i|he|she|they) live\b/i, /\bwhere is (?:the|my)\b/i, /\bmy home\b/i, /\b(?:get|go|going|way|walk|back) home\b/i, /\bhome address\b/i],
+  contacts: [/\bphone/i, /\bnumber/i, /\bcall\b/i, /\bring\b/i, /\bcontact/i, /\bhelp\b/i, /\btalk to\b/i, /\bsomeone\b/i, /\blonely\b/i],
+  health: [/\ballerg/i, /\bmedicine/i, /\bcondition/i, /\bhealth/i, /\bprescription/i, /\bdiagnos/i, /\bdoctor/i, /\bnurse/i, /\bunwell\b/i],
+  today: [/\btoday\b/i, /\bplanned\b/i, /\bplan/i, /\bdoing\b/i, /\bschedule/i, /\bthis morning\b/i, /\bthis afternoon\b/i, /\bthis evening\b/i],
+  reminders: [/\bremind/i, /\bdone\b/i, /\btake\b/i, /\btaken\b/i, /\btook\b/i, /\btaking\b/i, /\btablet/i, /\bpill/i, /\bforgot/i, /\bmiss(?:ed)?\b/i],
+  memories: [/\bwho (?:is|was|are)\b/i, /\bremember/i, /\btell me about\b/i, /\bused to\b/i, /\bmemor(?:y|ies)\b/i, /\bwhen did\b/i, /\bstor(?:y|ies)\b/i],
+  people: [/\bfamil(?:y|ies)\b/i, /\bpeople\b/i, /\bperson\b/i, /\bdaughter/i, /\bson\b/i, /\bwife\b/i, /\bhusband\b/i, /\b(?:my interests|my background|about me|i enjoy|i like|my name|my routine)\b/i],
 };
 
 const INDIAN_PATTERNS = { address: /पता|पत्ता|घर कहाँ|घर कुठे|कुठे राह/, contacts: /फोन|नंबर|क्रमांक|संपर्क|मदद|मदत/, health: /दवाई|दवा|औषध|एलर्जी|अॅलर्जी|तबीयत|आरोग्य/, today: /आज|आत्ता|सकाळ|सुबह|शाम|संध्याकाळ|दिनचर्या/, reminders: /याद दिल|आठवण करून|अनुस्मारक|स्मरणपत्र/, memories: /यादें|याद|आठवण|कहानी|गोष्ट/, people: /परिवार|कुटुंब|बेटी|बेटा|मुलगी|मुलगा/ };
 
-/** The topics one question is about. A question we cannot place reads memories. */
-export function topicsForQuestion(question) {
+/**
+ * Route one question to the topics it is about.
+ *
+ * `matched` is false when no pattern placed the question at all. The caller
+ * needs to know that, because an unplaced question still gets `["memories"]` and
+ * a care space almost always has memories - so the bundle comes back full, the
+ * model is handed records that cannot answer, and the person is told "I don't
+ * know that one" about their own address. A false here is the only signal that
+ * the answer which follows may be a routing failure rather than a real gap.
+ */
+export function routeQuestion(question) {
   const text = String(question || "");
   const matched = FACT_TOPICS.filter((topic) => PATTERNS[topic].some((pattern) => pattern.test(text)) || INDIAN_PATTERNS[topic]?.test(text));
-  if (!matched.length) return ["memories"];
+  if (!matched.length) return { topics: ["memories"], matched: false };
   // "Today" already carries the reminders, so asking both would read them twice.
-  return matched.includes("today") && matched.includes("reminders")
-    ? matched.filter((topic) => topic !== "reminders")
-    : matched;
+  const topics =
+    matched.includes("today") && matched.includes("reminders")
+      ? matched.filter((topic) => topic !== "reminders")
+      : matched;
+  return { topics, matched: true };
+}
+
+/** The topics one question is about. A question we cannot place reads memories. */
+export function topicsForQuestion(question) {
+  return routeQuestion(question).topics;
+}
+
+/**
+ * Match what a person said against today's own reminders and routines.
+ *
+ * The companion may only mark done something that is on this person's day. The
+ * route that uses this builds the day for itself and passes it in: nothing the
+ * model claims to have read is ever an input, because nothing binds one tool
+ * call to the next and the server cannot know what it was shown.
+ *
+ * Exact match only, after normalising case and spacing. A near miss is not a
+ * match: "the blue tablets" must not settle "Blood pressure tablets", because
+ * the cost of a wrong mark is a family told a medicine was taken when it was
+ * not. Two items with the same title are ambiguous and are refused too.
+ */
+const normaliseTitle = (value) =>
+  String(value || "")
+    .toLowerCase()
+    .replace(/[\s\u200b]+/g, " ")
+    // The danda ends a Devanagari sentence the way a full stop ends an English
+    // one. Without it a Marathi routine read back with one never matches, and
+    // the companion answers "I don't know which one" about an item on the day.
+    .replace(/[.,!?;:'"\u2018\u2019\u201c\u201d\u0964\u0965]+$/g, "")
+    .trim();
+
+export function matchTodayItem(facts = {}, title) {
+  const want = normaliseTitle(title);
+  if (!want) return null;
+
+  const candidates = [
+    ...(facts.reminders || []).map((item) => ({ kind: "reminder", id: item.id, title: item.title, done: !!item.done })),
+    ...(facts.routines || []).map((item) => ({ kind: "routine", id: item.id, title: item.title, done: false })),
+  ].filter((item) => item.id && normaliseTitle(item.title) === want);
+
+  if (!candidates.length) return null;
+  if (candidates.length > 1) return { ambiguous: true, title: candidates[0].title };
+  return candidates[0];
+}
+
+/** Everything on this person's day, so the companion can offer the real wording. */
+export function todayTitles(facts = {}) {
+  return [...(facts.reminders || []), ...(facts.routines || [])]
+    .map((item) => String(item.title || "").trim())
+    .filter(Boolean)
+    .slice(0, 12);
 }
 
 export const isLive = (row) => !!row && row.archived !== true;

@@ -158,6 +158,10 @@ export async function buildCompanionFacts(access, db, topics, { question } = {})
       (item) => item.archived !== true && occursOn(item, now.date) && item.dismissed_on !== now.date,
     );
     facts.reminders = due.slice(0, 12).map((item) => ({
+      // The id is for the app, never for a model: `formatFacts` puts only the
+      // time and the title in front of one. It is here so a tool that marks
+      // something done can find the row the person just named.
+      id: item.id,
       title: trim(item.title, 80),
       time: trim(item.time_of_day, 5),
       done: item.last_acknowledged_on === now.date,
@@ -169,7 +173,7 @@ export async function buildCompanionFacts(access, db, topics, { question } = {})
     facts.routines = (routinePage?.items || [])
       .filter((routine) => !routine.days_of_week?.length || routine.days_of_week.includes(now.weekday))
       .sort((a, b) => String(a.time_of_day || "").localeCompare(String(b.time_of_day || "")))
-      .map((routine) => ({ title: trim(routine.name, 80), time: trim(routine.time_of_day, 5) }));
+      .map((routine) => ({ id: routine.id, title: trim(routine.name, 80), time: trim(routine.time_of_day, 5) }));
   }
 
   if (wanted.has("people")) {

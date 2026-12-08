@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCaregiverBriefing } from "@/lib/fns/insights";
 import QueryError from "@/components/common/QueryError";
+import { useLanguage } from "@/lib/language";
 
 /**
  * What is actually recorded today, plus a short written summary.

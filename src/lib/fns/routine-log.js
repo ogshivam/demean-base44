@@ -1,28 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
-import { pickRoutineLog } from "@/lib/routine-log-pick";
+import { markRoutineDone, routineLogFor } from "@/lib/server/acknowledge.server";
+import { tellFamily } from "@/lib/server/tell-family.server";
 import {
   audit,
   fail,
-  notifyMembers,
   requireActiveMember,
   requireMember,
   zonedNow,
 } from "@/lib/server/access.server";
-
-const logFor = async (db, access, routineId, date) => {
-  const rows = await db.RoutineLog.filter({ care_space_id: access.space.id, routine_id: routineId, on_date: date });
-  const winner = pickRoutineLog(rows);
-  // Self-heal a race that already happened, so "done" stops flipping between
-  // reloads. Best effort: losing the cleanup must not fail the user's tap.
-  if (rows && rows.length > 1) {
-    await Promise.all(
-      rows.filter((row) => row.id !== winner.id).map((row) => db.RoutineLog.delete(row.id).catch(() => {})),
-    );
-  }
-  return winner;
-};
 
 /** "I've done this" — recorded for today only; tomorrow starts fresh. */
 export const completeRoutine = createServerFn({ method: "POST" })
@@ -35,25 +22,8 @@ export const completeRoutine = createServerFn({ method: "POST" })
     const routine = await db.Routine.get(data.routine_id).catch(() => null);
     if (!routine || routine.care_space_id !== access.space.id) throw fail(404, "That routine could not be found.");
 
-    const date = zonedNow(access.space.timezone || "UTC").date;
-    const payload = {
-      status: "done",
-      done_at: new Date().toISOString(),
-      snoozed_until: "",
-      member_id: access.member.id,
-      created_by_name: access.member.full_name || access.member.email || "",
-    };
-
-    const existing = await logFor(db, access, routine.id, date);
-    if (existing) await db.RoutineLog.update(existing.id, payload);
-    else await db.RoutineLog.create({ care_space_id: access.space.id, routine_id: routine.id, on_date: date, ...payload });
-
-    await audit(base44, access, {
-      action: "routine.completed",
-      resource_type: "routine",
-      resource_id: routine.id,
-      summary: `${routine.name} marked as done`,
-    });
+    // Shared with the spoken companion, so both agree on what "done" means.
+    await markRoutineDone(base44, access, db, routine);
     return { ok: true };
   });
 
@@ -78,7 +48,7 @@ export const snoozeRoutine = createServerFn({ method: "POST" })
       created_by_name: access.member.full_name || access.member.email || "",
     };
 
-    const existing = await logFor(db, access, routine.id, date);
+    const existing = await routineLogFor(db, access, routine.id, date);
     if (existing) await db.RoutineLog.update(existing.id, payload);
     else await db.RoutineLog.create({ care_space_id: access.space.id, routine_id: routine.id, on_date: date, ...payload });
 
@@ -103,24 +73,10 @@ export const askForHelp = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
-    const db = base44.asServiceRole.entities;
-    const who = access.member.full_name || "Someone";
 
-    await notifyMembers(base44, access, {
-      resource: "reminders",
-      action: "view",
-      title: "Help asked for",
-      body: `${who} asked for help with “${data.label}”.`,
-      kind: "general",
-      related_id: "",
-    });
-
-    await audit(base44, access, {
-      action: "help.requested",
-      resource_type: data.kind || "routine",
-      resource_id: "",
-      summary: `${who} asked for help with “${data.label}”`,
-    });
+    // Shared with the spoken companion, so both reach the same people the same
+    // way and leave the same audit trail.
+    await tellFamily(base44, access, { label: data.label, kind: data.kind || "routine" });
 
     return { ok: true };
   });

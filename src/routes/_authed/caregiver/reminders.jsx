@@ -197,6 +197,7 @@ function RemindersPage() {
 }
 
 function ReminderGroup({ title, reminders, data, onEdit, onDelete, onToggle, onSnooze, onDismiss }) {
+  const { t } = useLanguage();
   if (!reminders.length) return null;
   return (
     <section>

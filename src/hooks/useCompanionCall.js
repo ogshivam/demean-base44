@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { COMPANION_NAME } from "@/lib/companion-persona";
 import { useLanguage } from "@/lib/language";
+import { addDelta, joinTurns, speakerFor } from "@/lib/transcript-turns";
 import { endCompanionCall, startCompanionCall } from "@/lib/fns/companion-call";
 
 /**
@@ -10,6 +11,12 @@ import { endCompanionCall, startCompanionCall } from "@/lib/fns/companion-call";
  * app only exchanges a single offer and answer. Captions are built from the
  * session's own transcript events so a person with hearing loss can follow, and
  * hanging up always closes both the platform session and the session record.
+ *
+ * The conversation itself is kept as turns, not as two running strings: a
+ * caregiver reading a saved conversation needs to see who answered what, and
+ * the earlier shape of this hook threw that away along with everything past the
+ * last 1200 characters a side. `transcript-turns.js` holds that logic, where it
+ * can be tested without a browser.
  */
 export default function useCompanionCall() {
   const { language } = useLanguage();
@@ -21,6 +28,7 @@ export default function useCompanionCall() {
   const [muted, setMuted] = useState(false);
   const [needsAudioTap, setNeedsAudioTap] = useState(false);
   const [captions, setCaptions] = useState({ you: "", ada: "" });
+  const [turns, setTurns] = useState([]);
 
   const audioRef = useRef(null);
   const peerRef = useRef(null);
@@ -92,19 +100,23 @@ export default function useCompanionCall() {
       return;
     }
     const type = message?.type;
-    if (type === "session.input_transcript.delta" && message.delta) {
-      setCaptions((current) => ({ ...current, you: `${current.you}${message.delta}`.slice(-1200) }));
-    } else if (type === "session.output_transcript.delta" && message.delta) {
-      setCaptions((current) => ({ ...current, ada: `${current.ada}${message.delta}`.slice(-1200) }));
-    } else if (type === "error") {
+    if (type === "error") {
       setError("Something went wrong in the conversation. You can try again.");
+      return;
     }
+    const who = speakerFor(type);
+    if (!who || !message.delta) return;
+    // On screen, the last stretch of each side is all that fits and all that
+    // helps. What is kept is the turns, which lose nothing.
+    setCaptions((current) => ({ ...current, [who]: `${current[who]}${message.delta}`.slice(-1200) }));
+    setTurns((current) => addDelta(current, who, message.delta));
   }, []);
 
   const connect = useCallback(async () => {
     if (status === "connecting" || status === "live") return;
     setError("");
     setCaptions({ you: "", ada: "" });
+    setTurns([]);
     setStatus("connecting");
 
     let stream;
@@ -197,18 +209,14 @@ export default function useCompanionCall() {
     };
   }, [teardown]);
 
-  const transcript = [
-    captions.you ? `Them: ${captions.you}` : "",
-    captions.ada ? `${COMPANION_NAME}: ${captions.ada}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  const transcript = joinTurns(turns, { you: "Them", ada: COMPANION_NAME });
 
   return {
     status,
     error,
     muted,
     captions,
+    turns,
     transcript,
     needsAudioTap,
     audioRef,

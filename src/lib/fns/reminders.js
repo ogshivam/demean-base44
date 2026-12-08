@@ -1,11 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
-import { audit, fail, notifyMembers, requireMember, zonedNow } from "@/lib/server/access.server";
+import { audit, fail, requireMember, zonedNow } from "@/lib/server/access.server";
 import { notifyPerson } from "@/lib/server/notify.server";
 import { createReminderOnce } from "@/lib/server/reminder-creation.server";
 import { claimReminderRequest, completeReminderRequest } from "@/lib/server/reminder-request-claim.server";
-import { canAcknowledgeAt, isDateString, isSnoozed, reminderState } from "@/lib/recurrence";
+import { isDateString, isSnoozed, reminderState } from "@/lib/recurrence";
+import { markReminderDone } from "@/lib/server/acknowledge.server";
 
 const reminderSchema = z.object({
   id: z.string().max(80).optional(),
@@ -262,40 +263,11 @@ export const acknowledgeReminder = createServerFn({ method: "POST" })
     const reminder = await db.Reminder.get(data.reminder_id).catch(() => null);
     if (!reminder || reminder.care_space_id !== access.space.id) throw fail(404, "That reminder could not be found.");
 
-    const now = zonedNow(access.space.timezone || "UTC");
-    if (!canAcknowledgeAt(reminder.time_of_day, now.minutes)) throw fail(400, "This reminder is not due yet.");
+    // The rules live in one place now, shared with the spoken companion.
+    const result = await markReminderDone(base44, access, db, reminder);
+    if (result.status === "not_due") throw fail(400, "This reminder is not due yet.");
 
-    // Already settled today. The write is idempotent but notifyMembers is not,
-    // so returning early keeps the family from getting "marked done" again
-    // every time the patient taps, or when a caregiver marks the same item.
-    if (reminder.last_acknowledged_on === now.date) {
-      return { ok: true, acknowledged_on: now.date };
-    }
-    // Marking it done settles today's occurrence: a pending "later" or "not
-    // today" no longer applies to something already finished.
-    await db.Reminder.update(reminder.id, {
-      last_acknowledged_on: now.date,
-      last_acknowledged_at: new Date().toISOString(),
-      snoozed_until: "",
-      dismissed_on: "",
-    });
-
-    await audit(base44, access, {
-      action: "reminder.acknowledged",
-      resource_type: "reminder",
-      resource_id: reminder.id,
-      summary: `${reminder.title} marked as done`,
-    });
-    await notifyMembers(base44, access, {
-      resource: "reminders",
-      action: "view",
-      title: "A reminder was marked done",
-      body: `${reminder.title} was marked done at ${reminder.time_of_day}.`,
-      kind: "reminder_acknowledged",
-      related_id: reminder.id,
-    });
-
-    return { ok: true, acknowledged_on: now.date };
+    return { ok: true, acknowledged_on: result.date };
   });
 
 /**

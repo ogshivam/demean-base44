@@ -77,6 +77,7 @@ function NavList({ membership, onNavigate }) {
  * typography, and no decoration competing with the work.
  */
 export default function AppShell({ membership, user, spaces = [], children }) {
+  const { t } = useLanguage();
   const signOut = useSignOut();
   const [menuOpen, setMenuOpen] = useState(false);
 

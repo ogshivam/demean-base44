@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { leaveCareSpace } from "@/lib/fns/access";
 import { useSignOut } from "@/lib/useSignOut";
 import { useCareSpace } from "@/lib/useCareSpace";
-import { LanguageSelect } from "@/lib/language";
+import { LanguageSelect, useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/settings")({
   head: () => ({ meta: [{ title: "Care space — Demean" }] }),

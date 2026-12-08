@@ -17,12 +17,12 @@ import { useLanguage } from "@/lib/language";
  * stay mounted from the moment the call connects, or the remote voice is lost.
  */
 export default function CompanionCallPanel({ patientName, onClose, onSaved }) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const call = useCompanionCall();
   const [outcome, setOutcome] = useState(""); // "" | kept | failed
 
   const keep = useMutation({
-    mutationFn: () => saveCompanionConversation({ data: { transcript: call.transcript } }),
+    mutationFn: () => saveCompanionConversation({ data: { transcript: call.transcript, language } }),
     onSuccess: () => {
       setOutcome("kept");
       onSaved?.();

@@ -3,46 +3,118 @@
     {
       "id": "7b3c9e41a2d84f60b1c5e9d2",
       "name": "Companion voice",
-      "description": "Tool set for Ada, the spoken companion on the patient's Today screen. She may read only the bounded context this person is already allowed to see, one topic per call, through companion_context. She may write one thing: an editable reminder draft for the person to check and save themselves, through companion_reminder_draft. Never a saved reminder, no entity tools, no agents.",
+      "description": "Tool set for Ada, the spoken companion on the patient's Today screen. She may read only the bounded context this person is already allowed to see, one topic per call, through companion_context. She may write three things, each bounded: an editable reminder draft for the person to check and save themselves (companion_reminder_draft, never a saved reminder); a done mark on something already on their own day, matched exactly and re-checked server-side (companion_mark_done); and a short message to the family when they ask for one (companion_tell_family, no care record written, never an emergency service). No entity tools, no agents.",
       "tools": {
         "excluded_agents": [],
         "entity_overrides": {
-          "AgentSession": { "operations": [] },
-          "AIInsight": { "operations": [] },
-          "AIJob": { "operations": [] },
-          "AISuggestion": { "operations": [] },
-          "AuditLog": { "operations": [] },
-          "CareSpace": { "operations": [] },
-          "CareAddress": { "operations": [] },
-          "HealthInfo": { "operations": [] },
-          "TrustedContact": { "operations": [] },
-          "ReminderRequest": { "operations": [] },
-          "CheckIn": { "operations": [] },
-          "CheckInSchedule": { "operations": [] },
-          "ConsentRecord": { "operations": [] },
-          "EngagementObservation": { "operations": [] },
-          "ErasureRequest": { "operations": [] },
-          "ExportRequest": { "operations": [] },
-          "Invitation": { "operations": [] },
-          "Member": { "operations": [] },
-          "Memory": { "operations": [] },
-          "MemoryAsset": { "operations": [] },
-          "Notification": { "operations": [] },
-          "NotificationPreference": { "operations": [] },
-          "PatientProfile": { "operations": [] },
-          "PermissionGrant": { "operations": [] },
-          "PriorityItem": { "operations": [] },
-          "PushConfig": { "operations": [] },
-          "PushSubscription": { "operations": [] },
-          "Reminder": { "operations": [] },
-          "ReminderDraft": { "operations": [] },
-          "Routine": { "operations": [] },
-          "RoutineLog": { "operations": [] },
-          "Story": { "operations": [] },
-          "StoryAsset": { "operations": [] },
-          "Tag": { "operations": [] },
-          "User": { "operations": [] },
-          "VoiceCheckIn": { "operations": [] }
+          "AgentSession": {
+            "operations": []
+          },
+          "AIInsight": {
+            "operations": []
+          },
+          "AIJob": {
+            "operations": []
+          },
+          "AISuggestion": {
+            "operations": []
+          },
+          "AuditLog": {
+            "operations": []
+          },
+          "CareSpace": {
+            "operations": []
+          },
+          "CareAddress": {
+            "operations": []
+          },
+          "HealthInfo": {
+            "operations": []
+          },
+          "TrustedContact": {
+            "operations": []
+          },
+          "ReminderRequest": {
+            "operations": []
+          },
+          "CheckIn": {
+            "operations": []
+          },
+          "CheckInSchedule": {
+            "operations": []
+          },
+          "ConsentRecord": {
+            "operations": []
+          },
+          "EngagementObservation": {
+            "operations": []
+          },
+          "ErasureRequest": {
+            "operations": []
+          },
+          "ExportRequest": {
+            "operations": []
+          },
+          "Invitation": {
+            "operations": []
+          },
+          "Member": {
+            "operations": []
+          },
+          "Memory": {
+            "operations": []
+          },
+          "MemoryAsset": {
+            "operations": []
+          },
+          "Notification": {
+            "operations": []
+          },
+          "NotificationPreference": {
+            "operations": []
+          },
+          "PatientProfile": {
+            "operations": []
+          },
+          "PermissionGrant": {
+            "operations": []
+          },
+          "PriorityItem": {
+            "operations": []
+          },
+          "PushConfig": {
+            "operations": []
+          },
+          "PushSubscription": {
+            "operations": []
+          },
+          "Reminder": {
+            "operations": []
+          },
+          "ReminderDraft": {
+            "operations": []
+          },
+          "Routine": {
+            "operations": []
+          },
+          "RoutineLog": {
+            "operations": []
+          },
+          "Story": {
+            "operations": []
+          },
+          "StoryAsset": {
+            "operations": []
+          },
+          "Tag": {
+            "operations": []
+          },
+          "User": {
+            "operations": []
+          },
+          "VoiceCheckIn": {
+            "operations": []
+          }
         },
         "functions": [
           {
@@ -52,9 +124,23 @@
             "input_schema": {
               "type": "object",
               "properties": {
-                "topic": { "type": "string", "enum": ["address", "contacts", "health", "today", "reminders", "memories", "people"], "description": "The single topic needed to answer the current question." }
+                "topic": {
+                  "type": "string",
+                  "enum": [
+                    "address",
+                    "contacts",
+                    "health",
+                    "today",
+                    "reminders",
+                    "memories",
+                    "people"
+                  ],
+                  "description": "The single topic needed to answer the current question."
+                }
               },
-              "required": ["topic"]
+              "required": [
+                "topic"
+              ]
             },
             "handler": "/api/companion/context",
             "method": "get",
@@ -71,20 +157,112 @@
             "input_schema": {
               "type": "object",
               "properties": {
-                "title": { "type": "string", "description": "What to be reminded of, at most 60 characters, in the person's own language, with no time or date inside it." },
-                "time_of_day": { "type": "string", "description": "24-hour HH:MM. Omit it when they have not said a time." },
-                "date": { "type": "string", "description": "YYYY-MM-DD for a one-off, or the day a custom repeat starts from. Omit for a plain repeat." },
-                "recurrence": { "type": "string", "enum": ["once", "daily", "weekly", "monthly", "custom"], "description": "How often. Ask the person whether it is once or repeated; never infer a repeat." },
-                "weekday": { "type": "integer", "description": "0 for Sunday to 6 for Saturday, when weekly." },
-                "month_day": { "type": "integer", "description": "1 to 31, when monthly." },
-                "interval_unit": { "type": "string", "enum": ["days", "weeks", "months"], "description": "Unit for a custom repeat." },
-                "interval_count": { "type": "integer", "description": "How many of that unit apart, for a custom repeat." },
-                "note": { "type": "string", "description": "Any extra detail they gave, at most 200 characters." },
-                "said": { "type": "string", "description": "What they said, in their own words, so the screen can show it back to them." }
+                "title": {
+                  "type": "string",
+                  "description": "What to be reminded of, at most 60 characters, in the person's own language, with no time or date inside it."
+                },
+                "time_of_day": {
+                  "type": "string",
+                  "description": "24-hour HH:MM. Omit it when they have not said a time."
+                },
+                "date": {
+                  "type": "string",
+                  "description": "YYYY-MM-DD for a one-off, or the day a custom repeat starts from. Omit for a plain repeat."
+                },
+                "recurrence": {
+                  "type": "string",
+                  "enum": [
+                    "once",
+                    "daily",
+                    "weekly",
+                    "monthly",
+                    "custom"
+                  ],
+                  "description": "How often. Ask the person whether it is once or repeated; never infer a repeat."
+                },
+                "weekday": {
+                  "type": "integer",
+                  "description": "0 for Sunday to 6 for Saturday, when weekly."
+                },
+                "month_day": {
+                  "type": "integer",
+                  "description": "1 to 31, when monthly."
+                },
+                "interval_unit": {
+                  "type": "string",
+                  "enum": [
+                    "days",
+                    "weeks",
+                    "months"
+                  ],
+                  "description": "Unit for a custom repeat."
+                },
+                "interval_count": {
+                  "type": "integer",
+                  "description": "How many of that unit apart, for a custom repeat."
+                },
+                "note": {
+                  "type": "string",
+                  "description": "Any extra detail they gave, at most 200 characters."
+                },
+                "said": {
+                  "type": "string",
+                  "description": "What they said, in their own words, so the screen can show it back to them."
+                }
               },
-              "required": ["title"]
+              "required": [
+                "title"
+              ]
             },
             "handler": "/api/companion/reminder-draft",
+            "method": "post",
+            "annotations": {
+              "read_only_hint": false,
+              "destructive_hint": false,
+              "idempotent_hint": false
+            }
+          },
+          {
+            "name": "companion_mark_done",
+            "title": "Mark something done",
+            "description": "When the person says they have done or taken something that is on their day, mark it done. Pass the title exactly as companion_context gave it. Answers done, already_done, not_due, unknown_item (with today's real titles), needs_detail or caregiver_required. Never invent a title.",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "description": "The title of the reminder or routine, copied character for character from what companion_context returned for the today topic."
+                }
+              },
+              "required": [
+                "title"
+              ]
+            },
+            "handler": "/api/companion/mark-done",
+            "method": "post",
+            "annotations": {
+              "read_only_hint": false,
+              "destructive_hint": false,
+              "idempotent_hint": true
+            }
+          },
+          {
+            "name": "companion_tell_family",
+            "title": "Tell the family",
+            "description": "Only when the person asks you to tell their family something. Sends them a short quiet message. Writes nothing into any care record and never reaches an emergency service. Answers told or needs_detail.",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "message": {
+                  "type": "string",
+                  "description": "What they want their family to know, in their own words, at most 160 characters. Never a medicine, a dose or anything they did not ask you to pass on."
+                }
+              },
+              "required": [
+                "message"
+              ]
+            },
+            "handler": "/api/companion/tell-family",
             "method": "post",
             "annotations": {
               "read_only_hint": false,
