@@ -195,3 +195,64 @@ on screen, but they should be read by someone before this is called done.
 - B27 partial, D8.4 partial  unchanged; both need a second caregiver account
         or an SDK behaviour that could not be verified from here.
 
+## Session 4 - consolidation of the two parallel trees
+
+`origin/main` had diverged from this branch at `d56aaae` and gone 185 commits
+its own way: 177 Base44 sandbox autocommits plus 8 real feature commits from
+the Base44 builder agent working the same audit. 179 files differed. Merged
+here, not force-pushed - a force-push would have deleted all of that work and
+reverted the live app.
+
+After the merge: **77 tests pass, lint 0 errors, build clean, 0 commits
+behind `origin/main`.**
+
+### Who had what
+
+| | this branch | `origin/main` |
+|---|---|---|
+| reminder correctness | A7, A13, A15, A16, A17-A19 | idempotent creation, claim-token dispatch |
+| security | S1 session fixation | owner-only exports, sanitised errors, push endpoint allow-list |
+| companion | B1 visibility, B22 call tidy-up | retrieval engine, care profile, grounding |
+| a11y | N1 | - |
+| i18n | locale JSON split, patient screens | help & contacts, health, care profile keys |
+
+### Three things the merge caught that neither tree would have found alone
+
+1. **`origin/main` had lost the hourly cap on spoken companion calls.** It was
+   present in the common ancestor and absent there - the companion refactor
+   dropped it. Nothing bounded how many calls one account could open, which is
+   a cost and abuse surface on a live app. Restored, together with B22.
+2. **Their dispatch extraction had dropped `bypassQuietHours`.** Reminders
+   would have been silently suppressed inside quiet hours again - exactly the
+   A2 defect. `notifyPerson` now carries both their `deduplicate` option and
+   the bypass, and `reminder-dispatch.server.js` passes it.
+3. **46 dictionary keys lived as `Object.assign(words.en, {...})` calls inside
+   `language.jsx`.** They overwrote the locale JSON at import time and were
+   invisible to the parity test, so the test was passing while reporting on a
+   dictionary the app did not actually use. Folded into the JSON files; the
+   `Object.assign` blocks are gone. A new test now asserts every literal
+   `t("...")` key exists in `en.json`, so this cannot recur quietly.
+
+### Where origin/main won, and why
+
+- `reminder-dispatch.server.js` over the inline loop in `dispatch.js`: a
+  per-occurrence claim token, real pagination, recorded delivery outcomes. Its
+  `reminderDue()` keeps every rule A1-A5 established and calls `occursOn`, so
+  A13's `end_date` ceiling reaches dispatch at no cost. Its catch-up window is
+  15 minutes against this branch's 120 - theirs assumes a tighter scheduler.
+- `companion-facts.server.js` over the raw Memory query. B1 now holds in two
+  places: `getCompanion` excludes caregiver-only records for the patient only
+  (a caregiver may legitimately see their own notes), and the retrieval engine
+  excludes them for everyone, which is the path answers are spoken from.
+- `isAllowedPushEndpoint` over an inline `https://` test, and a 409 with a
+  user-scoped filter over this branch's 403 scan.
+- A sanitised job error over this branch's `Gateway failure: ...` prefix. A
+  provider message does not belong in a stored record.
+
+### Still true after the merge
+
+The two entity schema changes remain unpushed, and remain non-load-bearing:
+`end_date` is only sent when a caregiver sets a last day, and the "abandoned"
+write is inside a `.catch`. The Hindi and Marathi strings - 92 of them now -
+are machine translations that no speaker has reviewed.
+
