@@ -56,3 +56,4 @@ test("describeRecurrence reads the end date back, and never on a one-off", () =>
   assert.equal(describeRecurrence({ recurrence: "daily", end_date: "2025-03-10" }), "Every day, until 2025-03-10");
   assert.equal(describeRecurrence({ recurrence: "once", date: "2025-03-01", end_date: "2025-03-10" }), "Once, on 2025-03-01");
 });
+

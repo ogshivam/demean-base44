@@ -100,12 +100,18 @@ export const saveReminder = createServerFn({ method: "POST" })
       interval_unit: data.recurrence === "custom" ? data.interval_unit || "days" : "days",
       interval_count: data.recurrence === "custom" ? data.interval_count || 1 : 1,
       date: dated ? data.date || "" : "",
-      // A one-off already has its day; an end date on it would mean nothing.
-      end_date: data.recurrence === "once" ? "" : data.end_date || "",
       priority: data.priority,
       requires_ack: data.requires_ack,
       active: data.active,
     };
+
+    // A one-off already has its day; an end date on it would mean nothing.
+    // The field is only sent when it carries something, or when it has to
+    // overwrite an end date the reminder already had. An app whose Reminder
+    // entity has not been given end_date yet therefore goes on saving every
+    // reminder exactly as before, and only a caregiver who actually sets a
+    // last day can run into the missing property.
+    const endDate = data.recurrence === "once" ? "" : data.end_date || "";
 
     // A one-off dated before today can never occur: occursOn is false for
     // every future day, so it would sit in the list looking active and never
@@ -122,15 +128,15 @@ export const saveReminder = createServerFn({ method: "POST" })
       if (data.recurrence === "once" && payload.date && payload.date < todayDate) {
         throw fail(400, `That date has already passed, so this reminder would never come round. Today is ${todayDate}.`);
       }
-      if (!payload.end_date) return;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(payload.end_date)) {
+      if (!endDate) return;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
         throw fail(400, "The end date needs to be a real date, written as YYYY-MM-DD.");
       }
-      if (payload.end_date < todayDate) {
+      if (endDate < todayDate) {
         throw fail(400, `That end date has already passed, so this reminder would never come round. Today is ${todayDate}.`);
       }
-      if (payload.date && payload.end_date < payload.date) {
-        throw fail(400, `This reminder would stop on ${payload.end_date}, before it starts on ${payload.date}.`);
+      if (payload.date && endDate < payload.date) {
+        throw fail(400, `This reminder would stop on ${endDate}, before it starts on ${payload.date}.`);
       }
     };
 
@@ -139,8 +145,11 @@ export const saveReminder = createServerFn({ method: "POST" })
       const existing = await db.Reminder.get(data.id).catch(() => null);
       if (!existing || existing.care_space_id !== access.space.id) throw fail(404, "That reminder could not be found.");
       rejectIfPast(access.space.timezone);
+      if (endDate || existing.end_date) payload.end_date = endDate;
       const scheduleChanged = ["time_of_day", "recurrence", "weekday", "month_day", "interval_unit", "interval_count", "date", "end_date"]
-        .some((key) => (existing[key] ?? ({ recurrence: "daily", weekday: 1, month_day: 0, interval_unit: "days", interval_count: 1, date: "", end_date: "" })[key]) !== payload[key]);
+        // end_date is left off the payload entirely when neither side has one,
+        // so both sides fall back to "" rather than comparing "" to undefined.
+        .some((key) => (existing[key] ?? ({ recurrence: "daily", weekday: 1, month_day: 0, interval_unit: "days", interval_count: 1, date: "", end_date: "" })[key]) !== (payload[key] ?? ""));
       if (scheduleChanged) Object.assign(payload, {
         last_delivered_on: "", last_acknowledged_on: "", last_acknowledged_at: "", snoozed_until: "", dismissed_on: "",
       });
@@ -156,6 +165,7 @@ export const saveReminder = createServerFn({ method: "POST" })
 
     const access = await requireMember(base44, context.user, "reminders", "create");
     rejectIfPast(access.space.timezone);
+    if (endDate) payload.end_date = endDate;
     const reminder = await db.Reminder.create({
       ...payload,
       care_space_id: access.space.id,
