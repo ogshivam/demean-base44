@@ -330,10 +330,11 @@ design and by their own choice.
 
 | # | Open item | Why it blocks | Owner | Needed by |
 |---|---|---|---|---|
-| O1 | Where does a new tool actually get added? Checked: `npx base44 --help` has no `mcp` command, `agents push` reads `base44/agents/` (which this repo does not have), and `deploy` lists entities, functions, actors, agents, connectors and site — not MCP profiles. So `base44/mcp/config.json` is published with the app, as the PRD said, and the two "External agent changes" commits are the builder writing the file **back** into the repo. It is not established that editing the file locally reaches the platform at all; the safe reading is that the profile is authored in the Base44 builder and pulled down | S3–S5 each add a tool to that profile. If the file is downstream of the builder rather than upstream of it, the tools are authored there and the repo copy follows — which changes who does the work, not whether it can be done | user, with the builder open | before S3 |
+| O1 (history) | Where does a new tool actually get added? Checked: `npx base44 --help` has no `mcp` command, `agents push` reads `base44/agents/` (which this repo does not have), and `deploy` lists entities, functions, actors, agents, connectors and site — not MCP profiles. So `base44/mcp/config.json` is published with the app, as the PRD said, and the two "External agent changes" commits are the builder writing the file **back** into the repo. It is not established that editing the file locally reaches the platform at all; the safe reading is that the profile is authored in the Base44 builder and pulled down | S3–S5 each add a tool to that profile. If the file is downstream of the builder rather than upstream of it, the tools are authored there and the repo copy follows — which changes who does the work, not whether it can be done | user, with the builder open | before S3 |
 | O1b | ~~The app ignores `session.environment`~~ **Done.** Stored on `AgentSession`, and returned to the client, so a stale published profile stops being silent | — | me | done |
-| O2 | The voice call has never been tested on a real device with a real microphone (PRD §12) | S2's turn-capture change is to transcript event handling, which has never run against live events | user | before S2 ships |
-| O3 | Does the live voice model return usable Marathi for a spoken companion? Carried over from the i18n work | S6, and the honesty of the Marathi persona | user | before S6 |
+| O1 (answered) | **The app's MCP server is not set up, so the spoken companion has no tools at all.** See §11 | Every voice capability, including the one that shipped first | user, in the Base44 builder | before any voice capability is believed |
+| O2 | ~~The voice call has never been tested~~ **Tested.** A real session against the live app, with a synthetic microphone: the offer/answer exchange works, `session.output_transcript.delta` arrives, S2's turn capture builds the turns, captions render, the save prompt saves. What it also found is O1 | — | me | done |
+| O3 | ~~Does the live voice model return usable Marathi?~~ **Yes.** Live session, `language: "mr"`: *"नमस्कार. दिवस कसा चाललाय तुमचा?"* — fluent, and it chose the polite form. The `sage` voice reading Devanagari was not listened to, only read | A per-person voice is still unbuilt (§10) | me | done |
 | O4 | `end_date` round trip on reminders, still unverified pending a redeploy | Not this plan, listed so it is not lost | user | next deploy |
 | O5 | `AgentSession` gained `environment` and `opening_note`. A committed schema file is not an applied schema on this platform — `npx base44 entities push` is a separate step from a deploy | Until it is applied the two fields are dropped on write: S5 silently never remembers anything and O1b records nothing. Both fail quietly, which is the worst way to fail | me, then user's deploy | before S5 is believed |
 
@@ -429,3 +430,93 @@ The companion reaches 7 of them. What it does not reach, and why:
 Items 2 and 3 are the next slices worth building. Item 6 is a platform ceiling.
 Item 1 is a real limitation of the current session handling and would need the
 voice session's own event stream to be read more fully than the captions need.
+
+---
+
+## 11. What a real voice call found
+
+A session was held against the live app on 9 December 2026, signed in as the
+test owner, with a synthetic microphone (an oscillator through
+`MediaStreamDestination`, substituted for `getUserMedia`) and a tap on the
+`oai-events` data channel. This is the first spoken call anyone has held on
+this app, and it is the receipt for O1, O2 and O3.
+
+### The companion has no tools. It never has.
+
+The second event of the session, before Ada said a word:
+
+```json
+{"type":"error","error":{"type":"invalid_request_error",
+ "code":"responses_validation_failed",
+ "message":"Responses configuration validation failed: Error retrieving tool
+ list from MCP server: 'app'. Http status code: 424 (Failed Dependency)",
+ "param":"session.delegation.responses"}}
+```
+
+Then a warm, fluent greeting in Marathi, and a companion that could not read a
+reminder, a memory, a name, or an address. Not the two tools added in this
+plan — **all four**, including `companion_context`, which has shipped since the
+voice feature was first built.
+
+The cause, from the platform's own API:
+
+```
+GET /api/apps/platform/{app_id}/mcp-status
+{"active":false,"published":false,"tools":[],
+ "endpoint":"https://demean-care-companion.base44.app/api/mcp", ...}
+
+GET /api/apps/platform/{app_id}/mcp/config
+{"config":null,"tools":[],"pending_removal":[]}
+```
+
+`config: null` means, in that endpoint's own words, "the app has no MCP server".
+The voice profile's tool list is fetched from that server over HTTP; with no
+server, the fetch is a 424, and the session starts with an empty tool list
+rather than refusing to start.
+
+**This settles O1.** `base44/mcp/config.json` does *not* reach the platform
+through `npx base44 deploy` — the deploy never had an MCP step, and the profile
+it describes resolves its tools from an app MCP server that was never created.
+Writing the config through the API is refused:
+
+```
+PATCH /api/apps/platform/{app_id}/mcp/config
+HTTP 409 {"message":"MCP is not set up for this app"}
+```
+
+and the documentation for that endpoint says why: *"The app needs an MCP server
+first, which the builder sets up when you ask it to in chat."* There is no
+public operation that creates one — `api catalog` has exactly two MCP writes,
+`auth` and `tools`, both of which need the server to exist.
+
+**The one step that makes any voice capability work, including the oldest one:**
+in the Base44 builder, ask it to set up the app's MCP server, then publish. The
+tool set to expose is already written in `base44/mcp/config.json`: four function
+tools, no entity tools, no agents. Once it exists, `PATCH .../mcp/config` with
+that file's `profiles[0].tools` can keep the two in step from the CLI.
+
+### What was found while there
+
+| Found | Where it was | Fixed |
+|---|---|---|
+| The text door answered "I will note this in your record" to "please mark my evening tablets as done", and wrote nothing. It has no tools; it is one call that returns text | live app, reproduced | Yes — `promptFor` now forbids claiming or promising any action. `AGENT_INSTRUCTIONS` already carried the matching rule for the spoken door, which has real tools |
+| A tool-less session carried on talking. A companion who cannot reach the care space answers "I don't know that one" about the person's own life, in a confident voice | `useCompanionCall` treated the event as a generic hiccup | Yes — `toolsUnavailable()` in `transcript-turns.js`, tested against the exact observed event; the hook now stops the call and says someone in the family should be told |
+| `notifyPerson` returns the **push** result. With no device registered, `sent: 0` — although the notice was written and is waiting in the app | `notify.server.js` | Yes — it now also returns `notice`, so a caller can tell "nothing happened" from "no phone to buzz" |
+| The invitation rolled its daily claim back on `sent === 0`, so with no push device it would have written a *new* notice on every tick: three invitations per fifteen-minute window, every day. Introduced by this plan's own rollback fix | `talk-invite.server.js` | Yes — the claim now stands when either a device was reached or a notice was written |
+| The settings screen accepted an invitation at 00:20 against quiet hours of 21:00–07:00 and confirmed "They will be invited to talk at 00:20". Nothing can ever arrive then: the invitation does not bypass quiet hours, by design | `CompanionVoiceCard` | Yes — `inviteInQuietHours()`, and the card now says so in red |
+| `Notification.kind` is written as `"general"` for every notification, because the entity's enum holds four values and none of the preference kinds are among them | `notify.server.js`, pre-existing | No — left alone and commented. Changing that enum is a schema change for a field nothing reads per-kind |
+
+### What the call proved does work
+
+`startCompanionCall` → platform session → one offer and answer, no trickle;
+`session.output_transcript.delta` events arriving and folding into turns through
+S2's code; captions rendering; the end-of-call save prompt writing a
+`VoiceCheckIn`; and the Marathi persona speaking real Marathi, in the polite
+form, chosen by `answerInLanguage`.
+
+Also verified against the live app, authenticated as the test owner: the two
+new tool routes answer correctly end to end — `needs_detail` on an empty
+payload, `unknown_item` plus the day's real titles for an invented one,
+`not_due` outside a reminder's window, `done` then `already_done` for a routine,
+`told` for a message to the family — and both wrote the audit rows a caregiver
+would need to correct a mistake.

@@ -100,6 +100,10 @@ export const getCompanionVoiceSetup = createServerFn({ method: "POST" })
       caregiver_enabled: schedule.voice_enabled === true,
       invite_enabled: schedule.invite_enabled === true,
       invite_time: schedule.invite_time || "10:00",
+      // So the settings screen can say when the chosen time is a time nothing
+      // will ever arrive at. The invitation honours quiet hours.
+      quiet_start: schedule.quiet_start || "21:00",
+      quiet_end: schedule.quiet_end || "07:00",
       patient_opt_out: schedule.patient_opt_out === true,
       enabled: schedule.voice_enabled === true && schedule.patient_opt_out !== true,
       patient_name: name,

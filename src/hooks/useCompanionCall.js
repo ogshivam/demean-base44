@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { COMPANION_NAME } from "@/lib/companion-persona";
 import { useLanguage } from "@/lib/language";
-import { addDelta, joinTurns, speakerFor } from "@/lib/transcript-turns";
+import { addDelta, joinTurns, speakerFor, toolsUnavailable } from "@/lib/transcript-turns";
 import { endCompanionCall, startCompanionCall } from "@/lib/fns/companion-call";
 
 /**
@@ -101,6 +101,20 @@ export default function useCompanionCall({ openingQuestion = "" } = {}) {
     }
     const type = message?.type;
     if (type === "error") {
+      // Measured on the live app: every session opened with
+      //   responses_validation_failed - "Error retrieving tool list from MCP
+      //   server: 'app'. Http status code: 424"
+      // and then Ada greeted the person warmly with no tools at all. She could
+      // not read a single record, so every answer would have been "I don't know
+      // that one" about this person's own life, in a voice that sounded sure.
+      // A companion who cannot reach the care space is not a quieter
+      // companion; it is a stranger. Say so and stop.
+      if (toolsUnavailable(message)) {
+        setError("Talking isn't working just now. Someone in the family should be told.");
+        setStatus("error");
+        teardown();
+        return;
+      }
       setError("Something went wrong in the conversation. You can try again.");
       return;
     }
@@ -110,7 +124,7 @@ export default function useCompanionCall({ openingQuestion = "" } = {}) {
     // helps. What is kept is the turns, which lose nothing.
     setCaptions((current) => ({ ...current, [who]: `${current[who]}${message.delta}`.slice(-1200) }));
     setTurns((current) => addDelta(current, who, message.delta));
-  }, []);
+  }, [teardown]);
 
   const connect = useCallback(async () => {
     if (status === "connecting" || status === "live") return;

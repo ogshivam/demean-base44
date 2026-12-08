@@ -17,6 +17,31 @@ const clockMinutes = (value) => {
   return match ? Number(match[1]) * 60 + Number(match[2]) : null;
 };
 
+/**
+ * Would an invitation at this time land inside quiet hours?
+ *
+ * The invitation does not bypass quiet hours - a reminder is something the
+ * family scheduled, an invitation to chat is not - so a time chosen inside
+ * them is a time nothing ever arrives at. Found on the live app: the default
+ * quiet hours are 21:00 to 07:00, and the settings screen happily accepted an
+ * invitation at 00:20 and said "They will be invited to talk at 00:20".
+ *
+ * The window may wrap past midnight, and the fifteen-minute window counts: an
+ * invitation at 20:55 is half silenced.
+ */
+export function inviteInQuietHours(inviteTime, quietStart, quietEnd) {
+  const at = clockMinutes(inviteTime || "10:00");
+  const start = clockMinutes(quietStart || "21:00");
+  const end = clockMinutes(quietEnd || "07:00");
+  if (at === null || start === null || end === null || start === end) return false;
+  const quiet = (minute) => (start < end ? minute >= start && minute < end : minute >= start || minute < end);
+  // Any minute of the window inside quiet hours is enough to warn about.
+  for (let offset = 0; offset < INVITE_WINDOW_MINUTES; offset += 1) {
+    if (quiet((at + offset) % (24 * 60))) return true;
+  }
+  return false;
+}
+
 export function inviteDue(schedule, now) {
   if (!schedule || !now) return false;
   // Three separate consents, all required: the family turned spoken

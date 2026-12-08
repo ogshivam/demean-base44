@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { getCompanionVoiceSetup, setCompanionInvite, setCompanionVoiceEnabled } from "@/lib/fns/companion-call";
 import { COMPANION_NAME } from "@/lib/companion-persona";
+import { inviteInQuietHours } from "@/lib/invite-due";
 import QueryError from "@/components/common/QueryError";
 
 /**
@@ -104,6 +105,14 @@ export default function CompanionVoiceCard() {
               />
               <span className="text-sm text-muted-foreground">in this care space's time zone</span>
             </div>
+          ) : null}
+
+          {data.invite_enabled && inviteInQuietHours(data.invite_time, data.quiet_start, data.quiet_end) ? (
+            <p role="alert" className="mt-3 text-sm text-destructive">
+              Nothing will arrive at {data.invite_time}: it falls inside this care space's quiet hours,
+              {" "}{data.quiet_start} to {data.quiet_end}, and an invitation to talk never breaks them. Choose a
+              time outside them, or change the quiet hours.
+            </p>
           ) : null}
         </div>
       ) : null}

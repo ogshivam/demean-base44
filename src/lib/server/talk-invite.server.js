@@ -56,14 +56,19 @@ export async function sendTalkInvitations(base44) {
       relatedId: "",
     });
 
-    if (result.sent > 0) {
+    // The invitation is delivered if it reached a phone **or** is waiting in
+    // the app. Measured against the live app: this care space has no push
+    // subscription, so `sent` is 0 while the notice is written - and keying the
+    // claim on `sent` alone gave the claim back, so the next tick wrote the
+    // notice again. Three invitations in one fifteen-minute window, every day.
+    if (result.sent > 0 || result.notice > 0) {
       sent += 1;
       continue;
     }
 
-    // Nothing was delivered. `notifyPerson` does not throw: quiet hours, paused
-    // notifications, a kind switched off and "no registered devices" all come
-    // back as sent: 0. Leaving the claim written would record a send that never
+    // Nothing reached them at all. `notifyPerson` does not throw: quiet hours,
+    // paused notifications and a kind switched off all come back as sent: 0
+    // with no notice written. Leaving the claim would record a send that never
     // happened and silence this person for the rest of the day - and, if the
     // family set the time inside their quiet hours, for every day after. So the
     // claim is given back. Another tick inside the fifteen-minute window may

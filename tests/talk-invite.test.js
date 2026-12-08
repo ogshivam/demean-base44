@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { INVITE_WINDOW_MINUTES, inviteDue } from "../src/lib/invite-due.js";
+import { INVITE_WINDOW_MINUTES, inviteDue, inviteInQuietHours } from "../src/lib/invite-due.js";
 import { pickMemories } from "../src/lib/companion-facts.js";
 import { NOTIFICATION_TYPES, NOTIFICATION_TYPE_KEYS } from "../src/lib/notification-types.js";
 
@@ -136,4 +136,24 @@ test("a short word is not matched inside a longer one", () => {
 test("a tag is a word the family filed a memory under, so it can be searched", () => {
   const rows = [{ id: "a", title: "A quiet afternoon", body: "", people: [], tags: ["garden"] }];
   assert.equal(pickMemories(rows, "Tell me about the garden")[0]?.id, "a");
+});
+
+test("an invitation inside quiet hours is a time nothing arrives at", () => {
+  // Measured on the live app: quiet hours 21:00-07:00, invitation accepted at
+  // 00:20, and `invite_sent_on` stayed null every day.
+  assert.equal(inviteInQuietHours("00:20", "21:00", "07:00"), true, "a wrapped window covers after midnight");
+  assert.equal(inviteInQuietHours("22:30", "21:00", "07:00"), true, "and before midnight");
+  assert.equal(inviteInQuietHours("10:00", "21:00", "07:00"), false, "the middle of the day is fine");
+  // The fifteen-minute window counts: half of this one is silenced.
+  assert.equal(inviteInQuietHours("20:55", "21:00", "07:00"), true, "a window that runs into quiet hours warns");
+  assert.equal(inviteInQuietHours("06:50", "21:00", "07:00"), true, "so does one that starts inside them");
+  assert.equal(inviteInQuietHours("07:00", "21:00", "07:00"), false, "quiet hours end at the end time");
+  // Quiet hours that do not wrap.
+  assert.equal(inviteInQuietHours("13:30", "13:00", "14:00"), true, "a same-day window is honoured");
+  assert.equal(inviteInQuietHours("09:00", "13:00", "14:00"), false);
+  // No quiet hours at all.
+  assert.equal(inviteInQuietHours("09:00", "08:00", "08:00"), false, "start equal to end means no quiet hours");
+  // Garbage never warns, because the server falls back to its own defaults.
+  assert.equal(inviteInQuietHours("9:00", "21:00", "07:00"), false, "a malformed time is refused elsewhere");
+  assert.equal(inviteInQuietHours("", "", ""), false, "unset falls back to 10:00 against 21:00-07:00");
 });

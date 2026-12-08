@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TRANSCRIPT_LIMIT, addDelta, joinTurns, speakerFor } from "../src/lib/transcript-turns.js";
+import { TRANSCRIPT_LIMIT, addDelta, joinTurns, speakerFor, toolsUnavailable } from "../src/lib/transcript-turns.js";
 
 const deltas = (count) => {
   // A real conversation: alternating sides, each side arriving in small pieces.
@@ -78,4 +78,27 @@ test("a turn that is only whitespace is not offered as a line", () => {
   assert.equal(joinTurns([{ who: "you", text: "   " }]), "");
   assert.equal(joinTurns([]), "");
   assert.equal(joinTurns(undefined), "");
+});
+
+test("a session that came up with no tools is fatal, not a hiccup", () => {
+  // The exact event the live app sent, as the second event of every call.
+  const observed = {
+    type: "error",
+    event_id: "event_EsubnCGWC85CaJFaqyfuZ",
+    error: {
+      type: "invalid_request_error",
+      code: "responses_validation_failed",
+      message:
+        "Responses configuration validation failed: Error retrieving tool list from MCP server: 'app'. Http status code: 424 (Failed Dependency)",
+    },
+  };
+  assert.equal(toolsUnavailable(observed), true);
+  // A tool list failure under some other code is still a companion who can
+  // read nothing.
+  assert.equal(toolsUnavailable({ type: "error", error: { code: "x", message: "Error retrieving tool list" } }), true);
+  // Other mid-call errors are not fatal: the person can carry on talking.
+  assert.equal(toolsUnavailable({ type: "error", error: { code: "server_error", message: "transient" } }), false);
+  assert.equal(toolsUnavailable({ type: "session.output_transcript.delta", delta: "hello" }), false);
+  assert.equal(toolsUnavailable(null), false);
+  assert.equal(toolsUnavailable({ type: "error" }), false, "an error with no detail is not read as a tool failure");
 });

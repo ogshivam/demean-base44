@@ -32,6 +32,24 @@ export function addDelta(turns, who, delta) {
   return [...list, { who, text }];
 }
 
+/**
+ * Did the session come up with no tools?
+ *
+ * Observed on the live app, as the second event of every call:
+ *   {"type":"error","error":{"code":"responses_validation_failed",
+ *    "message":"...Error retrieving tool list from MCP server: 'app'.
+ *    Http status code: 424 (Failed Dependency)"}}
+ * The call then runs normally and the companion can read nothing at all - not
+ * a reminder, not a memory, not a name. That is worse than a refusal, because
+ * she answers anyway. Treated as fatal by the hook.
+ */
+export function toolsUnavailable(message) {
+  if (message?.type !== "error") return false;
+  const code = typeof message?.error?.code === "string" ? message.error.code : "";
+  const detail = typeof message?.error?.message === "string" ? message.error.message : "";
+  return code === "responses_validation_failed" || /tool list/i.test(detail);
+}
+
 /** The deltas the voice session sends, mapped to a speaker. */
 export function speakerFor(eventType) {
   if (eventType === "session.input_transcript.delta") return "you";
