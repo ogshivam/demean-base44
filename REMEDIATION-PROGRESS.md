@@ -92,8 +92,9 @@
 - [x] A19  repeat acknowledge re-notified the family each time
 - [x] A15  past-dated one-off reminders rejected in both the AI and save paths
 - [x] A20  already fixed upstream (privateHelp grammar reads correctly)
-- [ ] A13  no end_date field anywhere - every repeat is perpetual. SCHEMA CHANGE,
-           needs Reminder.jsonc + recurrence.js + ReminderDialog. Not started.
+- [x] A13  64949a7  optional end_date on a repeat; inclusive ceiling in occursOn,
+           past/inverted end dates rejected, dialog field, AI parser, read back
+           by describeRecurrence. SCHEMA CHANGE - see "Not yet pushed" below.
 - [x] A16  deterministic pickRoutineLog + self-heal; write is still not atomic (no platform primitive)
 - Note: A7-A20 were HIGH/MEDIUM findings that appeared in no Codex batch.
 
@@ -105,15 +106,82 @@
 - [-] D8.4 partial — personal settings sit outside the owner-only branch; non-owner browser verification requires a separate caregiver account
 - [x] D8.5  853d28b  split locale dictionaries and interpolate parameters
 - [x] D8.6  PatientDisplaySettings + VoiceCheckInFlow translated
-- [ ] D8.7  not started
-- [ ] D8.8  not started
-- [ ] D8.9  not started
-- [ ] D8.10  not started
-- [ ] D8.11  not started
-- [ ] D8.12  not started
-- [ ] D8.13  not started
-- [ ] D8.14  not started
-- [ ] D8.15  not started
-- [ ] D8.16  not started
-- [ ] N1  not started
+
+## Session 3 - the rest of the backlog
+
+Verified after every item: `npm test` 30 pass / 0 fail, `npm run lint` 0 errors,
+`npm run build` clean.
+
+- [x] N1    2c41ef5  the archive button on a memory had no accessible name at
+            all. It now carries a visible "Archive" label and an aria-label. A
+            detector for icon-only Buttons across all of src/ comes back empty,
+            so this was the only one.
+- [x] A13   64949a7  a repeating reminder can have a last day (see above).
+- [x] S1    7f44943  HIGH, proved live. ?access_token= in the URL was handed to
+            the SDK on every route and written straight into localStorage, so a
+            crafted link silently replaced the signed-in session. The parameter
+            is now dropped before the SDK is asked for a token, on every path
+            but the two the platform hands off to.
+- [x] B22   30ca476  spoken calls nobody closed stayed "in_progress" for ever
+            and counted against the hourly limit, so closing the tab twelve
+            times locked the patient out of talking. They are tidied away as
+            "abandoned" before anything counts them. SCHEMA CHANGE.
+- [x] i18n  315c762  every patient-facing screen is translated: 74 strings over
+            11 files, in all three languages. The Today greeting was English
+            prose returned by the server; today.js returns a key now and the
+            browser picks the words. The detector over src/routes/_authed/
+            patient and src/components/patient comes back empty.
+- [x] tests 59d130f  locale parity is now a test, not a grep: same keys in all
+            three files, no blank values, and the same {placeholders} as
+            English - so an interpolation cannot silently drop a name or a time
+            in one language only. 7f44943 adds a test over the access-token
+            allow-list.
+
+### Not yet pushed to Base44
+
+Two entity schema changes are committed to this branch but have NOT been
+written to the sandbox, so they are not live:
+
+- `base44/entities/Reminder.jsonc`     - adds `end_date` (A13)
+- `base44/entities/AgentSession.jsonc` - adds the `abandoned` status (B22)
+
+Until they are pushed, saving an end date and tidying an abandoned call both
+write a property the platform does not know about. Push with
+`npx base44@latest sandbox edit <path> ...` then `sandbox checkpoint`, and
+confirm the entity accepts the new property before relying on the UI.
+
+### Deliberately not converted to dictionary keys
+
+- `engagement.js`, `trends.js`, `search.js` - caregiver analytics prose. These
+  build English plural agreement on the server (was/were, has/have, is/are)
+  and the hand-rolled dictionary has no plural selector. Keying them needs a
+  count-aware `t()` first, and the surrounding caregiver pages are English
+  throughout, so keying only the sentences inside them would read worse than
+  leaving them.
+- `insights.js` - the text is LLM input and LLM output. A key cannot translate
+  it; the model has to be told which language to answer in, which needs the
+  reader's language preference to reach the server. That is a feature, not a
+  remediation.
+
+### Still open, with reasons
+
+- S14d  `error-capture.server.js` builds its scrubber from `Object.values(env)`,
+        so DISPATCH_SECRET and VAPID_PRIVATE_JWK - which come from
+        `base44:runtime` - are not redacted. NOT fixed, for two reasons. The
+        file's own first line reads "Base44 managed file ... Keep it as it is;
+        Base44 replaces it with newer versions", so a patch there is lost on
+        the next platform update. And the exposure needs a secret to reach an
+        error message: `authorizeDispatch` compares digests and returns the
+        same answer for missing, absent and wrong, and `ensurePushConfig`
+        throws fixed strings and hands on a normalised key, never the raw
+        secret. Mitigated by construction, not by the scrubber. Worth raising
+        with Base44 rather than patching here.
+- E1, E3, E4, E8, E12, C11  left as Codex left them. Its reasons hold: each
+        needs a platform primitive that does not exist (a recoverable
+        invitation claim, a transaction, a cancellable job lifecycle) or an
+        identity contract the request does not carry. A partial fix to any of
+        them risks lost access or an erased care space, which is worse than
+        the defect.
+- B27 partial, D8.4 partial  unchanged; both need a second caregiver account
+        or an SDK behaviour that could not be verified from here.
 
