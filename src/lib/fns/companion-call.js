@@ -21,6 +21,34 @@ const scheduleDefaults = {
 
 const denied = (message, status = 403) => Object.assign(new Error(message), { status });
 
+// A spoken call cannot outlive this. Only endCompanionCall closes a session, so
+// a closed tab, a dead battery or a lost network leaves the row "in_progress"
+// for good - and because the hourly limit counts anything that is not failed, a
+// patient who closes the tab a dozen times gets locked out of talking at all.
+// The pagehide handler in useCompanionCall is a best effort: the browser is
+// under no obligation to finish a request once the page is going away.
+const CALL_MAX_MINUTES = 30;
+
+/**
+ * Close this user's calls that can no longer be running, before anything counts
+ * them. Best effort and self-healing: a row that cannot be updated is simply
+ * left for the next attempt, and nothing here can fail a call that is starting.
+ */
+async function closeAbandonedCalls(db, { careSpaceId, userId }) {
+  const cutoff = new Date(Date.now() - CALL_MAX_MINUTES * 60 * 1000).toISOString();
+  const stale = await db.AgentSession.filter(
+    { care_space_id: careSpaceId, user_id: userId, mode: "voice", status: "in_progress", started_at: { $lt: cutoff } },
+    { limit: 50 },
+  ).catch(() => null);
+  for (const row of stale?.items || []) {
+    await db.AgentSession.update(row.id, {
+      status: "abandoned",
+      ended_at: row.ended_at || new Date().toISOString(),
+      error: "The call was never closed, so it was tidied away.",
+    }).catch(() => {});
+  }
+}
+
 async function scheduleFor(base44, careSpaceId) {
   const rows = await base44.asServiceRole.entities.CheckInSchedule.filter(
     { care_space_id: careSpaceId },
@@ -104,11 +132,15 @@ export const startCompanionCall = createServerFn({ method: "POST" })
     if (!schedule.voice_enabled) throw denied("The spoken companion has not been turned on for this care space.");
     if (schedule.patient_opt_out) throw denied("They have asked not to be prompted to talk.");
 
+    await closeAbandonedCalls(db, { careSpaceId: access.space.id, userId: context.user.id });
+
     const recentCalls = await db.AgentSession.count({
       care_space_id: access.space.id,
       user_id: context.user.id,
       mode: "voice",
-      status: { $ne: "failed" },
+      // A call that failed to start, and one nobody ever closed, are not calls
+      // this person had. Counting either would lock them out of talking.
+      status: { $nin: ["failed", "abandoned"] },
       created_date: { $gte: new Date(Date.now() - 60 * 60 * 1000).toISOString() },
     });
     if (recentCalls >= 12) throw denied("Please take a short break before starting another conversation.", 429);

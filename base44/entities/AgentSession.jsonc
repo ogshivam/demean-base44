@@ -31,12 +31,14 @@
       "enum": [
         "in_progress",
         "completed",
-        "failed"
+        "failed",
+        "abandoned"
       ],
       "enumColors": [
         "blue",
         "green",
-        "red"
+        "red",
+        "gray"
       ],
       "default": "in_progress"
     },
