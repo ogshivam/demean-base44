@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, fail, requireMember, zonedNow } from "@/lib/server/access.server";
 import { recordAiJob } from "@/lib/server/ai-job.server";
+import { isDateString } from "@/lib/recurrence";
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -45,6 +46,9 @@ export const parseReminderRequest = createServerFn({ method: "POST" })
       "  (for example \"tomorrow\", \"on Friday\", \"next week\"). For a custom repeat this is the day it starts",
       "  counting from — \"every second Sunday\" starts on the next Sunday.",
       "  If no date can be worked out for one of those, return an empty string and set understood to false.",
+      "- end_date: for a repeat that the sentence says stops (\"for the next ten days\", \"until Friday\",",
+      "  \"for a week\"), the last day it should fire, YYYY-MM-DD worked out from today. If the sentence",
+      "  does not say it stops, return an empty string. Never return an end date for a one-off.",
       "- recurrence: \"once\", \"daily\", \"weekly\", \"monthly\" or \"custom\".",
       "  \"Every day\" is daily; \"every Monday\" is weekly; \"on the 15th of each month\" is monthly;",
       "  \"every second Sunday\" or \"every three days\" is custom.",
@@ -78,6 +82,7 @@ export const parseReminderRequest = createServerFn({ method: "POST" })
             interval_unit: { type: "string" },
             interval_count: { type: "integer" },
             date: { type: "string" },
+            end_date: { type: "string" },
             priority: { type: "string" },
             question: { type: "string" },
           },
@@ -92,6 +97,7 @@ export const parseReminderRequest = createServerFn({ method: "POST" })
             "interval_unit",
             "interval_count",
             "date",
+            "end_date",
             "priority",
             "question",
           ],
@@ -111,6 +117,7 @@ export const parseReminderRequest = createServerFn({ method: "POST" })
     const note = String(result?.note || "").trim().slice(0, 300);
     const time = String(result?.time_of_day || "").trim();
     const date = String(result?.date || "").trim();
+    const endDateRaw = String(result?.end_date || "").trim();
     const recurrence = RECURRENCE.includes(result?.recurrence) ? result.recurrence : "once";
     const priority = PRIORITY.includes(result?.priority) ? result.priority : "normal";
     const weekdayRaw = Number(result?.weekday);
@@ -129,6 +136,19 @@ export const parseReminderRequest = createServerFn({ method: "POST" })
     // never fire. Treat it as not understood and ask rather than guess which
     // year or month the person meant.
     const datePast = dated && DATE_RE.test(date) && date < now.date;
+
+    // An end date is only kept when it is a real date, not on a one-off, not
+    // already gone and not before the day the repeat starts. Anything else is
+    // dropped rather than questioned: "no end date" means the reminder keeps
+    // going, which is the safe reading of a sentence that never mentioned one.
+    const endDate =
+      recurrence !== "once" &&
+      DATE_RE.test(endDateRaw) &&
+      isDateString(endDateRaw) &&
+      endDateRaw >= now.date &&
+      (!DATE_RE.test(date) || endDateRaw >= date)
+        ? endDateRaw
+        : "";
 
     // The model's own "understood" is only trusted as far as the shape allows.
     const complete =
@@ -171,6 +191,7 @@ export const parseReminderRequest = createServerFn({ method: "POST" })
         interval_unit: intervalUnit,
         interval_count: intervalCount,
         date,
+        end_date: endDate,
         priority,
       },
     };

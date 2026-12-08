@@ -60,6 +60,7 @@ export default function NaturalReminderDialog({ open, onOpenChange }) {
           interval_unit: proposal.interval_unit,
           interval_count: proposal.interval_count,
           date: proposal.recurrence === "once" || proposal.recurrence === "custom" ? proposal.date : "",
+          end_date: proposal.recurrence === "once" ? "" : proposal.end_date || "",
           priority: proposal.priority,
           requires_ack: true,
           active: true,

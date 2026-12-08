@@ -91,7 +91,10 @@ const ordinal = (value) => {
 /**
  * Does this reminder fall on `dateISO`?
  *
- * A start date, when present, is a floor: nothing occurs before it. Monthly and
+ * A start date, when present, is a floor: nothing occurs before it. An end date,
+ * when present, is an inclusive ceiling: the reminder occurs on that day and
+ * never after it. A reminder with no end date repeats for good, which is what
+ * every reminder created before end_date existed means. Monthly and
  * monthly-interval reminders clamp to the last day of a shorter month instead of
  * skipping it, and the clamp is per-month, so no day is ever counted twice.
  */
@@ -100,8 +103,10 @@ export function occursOn(reminder, dateISO) {
 
   const recurrence = reminder.recurrence || "daily";
   const start = isDateString(reminder.date) ? reminder.date : "";
+  const end = isDateString(reminder.end_date) ? reminder.end_date : "";
 
   if (start && daysBetween(start, dateISO) < 0) return false;
+  if (end && daysBetween(end, dateISO) > 0) return false;
 
   if (recurrence === "once") return start === dateISO;
   if (recurrence === "daily") return true;
@@ -144,17 +149,19 @@ export function nextOccurrence(reminder, fromISO, limitDays = 400) {
 export function describeRecurrence(reminder) {
   if (!reminder) return "";
   const recurrence = reminder.recurrence || "daily";
+  // "once" carries its own date, so an end date would only repeat it.
+  const until = recurrence !== "once" && isDateString(reminder.end_date) ? `, until ${reminder.end_date}` : "";
 
   if (recurrence === "once") return reminder.date ? `Once, on ${reminder.date}` : "Once";
-  if (recurrence === "daily") return "Every day";
-  if (recurrence === "weekly") return `Every ${WEEKDAY_NAMES[Number(reminder.weekday ?? 1)]}`;
-  if (recurrence === "monthly") return `Monthly on the ${ordinal(Number(reminder.month_day || 1))}`;
+  if (recurrence === "daily") return `Every day${until}`;
+  if (recurrence === "weekly") return `Every ${WEEKDAY_NAMES[Number(reminder.weekday ?? 1)]}${until}`;
+  if (recurrence === "monthly") return `Monthly on the ${ordinal(Number(reminder.month_day || 1))}${until}`;
 
   if (recurrence === "custom") {
     const count = Math.max(1, Number(reminder.interval_count || 1));
     const unit = reminder.interval_unit || "days";
-    if (count === 1) return `Every ${unit.slice(0, -1)}`;
-    return `Every ${count} ${unit}`;
+    if (count === 1) return `Every ${unit.slice(0, -1)}${until}`;
+    return `Every ${count} ${unit}${until}`;
   }
 
   return "";

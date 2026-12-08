@@ -28,6 +28,7 @@ const blank = {
   interval_unit: "weeks",
   interval_count: 2,
   date: "",
+  end_date: "",
   priority: "normal",
   requires_ack: true,
   active: true,
@@ -54,6 +55,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
             interval_unit: reminder.interval_unit || "weeks",
             interval_count: reminder.interval_count || 2,
             date: reminder.date || "",
+            end_date: reminder.end_date || "",
             priority: reminder.priority || "normal",
             requires_ack: reminder.requires_ack !== false,
             active: reminder.active !== false,
@@ -97,6 +99,9 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
     if (!form.title.trim()) return setError("Please give this reminder a name.");
     if (form.recurrence === "once" && !form.date) return setError("Choose the date for this one-off reminder.");
     if (form.recurrence === "custom" && !form.date) return setError("Choose the date it should start from.");
+    if (form.recurrence !== "once" && form.end_date && form.date && form.end_date < form.date) {
+      return setError("The last day cannot come before the day it starts.");
+    }
     setError("");
     mutation.mutate();
   };
@@ -231,6 +236,24 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
               <Input id="reminder-date" type="date" value={form.date} onChange={(event) => set("date")(event.target.value)} />
             </div>
           ) : null}
+
+          {form.recurrence === "once" ? null : (
+            <div className="space-y-2">
+              <Label htmlFor="reminder-end-date">Last day (optional)</Label>
+              <Input
+                id="reminder-end-date"
+                type="date"
+                min={form.date || undefined}
+                value={form.end_date}
+                onChange={(event) => set("end_date")(event.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                {form.end_date
+                  ? `This reminder stops after ${form.end_date}.`
+                  : "Leave this empty and the reminder keeps going. Set it for a course of medicine that ends."}
+              </p>
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label>Priority</Label>

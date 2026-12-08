@@ -17,6 +17,7 @@ const reminderSchema = z.object({
   interval_unit: z.enum(["days", "weeks", "months"]).optional(),
   interval_count: z.number().int().min(1).max(365).optional(),
   date: z.string().max(10).optional(),
+  end_date: z.string().max(10).optional(),
   priority: z.enum(["low", "normal", "high"]),
   requires_ack: z.boolean(),
   active: z.boolean(),
@@ -33,6 +34,7 @@ const shape = (reminder, now) => ({
   interval_unit: reminder.interval_unit || "days",
   interval_count: reminder.interval_count || 1,
   date: reminder.date || "",
+  end_date: reminder.end_date || "",
   priority: reminder.priority || "normal",
   requires_ack: reminder.requires_ack !== false,
   active: reminder.active !== false,
@@ -98,6 +100,8 @@ export const saveReminder = createServerFn({ method: "POST" })
       interval_unit: data.recurrence === "custom" ? data.interval_unit || "days" : "days",
       interval_count: data.recurrence === "custom" ? data.interval_count || 1 : 1,
       date: dated ? data.date || "" : "",
+      // A one-off already has its day; an end date on it would mean nothing.
+      end_date: data.recurrence === "once" ? "" : data.end_date || "",
       priority: data.priority,
       requires_ack: data.requires_ack,
       active: data.active,
@@ -107,11 +111,26 @@ export const saveReminder = createServerFn({ method: "POST" })
     // every future day, so it would sit in the list looking active and never
     // fire. A custom repeat is exempt - a past date is a legitimate anchor to
     // count forward from.
+    //
+    // An end date gets the same treatment, and for the same reason: a repeat
+    // that stops before it starts, or before today, is a reminder that never
+    // fires. A reminder with no end date repeats for good, which is what every
+    // reminder created before this field existed means.
     const rejectIfPast = (timezone) => {
-      if (data.recurrence !== "once" || !data.active) return;
+      if (!data.active) return;
       const { date: todayDate } = zonedNow(timezone || "UTC");
-      if (payload.date && payload.date < todayDate) {
+      if (data.recurrence === "once" && payload.date && payload.date < todayDate) {
         throw fail(400, `That date has already passed, so this reminder would never come round. Today is ${todayDate}.`);
+      }
+      if (!payload.end_date) return;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(payload.end_date)) {
+        throw fail(400, "The end date needs to be a real date, written as YYYY-MM-DD.");
+      }
+      if (payload.end_date < todayDate) {
+        throw fail(400, `That end date has already passed, so this reminder would never come round. Today is ${todayDate}.`);
+      }
+      if (payload.date && payload.end_date < payload.date) {
+        throw fail(400, `This reminder would stop on ${payload.end_date}, before it starts on ${payload.date}.`);
       }
     };
 
@@ -120,8 +139,8 @@ export const saveReminder = createServerFn({ method: "POST" })
       const existing = await db.Reminder.get(data.id).catch(() => null);
       if (!existing || existing.care_space_id !== access.space.id) throw fail(404, "That reminder could not be found.");
       rejectIfPast(access.space.timezone);
-      const scheduleChanged = ["time_of_day", "recurrence", "weekday", "month_day", "interval_unit", "interval_count", "date"]
-        .some((key) => (existing[key] ?? ({ recurrence: "daily", weekday: 1, month_day: 0, interval_unit: "days", interval_count: 1, date: "" })[key]) !== payload[key]);
+      const scheduleChanged = ["time_of_day", "recurrence", "weekday", "month_day", "interval_unit", "interval_count", "date", "end_date"]
+        .some((key) => (existing[key] ?? ({ recurrence: "daily", weekday: 1, month_day: 0, interval_unit: "days", interval_count: 1, date: "", end_date: "" })[key]) !== payload[key]);
       if (scheduleChanged) Object.assign(payload, {
         last_delivered_on: "", last_acknowledged_on: "", last_acknowledged_at: "", snoozed_until: "", dismissed_on: "",
       });
