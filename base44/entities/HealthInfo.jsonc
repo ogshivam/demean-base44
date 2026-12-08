@@ -1,0 +1,65 @@
+{
+  "name": "HealthInfo",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "condition",
+        "allergy",
+        "medicine",
+        "care_note",
+        "clinician",
+        "other"
+      ],
+      "enumColors": [
+        "blue",
+        "red",
+        "green",
+        "purple",
+        "pink",
+        "gray"
+      ],
+      "default": "condition"
+    },
+    "title": {
+      "type": "string"
+    },
+    "detail": {
+      "type": "string"
+    },
+    "phone": {
+      "type": "string"
+    },
+    "patient_visible": {
+      "type": "boolean",
+      "default": true
+    },
+    "position": {
+      "type": "number"
+    },
+    "reviewed_at": {
+      "type": "string"
+    },
+    "reviewed_by_name": {
+      "type": "string"
+    },
+    "archived": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "care_space_id",
+    "title"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

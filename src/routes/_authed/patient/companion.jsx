@@ -6,8 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import LiveStatus from "@/components/patient/LiveStatus";
 import VoiceQuestionInput from "@/components/patient/VoiceQuestionInput";
+import NaturalReminderDialog from "@/components/reminders/NaturalReminderDialog";
+import ReminderRequests from "@/components/reminders/ReminderRequests";
+import CompanionReminderDraftCard from "@/components/patient/CompanionReminderDraftCard";
 import { askCompanion, getCompanion } from "@/lib/fns/companion";
 import { useLanguage } from "@/lib/language";
+import { sendReminderRequest } from "@/lib/fns/reminder-requests";
 
 export const Route = createFileRoute("/_authed/patient/companion")({
   head: () => ({ meta: [{ title: "Ask about your life — Demean" }] }),
@@ -16,22 +20,39 @@ export const Route = createFileRoute("/_authed/patient/companion")({
 });
 
 function CompanionPage() {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const { data } = useQuery({ queryKey: ["companion"], queryFn: () => getCompanion() });
   const [question, setQuestion] = useState("");
   const [exchange, setExchange] = useState(null);
+  const [reminderOpen, setReminderOpen] = useState(false);
+  const [reminderText, setReminderText] = useState("");
+  const hasRecords = data?.has_records ?? data?.has_memories;
 
   const ask = useMutation({
-    mutationFn: (text) => askCompanion({ data: { question: text } }),
+    mutationFn: (text) => askCompanion({ data: { question: text, language } }),
     onSuccess: (result, text) => {
       setExchange({ question: text, ...result });
       setQuestion("");
     },
   });
 
+  const requestReminder = useMutation({
+    mutationFn: (wording) => sendReminderRequest({ data: { wording } }),
+    onSuccess: (result, wording) => { setExchange({ question: wording, answer: result.duplicate ? "That request is already waiting for your family." : result.notified ? "Your request is waiting for family review. The reminder is not saved yet." : "Your request was saved, but I could not notify your family. Please tell them directly.", grounded: true }); setQuestion(""); },
+  });
+
   const submit = (text) => {
     const clean = text.trim();
-    if (clean.length < 2 || ask.isPending) return;
+    if (clean.length < 2 || ask.isPending || requestReminder.isPending) return;
+    if (data?.role === "patient" && /^(?:please\s+)?(?:remind me to|set (?:a )?reminder to|create (?:a )?reminder to)\b/i.test(clean)) {
+      requestReminder.mutate(clean);
+      return;
+    }
+    if (data?.can_create_reminder && /^(?:please\s+)?(?:remind me to|set (?:a )?reminder to|create (?:a )?reminder to)\b/i.test(clean)) {
+      setReminderText(clean);
+      setReminderOpen(true);
+      return;
+    }
     ask.mutate(clean);
   };
 
@@ -63,14 +84,18 @@ function CompanionPage() {
               <p className="text-base text-muted-foreground">{t("fromMemories")}</p>
               <ul className="mt-2 space-y-1">
                 {exchange.sources.map((source) => (
-                  <li key={source.id}>
-                    <Link
-                      to="/patient/memories/$memoryId"
-                      params={{ memoryId: source.id }}
-                      className="text-lg font-medium text-primary underline-offset-4 hover:underline"
-                    >
-                      {source.title}
-                    </Link>
+                  <li key={`${source.type}-${source.title}`}>
+                    {source.type === "memory" && source.id ? (
+                      <Link
+                        to="/patient/memories/$memoryId"
+                        params={{ memoryId: source.id }}
+                        className="text-lg font-medium text-primary underline-offset-4 hover:underline"
+                      >
+                        {source.title}
+                      </Link>
+                    ) : (
+                      <span className="text-lg text-foreground">{source.title}</span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -98,6 +123,20 @@ function CompanionPage() {
         </p>
       </div>
 
+      {data?.can_create_reminder ? (
+        <>
+          <Button type="button" variant="outline" onClick={() => { setReminderText(question); setReminderOpen(true); }}>
+            {t("createAReminder")}
+          </Button>
+          <NaturalReminderDialog open={reminderOpen} onOpenChange={setReminderOpen} initialText={reminderText} />
+        </>
+      ) : null}
+
+      <CompanionReminderDraftCard />
+
+      {data?.role === "patient" ? <ReminderRequests patient /> : null}
+      {requestReminder.isError ? <p role="alert">{t("requestNotSent")}</p> : null}
+
       {ask.isPending ? (
         <div
           role="status"
@@ -108,7 +147,7 @@ function CompanionPage() {
         </div>
       ) : null}
 
-      {data && !data.has_memories ? (
+      {data && !hasRecords ? (
         <div className="rounded-3xl border border-dashed border-border bg-card/50 px-6 py-12 text-center">
           <p className="text-xl text-foreground">{t("nothingWritten")}</p>
           <p className="mt-2 text-lg text-muted-foreground">
@@ -117,7 +156,7 @@ function CompanionPage() {
         </div>
       ) : null}
 
-      {data?.has_memories && !ask.isPending ? (
+      {hasRecords && !ask.isPending ? (
         <>
           <div className="grid gap-3">
             {data.prompts.map((prompt) => (

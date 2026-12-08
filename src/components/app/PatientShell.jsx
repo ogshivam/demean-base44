@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Heart, Images, Sparkles, Sun } from "lucide-react";
+import { Heart, Images, Phone, Sparkles, Sun } from "lucide-react";
 import Brand from "@/components/Brand";
 import PatientDisplaySettings from "@/components/patient/PatientDisplaySettings";
 import PatientSpaceSwitcher from "@/components/patient/PatientSpaceSwitcher";
@@ -12,6 +12,7 @@ const DESTINATIONS = [
   { to: "/patient/memories", label: "memories", icon: Images },
   { to: "/patient/moments", label: "moments", icon: Sparkles },
   { to: "/patient/people", label: "people", icon: Heart },
+  { to: "/patient/contacts", label: "help", icon: Phone },
 ];
 
 /**

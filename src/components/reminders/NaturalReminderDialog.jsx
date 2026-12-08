@@ -17,12 +17,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { describeRecurrence } from "@/lib/recurrence";
 import { saveReminder } from "@/lib/fns/reminders";
 import { parseReminderRequest } from "@/lib/fns/reminder-ai";
+import { forgetReminderRequest, reminderRequestId } from "@/lib/reminder-request-id";
 
 /**
  * Describing a reminder in your own words. The sentence is only ever a proposal:
  * nothing is created until the caregiver confirms the details on screen.
  */
-export default function NaturalReminderDialog({ open, onOpenChange }) {
+export default function NaturalReminderDialog({ open, onOpenChange, initialText = "", onSaved, sourceRequestId, existingRequestId }) {
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   const [result, setResult] = useState(null);
@@ -30,12 +31,15 @@ export default function NaturalReminderDialog({ open, onOpenChange }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (open) return;
+    if (open) {
+      setText(initialText);
+      return;
+    }
     setText("");
     setResult(null);
     setProposal(null);
     setError("");
-  }, [open]);
+  }, [open, initialText]);
 
   const parse = useMutation({
     mutationFn: () => parseReminderRequest({ data: { text: text.trim() } }),
@@ -48,9 +52,8 @@ export default function NaturalReminderDialog({ open, onOpenChange }) {
   });
 
   const save = useMutation({
-    mutationFn: () =>
-      saveReminder({
-        data: {
+    mutationFn: async () => {
+      const fields = {
           title: proposal.title.trim(),
           note: proposal.note || "",
           time_of_day: proposal.time_of_day,
@@ -64,13 +67,19 @@ export default function NaturalReminderDialog({ open, onOpenChange }) {
           priority: proposal.priority,
           requires_ack: true,
           active: true,
-        },
-      }),
-    onSuccess: () => {
+      };
+      const { requestId: generatedId, storageKey } = await reminderRequestId(fields);
+      const saved = await saveReminder({ data: { ...fields, request_id: existingRequestId || generatedId, ...(sourceRequestId ? { reminder_request_id: sourceRequestId } : {}) } });
+      forgetReminderRequest(storageKey);
+      return saved;
+    },
+    onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ["reminders"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["today"] });
-      toast.success("Reminder added");
+      onSaved?.(saved);
+      if (saved.notice_pending) toast.warning("Reminder added, but the notification could not be confirmed.");
+      else toast.success("Reminder added");
       onOpenChange(false);
     },
     onError: (saveError) => setError(saveError?.message || "That reminder could not be saved."),

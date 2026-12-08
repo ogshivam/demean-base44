@@ -75,9 +75,9 @@ export default function CareSpaceSettings({ membership }) {
           <Input id="space-name" value={space.name} onChange={(event) => setSpace((c) => ({ ...c, name: event.target.value }))} maxLength={80} />
         </div>
         <div className="space-y-2">
-          <Label>Timezone</Label>
+          <Label htmlFor="care-space-timezone">Timezone</Label>
           <Select value={space.timezone} onValueChange={(value) => setSpace((c) => ({ ...c, timezone: value }))}>
-            <SelectTrigger>
+            <SelectTrigger id="care-space-timezone">
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="max-h-72">

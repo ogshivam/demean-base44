@@ -139,7 +139,7 @@ function DashboardPage() {
                     </span>
                   ) : (
                     <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
-                      {t(reminder.priority === "high" ? "important" : "waiting")}
+                      {t(reminder.delivery_unconfirmed ? "deliveryUnconfirmed" : reminder.priority === "high" ? "important" : "waiting")}
                     </span>
                   )}
                 </li>

@@ -3,6 +3,9 @@
  * do) and the server (to enforce it). The server is the only authority: the
  * client copy exists purely so buttons are not shown where they would fail.
  */
+export const canOpenCaregiverDashboard = (role) => role === "owner" || role === "caregiver";
+export const canOpenPatientToday = (role) => role === "patient" || canOpenCaregiverDashboard(role);
+
 export const RESOURCES = {
   memories: {
     label: "Memories",
@@ -36,6 +39,26 @@ export const RESOURCES = {
   priority: {
     label: "Priority board",
     description: "What needs a caregiver's attention next",
+    actions: { view: "View", create: "Add", edit: "Edit", delete: "Remove" },
+  },
+  /**
+   * The home address and trusted phone numbers. Its own resource on purpose:
+   * reading someone's address is a different kind of trust from reading their
+   * photographs, so it is granted separately and checked on every read and write.
+   */
+  contacts: {
+    label: "Help & contacts",
+    description: "The home address and the trusted phone numbers the patient may see",
+    actions: { view: "View", create: "Add", edit: "Edit", delete: "Remove" },
+  },
+  /**
+   * What the family has recorded about the person's health — conditions,
+   * allergies, medicines. A record the care team keeps and checks, never advice,
+   * and a different kind of trust from photographs, so it is granted separately.
+   */
+  health: {
+    label: "Health information",
+    description: "Conditions, allergies and medicines the family keeps, and what the patient may see",
     actions: { view: "View", create: "Add", edit: "Edit", delete: "Remove" },
   },
   activity: {
@@ -84,6 +107,8 @@ const PATIENT_ACTIONS = {
   reminders: ["view", "acknowledge"],
   routines: ["view", "acknowledge"],
   checkins: ["view", "create"],
+  contacts: ["view"],
+  health: ["view"],
 };
 
 /**
@@ -101,6 +126,8 @@ export const DEFAULT_CAREGIVER_GRANTS = [
   { resource_type: "reminders", allowed_actions: ["view"] },
   { resource_type: "stories", allowed_actions: ["view", "review"] },
   { resource_type: "checkins", allowed_actions: ["view"] },
+  { resource_type: "contacts", allowed_actions: ["view"] },
+  { resource_type: "health", allowed_actions: ["view"] },
 ];
 
 /** The only access a contributor ever gets, whatever an invitation says. */

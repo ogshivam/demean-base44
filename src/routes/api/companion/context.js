@@ -1,15 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { requireUserRoute } from "@/lib/auth-middleware";
-import { requireMember, zonedNow } from "@/lib/server/access.server";
+import { requireMember } from "@/lib/server/access.server";
+import { buildCompanionFacts } from "@/lib/server/companion-facts.server";
+import { FACT_TOPICS, contextTopicFrom } from "@/lib/companion-facts";
 
-// The one tool the spoken companion may call. It returns the bounded set of
-// facts this person is already allowed to see, and nothing else: no caregiver-
-// only memories, no other care space, no transcripts, no free text from a
-// request. The answer is small on purpose — it is spoken, not read.
-const MEMORY_LIMIT = 8;
-const MEMORY_BODY_LIMIT = 400;
-const PEOPLE_LIMIT = 12;
-const ROUTINE_LIMIT = 12;
+/**
+ * The one tool the spoken companion may call.
+ *
+ * It returns the bounded set of records this caller is already allowed to see
+ * and nothing else: no caregiver-only memory, no unchecked draft, no other care
+ * space, no transcript, no free text from a request. Access is resolved from
+ * the signed-in user's own membership on every call — a care-space id or a
+ * permission in the query string is ignored.
+ *
+ * A single valid `?topic=` is required to avoid returning unrelated records.
+ */
 
 const trim = (value, limit) => (typeof value === "string" ? value.trim().slice(0, limit) : "");
 
@@ -17,7 +22,7 @@ export const Route = createFileRoute("/api/companion/context")({
   server: {
     middleware: [requireUserRoute],
     handlers: {
-      GET: async ({ context }) => {
+      GET: async ({ context, request }) => {
         const base44 = context.getBase44();
         let access;
         try {
@@ -27,47 +32,42 @@ export const Route = createFileRoute("/api/companion/context")({
         }
 
         const db = base44.asServiceRole.entities;
-        const timeZone = access.space.timezone || "UTC";
+        const url = new URL(request.url);
+        // The platform passes a GET tool's arguments as query parameters; a JSON
+        // body is accepted too, so a client that sends them that way is not
+        // silently refused. Either way exactly one valid topic is required.
+        const queryTopic = url.searchParams.get("topic");
+        const body = queryTopic ? null : await request.json().catch(() => null);
+        const topic = contextTopicFrom(queryTopic ?? body);
+        if (!topic) {
+          return Response.json({ error: "valid_topic_required", topics: FACT_TOPICS }, { status: 400 });
+        }
+        const topics = [topic];
 
-        const [profilePage, memoryPage, routinePage, memberPage] = await Promise.all([
-          db.PatientProfile.filter({ care_space_id: access.space.id }, { limit: 1 }),
-          db.Memory.filter(
-            {
-              care_space_id: access.space.id,
-              archived: { $ne: true },
-              // Caregiver-only memories are never spoken to the patient.
-              visibility: { $ne: "caregiver" },
-            },
-            { sort: "-created_date", limit: MEMORY_LIMIT },
-          ),
-          db.Routine.filter(
-            { care_space_id: access.space.id, archived: { $ne: true }, active: { $ne: false } },
-            { limit: ROUTINE_LIMIT },
-          ),
-          db.Member.filter(
-            { care_space_id: access.space.id, status: "active" },
-            { limit: PEOPLE_LIMIT },
-          ),
-        ]);
-
-        const profile = profilePage.items?.[0] || {};
+        let bundle;
+        try {
+          bundle = await buildCompanionFacts(access, db, topics);
+        } catch {
+          // Never leak a query or a record in a failure message.
+          return Response.json({ error: "context_unavailable" }, { status: 500 });
+        }
 
         return Response.json({
-          today: zonedNow(timeZone).date,
-          patient_name: trim(profile.preferred_name || profile.full_name, 60),
-          people: (memberPage.items || [])
-            .filter((member) => member.full_name)
-            .map((member) => ({ name: trim(member.full_name, 60), relation: trim(member.relation, 40) })),
-          routines: (routinePage.items || [])
-            .sort((a, b) => String(a.time_of_day || "").localeCompare(String(b.time_of_day || "")))
-            .map((routine) => ({ title: trim(routine.name, 80), time: trim(routine.time_of_day, 5) })),
-          memories: (memoryPage.items || []).map((memory) => ({
-            title: trim(memory.title, 120),
-            when: trim(memory.memory_date, 40),
-            place: trim(memory.place, 80),
-            people: (memory.people || []).slice(0, 5).map((person) => trim(person, 60)),
-            story: trim(memory.body, MEMORY_BODY_LIMIT),
-          })),
+          today: bundle.today,
+          patient_name: trim(bundle.facts.profile?.name, 60),
+          // Only records a caregiver checked and chose to share appear below.
+          home_address: bundle.facts.address?.address || "",
+          home_address_checked: bundle.facts.address?.reviewed_at || "",
+          addresses: bundle.facts.addresses || [],
+          contacts: bundle.facts.contacts || [],
+          health: bundle.facts.health || [],
+          people: bundle.facts.people || [],
+          profile: bundle.facts.profile || null,
+          reminders: bundle.facts.reminders || [],
+          routines: bundle.facts.routines || [],
+          memories: bundle.facts.memories || [],
+          missing: bundle.missing,
+          note: "Everything here was written by the family, checked by a caregiver and shared with this person. Nothing else may be said.",
         });
       },
     },

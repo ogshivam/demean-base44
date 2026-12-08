@@ -11,13 +11,91 @@
     "full_name": {
       "type": "string"
     },
+    "pronunciation": {
+      "type": "string"
+    },
     "birth_year": {
       "type": "number"
     },
     "home_town": {
       "type": "string"
     },
+    "home_address": {
+      "type": "string"
+    },
+    "address_reviewed_at": {
+      "type": "string"
+    },
+    "address_reviewed_by_name": {
+      "type": "string"
+    },
+    "languages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "familiar_address": {
+      "type": "string"
+    },
+    "communication_notes": {
+      "type": "string"
+    },
+    "background": {
+      "type": "string"
+    },
     "about": {
+      "type": "string"
+    },
+    "important_people": {
+      "type": "string"
+    },
+    "familiar_places": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "interests": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "comforting_topics": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "preferred_routine": {
+      "type": "string"
+    },
+    "wake_time": {
+      "type": "string"
+    },
+    "sleep_time": {
+      "type": "string"
+    },
+    "quiet_start": {
+      "type": "string"
+    },
+    "quiet_end": {
+      "type": "string"
+    },
+    "distress_triggers": {
+      "type": "string"
+    },
+    "family_help_notes": {
+      "type": "string"
+    },
+    "caregiver_notes": {
+      "type": "string"
+    },
+    "profile_reviewed_at": {
+      "type": "string"
+    },
+    "profile_reviewed_by_name": {
       "type": "string"
     },
     "daily_note": {

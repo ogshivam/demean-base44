@@ -63,7 +63,7 @@ async function preferredName(base44, careSpaceId) {
     { limit: 1 },
   );
   const profile = rows.items?.[0] || {};
-  return (profile.preferred_name || profile.full_name || "").trim();
+  return profile.profile_reviewed_at ? (profile.preferred_name || profile.full_name || "").trim() : "";
 }
 
 /** What the Today screen needs to decide whether to offer the card at all. */
@@ -74,7 +74,7 @@ export const getCompanionVoiceSetup = createServerFn({ method: "POST" })
     const access = await requireActiveMember(base44, context.user);
     const [schedule, name] = await Promise.all([
       scheduleFor(base44, access.space.id),
-      preferredName(base44, access.space.id),
+      access.can("contacts", "view") ? preferredName(base44, access.space.id) : "",
     ]);
     const voice = base44.asServiceRole?.voice;
     return {
@@ -121,7 +121,7 @@ export const setCompanionVoiceEnabled = createServerFn({ method: "POST" })
 /** Opens one spoken conversation. */
 export const startCompanionCall = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ sdp: z.string().min(20).max(20000) }))
+  .validator(z.object({ sdp: z.string().min(20).max(20000), language: z.enum(["en", "hi", "mr"]).default("en") }))
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
@@ -134,6 +134,10 @@ export const startCompanionCall = createServerFn({ method: "POST" })
 
     await closeAbandonedCalls(db, { careSpaceId: access.space.id, userId: context.user.id });
 
+    // Kept deliberately through the merge. The hourly cap was present in the
+    // common ancestor and absent from origin/main, where the companion refactor
+    // dropped it: without it there is no bound on how many spoken calls one
+    // account can open, which is a cost and abuse surface on a live app.
     const recentCalls = await db.AgentSession.count({
       care_space_id: access.space.id,
       user_id: context.user.id,
@@ -145,7 +149,7 @@ export const startCompanionCall = createServerFn({ method: "POST" })
     });
     if (recentCalls >= 12) throw denied("Please take a short break before starting another conversation.", 429);
 
-    const name = await preferredName(base44, access.space.id);
+    const name = access.can("contacts", "view") ? await preferredName(base44, access.space.id) : "";
     const session = await db.AgentSession.create({
       care_space_id: access.space.id,
       member_id: access.member.id,
@@ -165,7 +169,7 @@ export const startCompanionCall = createServerFn({ method: "POST" })
 
     let call;
     try {
-      call = await startVoiceSession(base44, { sdp: data.sdp, openingContext });
+      call = await startVoiceSession(base44, { sdp: data.sdp, openingContext, language: data.language });
     } catch (error) {
       await db.AgentSession.update(session.id, {
         status: "failed",

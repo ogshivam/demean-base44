@@ -53,6 +53,12 @@
     "error": {
       "type": "string"
     },
+    "duration_ms": {
+      "type": "number"
+    },
+    "tool_calls": {
+      "type": "number"
+    },
     "source_references": {
       "type": "array",
       "items": {

@@ -35,3 +35,5 @@ base44/.app.jsonc
 .playwright-mcp/
 qa/
 okghumo/
+.agents/
+skills-lock.json

@@ -2,6 +2,40 @@
   "name": "Reminder",
   "type": "object",
   "properties": {
+    "creation_request_key": {
+      "type": "string"
+    },
+    "creation_settled": {
+      "type": "boolean",
+      "default": false
+    },
+    "creation_settled_at": {
+      "type": "string"
+    },
+    "creation_notice_error": {
+      "type": "string"
+    },
+    "creation_notice_claim": {
+      "type": "string"
+    },
+    "creation_notice_state": {
+      "type": "string"
+    },
+    "last_delivery_outcome": {
+      "type": "string"
+    },
+    "last_delivery_outcome_on": {
+      "type": "string"
+    },
+    "delivery_claim_on": {
+      "type": "string"
+    },
+    "delivery_claim_at": {
+      "type": "string"
+    },
+    "delivery_claim_token": {
+      "type": "string"
+    },
     "care_space_id": {
       "type": "string"
     },

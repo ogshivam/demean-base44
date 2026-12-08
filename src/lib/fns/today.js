@@ -1,8 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireUser } from "@/lib/auth-middleware";
-import { requireActiveMember, zonedNow } from "@/lib/server/access.server";
+import { fail, requireActiveMember, zonedNow } from "@/lib/server/access.server";
 import { occursOn } from "@/lib/recurrence";
 import { pickRoutineLog } from "@/lib/routine-log-pick";
+import { reminderDeliveryUnconfirmed } from "@/lib/reminder-due";
+import { canOpenCaregiverDashboard, canOpenPatientToday } from "@/lib/permissions";
 
 // Returns a dictionary key, not words. The patient's own language lives in the
 // browser, so the server has no business picking the wording; it only decides
@@ -48,6 +50,7 @@ export const getToday = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
+    if (!canOpenPatientToday(access.role)) throw fail(403, "This view is not available.");
     const db = base44.asServiceRole.entities;
     const timezone = access.space.timezone || "UTC";
     const now = zonedNow(timezone);
@@ -69,9 +72,9 @@ export const getToday = createServerFn({ method: "POST" })
             { sort: "-created_date", limit: 60 },
           )
         : { items: [] },
-      db.PatientProfile.filter({ care_space_id: access.space.id }),
+      access.can("contacts", "view") ? db.PatientProfile.filter({ care_space_id: access.space.id }) : [],
       db.Member.filter({ care_space_id: access.space.id, status: "active" }),
-      groupAssets(db, access.space.id),
+      canMemories ? groupAssets(db, access.space.id) : new Map(),
       canMemories ? db.Memory.count({ care_space_id: access.space.id, archived: { $ne: true }, visibility: { $ne: "caregiver" } }) : 0,
       canRoutines
         ? db.Routine.filter(
@@ -109,7 +112,7 @@ export const getToday = createServerFn({ method: "POST" })
       weekday: now.weekday,
       minutes: now.minutes,
       patient: {
-        preferred_name: profile?.preferred_name || "there",
+        preferred_name: access.can("contacts", "view") && profile?.profile_reviewed_at ? profile.preferred_name || "there" : "there",
         daily_note: profile?.daily_note || "",
       },
       reminders: due
@@ -170,6 +173,7 @@ export const getCaregiverDashboard = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
+    if (!canOpenCaregiverDashboard(access.role)) throw fail(403, "This dashboard is for caregivers.");
     const db = base44.asServiceRole.entities;
     const timezone = access.space.timezone || "UTC";
     const now = zonedNow(timezone);
@@ -177,10 +181,12 @@ export const getCaregiverDashboard = createServerFn({ method: "POST" })
     const canMemories = access.can("memories", "view");
     const canReminders = access.can("reminders", "view");
     const canActivity = access.can("activity", "view") || access.can("audit", "view");
+    const canProfile = access.can("contacts", "view");
+    const canPeople = access.can("invitations", "view");
 
     const [profiles, reminderPage, memoryPage, members, grouped, memoryTotal, notifications, auditPage] =
       await Promise.all([
-        db.PatientProfile.filter({ care_space_id: access.space.id }),
+        canProfile ? db.PatientProfile.filter({ care_space_id: access.space.id }) : [],
         canReminders
           ? db.Reminder.filter(
               { care_space_id: access.space.id, archived: { $ne: true } },
@@ -193,9 +199,9 @@ export const getCaregiverDashboard = createServerFn({ method: "POST" })
               { sort: "-created_date", limit: 24 },
             )
           : { items: [] },
-        db.Member.filter({ care_space_id: access.space.id, status: "active" }),
-        groupAssets(db, access.space.id),
-        canMemories ? db.Memory.count({ care_space_id: access.space.id }) : 0,
+        canPeople ? db.Member.filter({ care_space_id: access.space.id, status: "active" }) : [],
+        canMemories ? groupAssets(db, access.space.id) : new Map(),
+        canMemories ? db.Memory.count({ care_space_id: access.space.id, archived: { $ne: true } }) : 0,
         db.Notification.filter({ care_space_id: access.space.id, user_id: context.user.id, read: false }, { limit: 5 }),
         canActivity
           ? db.AuditLog.filter({ care_space_id: access.space.id }, { sort: "-created_date", limit: 14 })
@@ -233,6 +239,7 @@ export const getCaregiverDashboard = createServerFn({ method: "POST" })
           time_of_day: reminder.time_of_day,
           priority: reminder.priority || "normal",
           acknowledged_today: reminder.last_acknowledged_on === now.date,
+          delivery_unconfirmed: reminderDeliveryUnconfirmed(reminder, now),
         }))
         .sort((a, b) => a.time_of_day.localeCompare(b.time_of_day)),
       memory_of_the_day: ofDay
@@ -274,7 +281,7 @@ export const getCaregiverDashboard = createServerFn({ method: "POST" })
         reminders_view: canReminders,
         reminders_create: access.can("reminders", "create"),
         activity_view: canActivity,
-        people_view: access.can("invitations", "view"),
+        people_view: canPeople,
       },
     };
   });

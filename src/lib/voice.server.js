@@ -13,7 +13,7 @@ const unavailable = () =>
     code: "VOICE_UNAVAILABLE",
   });
 
-export async function startVoiceSession(base44, { sdp, openingContext }) {
+export async function startVoiceSession(base44, { sdp, openingContext, language = "en" }) {
   const voice = base44.asServiceRole?.voice;
   if (typeof voice?.createSession !== "function") throw unavailable();
 
@@ -21,7 +21,7 @@ export async function startVoiceSession(base44, { sdp, openingContext }) {
     sdp,
     mcpProfileId: COMPANION_PROFILE_ID,
     voice: COMPANION_VOICE,
-    voiceInstructions: VOICE_INSTRUCTIONS.join("\n"),
+    voiceInstructions: [...VOICE_INSTRUCTIONS, `Speak in ${{ en: "English", hi: "Hindi", mr: "Marathi" }[language] || "English"}. Keep names, addresses and numbers exact.`].join("\n"),
     agentInstructions: AGENT_INSTRUCTIONS.join("\n"),
     // Facts only, written for the agent — never instructions built from browser text.
     initialMessages: openingContext ? [{ role: "developer", text: openingContext }] : undefined,

@@ -1,4 +1,5 @@
 import { signFile } from "@/lib/server/access.server";
+import { isAppStorageUrl } from "@/lib/server/storage.server";
 import { createZip } from "@/lib/server/zip.server";
 import { describeRecurrence } from "@/lib/recurrence";
 import { formatTime12 } from "@/lib/datetime";
@@ -55,7 +56,12 @@ function extensionFor(uri, contentType) {
 }
 
 async function readMedia(base44, uri) {
-  const url = await signFile(base44, uri, 900);
+  // Only our own storage is ever fetched: a member-supplied link is not a fetch target.
+  const stored = String(uri || "");
+  if (/^https?:\/\//i.test(stored) && !isAppStorageUrl(stored)) {
+    throw new Error("this file is not stored in Demean's own storage");
+  }
+  const url = await signFile(base44, stored, 900);
   if (!url) throw new Error("no link could be created");
   const response = await fetch(url);
   if (!response.ok) throw new Error(`the file could not be read (${response.status})`);
@@ -70,7 +76,7 @@ export async function buildExport(base44, access) {
   const db = base44.asServiceRole.entities;
   const spaceId = access.space.id;
 
-  const [memoryPage, assetPage, reminderPage, routinePage, priorityPage, tagPage, memberPage, profilePage, consentPage, activityPage] =
+  const [memoryPage, assetPage, reminderPage, routinePage, priorityPage, tagPage, memberPage, profilePage, consentPage, activityPage, contactPage, healthPage] =
     await Promise.all([
       db.Memory.filter({ care_space_id: spaceId }, { sort: "created_date", limit: 500 }),
       db.MemoryAsset.filter({ care_space_id: spaceId }, { sort: "position", limit: 800 }),
@@ -82,6 +88,8 @@ export async function buildExport(base44, access) {
       db.PatientProfile.filter({ care_space_id: spaceId }, { limit: 1 }),
       db.ConsentRecord.filter({ care_space_id: spaceId }, { limit: 50 }),
       db.AuditLog.filter({ care_space_id: spaceId }, { sort: "-created_date", limit: 1000 }),
+      db.TrustedContact.filter({ care_space_id: spaceId }, { sort: "position", limit: 50 }),
+      db.HealthInfo.filter({ care_space_id: spaceId }, { sort: "position", limit: 60 }),
     ]);
 
   const memories = memoryPage.items || [];
@@ -93,6 +101,8 @@ export async function buildExport(base44, access) {
   const profile = (profilePage.items || [])[0] || null;
   const consents = consentPage.items || [];
   const activity = activityPage.items || [];
+  const contacts = contactPage.items || [];
+  const health = healthPage.items || [];
 
   const assetsByMemory = new Map();
   (assetPage.items || []).forEach((asset) => {
@@ -269,8 +279,28 @@ export async function buildExport(base44, access) {
               birth_year: profile.birth_year || null,
               home_town: profile.home_town || "",
               about: profile.about || "",
+              home_address: profile.home_address || "",
+              address_reviewed_at: profile.address_reviewed_at || "",
             }
           : null,
+        trusted_contacts: contacts.map((contact) => ({
+          name: contact.name || "",
+          relation: contact.relation || "",
+          phone: contact.phone || "",
+          authority: contact.authority || "",
+          note: contact.note || "",
+          patient_visible: contact.patient_visible !== false,
+          reviewed_at: contact.reviewed_at || "",
+          archived: !!contact.archived,
+        })),
+        health: health.map((fact) => ({
+          kind: fact.kind || "",
+          title: fact.title || "",
+          detail: fact.detail || "",
+          patient_visible: fact.patient_visible !== false,
+          reviewed_at: fact.reviewed_at || "",
+          archived: !!fact.archived,
+        })),
         members: members.map((member) => ({
           name: member.full_name || "",
           email: member.email || "",

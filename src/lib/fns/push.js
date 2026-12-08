@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { fail, requireActiveMember } from "@/lib/server/access.server";
-import { ensurePushConfig, sendToSubscriptions } from "@/lib/server/push.server";
+import { ensurePushConfig, isAllowedPushEndpoint, sendToSubscriptions } from "@/lib/server/push.server";
 
 /** The public half of the app's key pair — safe to hand to the browser. */
 export const getPushSetup = createServerFn({ method: "POST" })
@@ -28,7 +28,7 @@ export const savePushSubscription = createServerFn({ method: "POST" })
     const access = await requireActiveMember(base44, context.user);
     const db = base44.asServiceRole.entities;
 
-    if (!/^https:\/\//.test(data.endpoint)) throw fail(400, "That subscription is not usable.");
+    if (!isAllowedPushEndpoint(data.endpoint)) throw fail(400, "That subscription is not usable.");
 
     const record = {
       care_space_id: access.space.id,
@@ -40,10 +40,11 @@ export const savePushSubscription = createServerFn({ method: "POST" })
       last_error: "",
     };
 
-    const existing = await db.PushSubscription.filter({ endpoint: data.endpoint });
-    if (existing.some((subscription) => subscription.user_id !== context.user.id)) {
-      throw fail(403, "This notification subscription belongs to another account.");
-    }
+    // Only ever the caller's own row: another person's device is never adopted.
+    const taken = await db.PushSubscription.filter({ endpoint: data.endpoint, user_id: { $ne: context.user.id } });
+    if (taken.length) throw fail(409, "That device is already registered to another account.");
+
+    const existing = await db.PushSubscription.filter({ endpoint: data.endpoint, user_id: context.user.id });
     if (existing[0]) await db.PushSubscription.update(existing[0].id, record);
     else await db.PushSubscription.create(record);
 

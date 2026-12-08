@@ -2,11 +2,15 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, fail, notifyMembers, requireMember, zonedNow } from "@/lib/server/access.server";
-import { notifyUserDevices } from "@/lib/server/push.server";
-import { canAcknowledgeAt, isSnoozed, reminderState } from "@/lib/recurrence";
+import { notifyPerson } from "@/lib/server/notify.server";
+import { createReminderOnce } from "@/lib/server/reminder-creation.server";
+import { claimReminderRequest, completeReminderRequest } from "@/lib/server/reminder-request-claim.server";
+import { canAcknowledgeAt, isDateString, isSnoozed, reminderState } from "@/lib/recurrence";
 
 const reminderSchema = z.object({
   id: z.string().max(80).optional(),
+  request_id: z.string().uuid().optional(),
+  reminder_request_id: z.string().min(1).max(80).optional(),
   title: z.string().min(1).max(120),
   note: z.string().max(500).optional(),
   time_of_day: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
@@ -78,7 +82,7 @@ export const saveReminder = createServerFn({ method: "POST" })
     // A one-off needs the day it happens; a custom repeat needs a day to count
     // from, so "every second Sunday" has a Sunday to start on.
     const dated = data.recurrence === "once" || data.recurrence === "custom";
-    if (dated && !/^\d{4}-\d{2}-\d{2}$/.test(data.date || "")) {
+    if (dated && !isDateString(data.date)) {
       throw fail(
         400,
         data.recurrence === "once"
@@ -166,27 +170,51 @@ export const saveReminder = createServerFn({ method: "POST" })
     const access = await requireMember(base44, context.user, "reminders", "create");
     rejectIfPast(access.space.timezone);
     if (endDate) payload.end_date = endDate;
-    const reminder = await db.Reminder.create({
-      ...payload,
-      care_space_id: access.space.id,
-      created_by_name: access.member.full_name || access.member.email || "",
-      last_delivered_on: "",
-      last_acknowledged_on: "",
-      last_acknowledged_at: "",
+
+    const previousId = await claimReminderRequest(db, access, context.user, data.reminder_request_id, data.request_id);
+    if (previousId) return { id: previousId, reused: true };
+
+    // At most one reminder per request id. The telling of it (audit and
+    // notification) is claimed separately, so a create that succeeded while
+    // its notification failed is completed by the next attempt instead of
+    // being duplicated. See reminder-creation.server.js for why this is
+    // convergence and not a unique index.
+    const created = await createReminderOnce({
+      db,
+      access,
+      userId: context.user.id,
+      payload,
+      requestId: data.request_id,
+      record: {
+        created_by_name: access.member.full_name || access.member.email || "",
+        last_delivered_on: "",
+        last_acknowledged_on: "",
+        last_acknowledged_at: "",
+      },
+      notice: async (reminder) => {
+        await audit(base44, access, {
+          action: "reminder.created",
+          resource_type: "reminder",
+          resource_id: reminder.id,
+          summary: `Reminder created: ${data.title}`,
+        });
+        const delivery = await notifyPerson(base44, {
+          careSpaceId: access.space.id,
+          timeZone: access.space.timezone || "UTC",
+          userId: access.space.patient_user_id,
+          kind: "routine",
+          title: "Demean",
+          body: "A reminder has been added. Open Demean to see it.",
+          relatedId: reminder.id,
+          url: "/patient/today",
+          deduplicate: true,
+        });
+        if (delivery.failed > 0) throw new Error("Reminder notification delivery failed.");
+      },
     });
-    await audit(base44, access, {
-      action: "reminder.created",
-      resource_type: "reminder",
-      resource_id: reminder.id,
-      summary: `Reminder created: ${data.title}`,
-    });
-    await notifyUserDevices(base44, access.space.id, access.space.patient_user_id, {
-      title: data.title,
-      body: `Added for ${data.time_of_day}${data.note ? ` — ${data.note}` : ""}`,
-      tag: `reminder-${reminder.id}`,
-      url: "/patient/today",
-    });
-    return { id: reminder.id };
+
+    await completeReminderRequest(db, data.reminder_request_id, context.user.id, created.id);
+    return { id: created.id, reused: created.reused, notice_pending: !created.settled };
   });
 
 export const deleteReminder = createServerFn({ method: "POST" })

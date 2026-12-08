@@ -1,4 +1,5 @@
 import { canDo } from "@/lib/permissions";
+import { isAppStorageUrl } from "@/lib/server/storage.server";
 
 /** A typed error the client can show as a calm sentence. */
 export function fail(status, message) {
@@ -127,7 +128,8 @@ export async function audit(base44, access, { action, resource_type, resource_id
 
 export async function signFile(base44, fileUri, expiresIn = 300) {
   if (!fileUri) return null;
-  if (/^https?:\/\//.test(fileUri)) return fileUri;
+  // A full link typed into a file field is only usable when it is our own storage.
+  if (/^https?:\/\//i.test(fileUri)) return isAppStorageUrl(fileUri) ? fileUri : null;
   const { signed_url } = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({
     file_uri: fileUri,
     expires_in: expiresIn,

@@ -51,7 +51,7 @@ const shape = (record, spaceName) => ({
 });
 
 async function countContents(db, spaceId) {
-  const [memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs] =
+  const [memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts, health] =
     await Promise.all([
     db.Memory.count({ care_space_id: spaceId }),
     db.MemoryAsset.count({ care_space_id: spaceId }),
@@ -64,8 +64,16 @@ async function countContents(db, spaceId) {
     db.StoryAsset.count({ care_space_id: spaceId }),
     db.CheckIn.count({ care_space_id: spaceId }),
     db.RoutineLog.count({ care_space_id: spaceId }),
+    db.VoiceCheckIn.count({ care_space_id: spaceId }),
+    db.AgentSession.count({ care_space_id: spaceId }),
+    db.CheckInSchedule.count({ care_space_id: spaceId }),
+    db.NotificationPreference.count({ care_space_id: spaceId }),
+    db.EngagementObservation.count({ care_space_id: spaceId }),
+    db.AIJob.count({ care_space_id: spaceId }),
+    db.TrustedContact.count({ care_space_id: spaceId }),
+    db.HealthInfo.count({ care_space_id: spaceId }),
   ]);
-  return { memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs };
+  return { memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts, health };
 }
 
 const listOf = (counts) =>
@@ -149,6 +157,8 @@ async function eraseCareSpace(base44, request) {
   deleted.insights = await wipe(db.AIInsight, { care_space_id: spaceId });
   deleted.consent = await wipe(db.ConsentRecord, { care_space_id: spaceId });
   deleted.profile = await wipe(db.PatientProfile, { care_space_id: spaceId });
+  deleted.contacts = await wipe(db.TrustedContact, { care_space_id: spaceId });
+  deleted.health = await wipe(db.HealthInfo, { care_space_id: spaceId });
   deleted.push = await wipe(db.PushSubscription, { care_space_id: spaceId });
   deleted.exports = await wipe(db.ExportRequest, { care_space_id: spaceId });
 
@@ -183,8 +193,8 @@ async function eraseCareSpace(base44, request) {
       `Deleted: ${listOf(deleted)} records from the care space.`,
       leftovers.length
         ? `Still present and needing manual follow-up: ${listOf(Object.fromEntries(leftovers))}.`
-        : "Verified afterwards: no memories, photographs, recordings, reminders, routines, notes, members or consent records remain in this care space.",
-      "Kept: the record of this erasure request, and the audit entries describing erasure steps. Nothing else from the care space.",
+        : "The checked record categories are empty. Media storage, backups and any uncounted categories require separate operator verification.",
+      "Kept: the record of this erasure request and the audit entries describing erasure steps. Any remaining records listed above require operator follow-up.",
       "Not automatically deleted: the original media files in storage, and any backups taken by the platform. The app cannot remove files from storage or from backups, so those need the operator.",
       "Not deleted: the members' Demean sign-in accounts. Those are held by the platform and are handled separately.",
     ].join("\n"),
