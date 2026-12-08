@@ -1,4 +1,5 @@
 import { AGENT_INSTRUCTIONS, VOICE_INSTRUCTIONS } from "@/lib/companion-persona";
+import { answerInLanguage, understandAnyLanguage } from "@/lib/languages";
 
 // The voice session runs on the platform: audio goes straight between the
 // browser and the voice model, the agent behind it answers through the profile
@@ -21,7 +22,7 @@ export async function startVoiceSession(base44, { sdp, openingContext, language 
     sdp,
     mcpProfileId: COMPANION_PROFILE_ID,
     voice: COMPANION_VOICE,
-    voiceInstructions: [...VOICE_INSTRUCTIONS, `Speak in ${{ en: "English", hi: "Hindi", mr: "Marathi" }[language] || "English"}. Keep names, addresses and numbers exact.`].join("\n"),
+    voiceInstructions: [...VOICE_INSTRUCTIONS, answerInLanguage(language), understandAnyLanguage()].join("\n"),
     agentInstructions: AGENT_INSTRUCTIONS.join("\n"),
     // Facts only, written for the agent — never instructions built from browser text.
     initialMessages: openingContext ? [{ role: "developer", text: openingContext }] : undefined,

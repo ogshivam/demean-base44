@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth-middleware";
 import { audit, fail, requireMember, zonedNow } from "@/lib/server/access.server";
 import { recordAiJob } from "@/lib/server/ai-job.server";
 import { isDateString } from "@/lib/recurrence";
+import { LANGUAGES, answerInLanguage, understandAnyLanguage } from "@/lib/languages";
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -19,7 +20,7 @@ const PRIORITY = ["low", "normal", "high"];
  */
 export const parseReminderRequest = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ text: z.string().min(3).max(300) }))
+  .validator(z.object({ text: z.string().min(3).max(300), language: z.enum(LANGUAGES).default("en") }))
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const access = await requireMember(base44, context.user, "reminders", "create");
@@ -31,6 +32,13 @@ export const parseReminderRequest = createServerFn({ method: "POST" })
 
     const prompt = [
       "You turn one sentence into a reminder for a family caring for someone living with dementia.",
+      understandAnyLanguage(),
+      // The title and note are read back on the patient's own Today screen, so
+      // they have to be in the language that screen is in - not the language
+      // the caregiver happened to dictate in. The clarifying question goes to
+      // the caregiver, in the same language, because it is a question about
+      // what they just said.
+      answerInLanguage(data.language),
       `Today is ${today}. The care space's time zone is ${now.timeZone}. "Tomorrow" means the day after ${now.date}.`,
       `The current local time is ${clock}.`,
       "",

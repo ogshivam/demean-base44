@@ -18,12 +18,14 @@ import { describeRecurrence } from "@/lib/recurrence";
 import { saveReminder } from "@/lib/fns/reminders";
 import { parseReminderRequest } from "@/lib/fns/reminder-ai";
 import { forgetReminderRequest, reminderRequestId } from "@/lib/reminder-request-id";
+import { useLanguage } from "@/lib/language";
 
 /**
  * Describing a reminder in your own words. The sentence is only ever a proposal:
  * nothing is created until the caregiver confirms the details on screen.
  */
 export default function NaturalReminderDialog({ open, onOpenChange, initialText = "", onSaved, sourceRequestId, existingRequestId }) {
+  const { language } = useLanguage();
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   const [result, setResult] = useState(null);
@@ -42,7 +44,7 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
   }, [open, initialText]);
 
   const parse = useMutation({
-    mutationFn: () => parseReminderRequest({ data: { text: text.trim() } }),
+    mutationFn: () => parseReminderRequest({ data: { text: text.trim(), language } }),
     onSuccess: (parsed) => {
       setError("");
       setResult(parsed);

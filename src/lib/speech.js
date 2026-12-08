@@ -7,6 +7,12 @@
  * text and hands back text only.
  */
 
+/**
+ * The default tag, kept for callers that have no language to hand. A caller
+ * that knows the person's language should pass `speechLanguageTag(language)`
+ * instead - dictating Marathi into an English recogniser returns nonsense, and
+ * the patient has no way to tell that is what happened.
+ */
 export const SPEECH_LANGUAGE = "en-IN";
 
 const TYPE_INSTEAD = "You can type your question below instead.";

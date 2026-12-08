@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getRoutineAdvice } from "@/lib/fns/insights";
+import { useLanguage } from "@/lib/language";
 
 /**
  * Suggestions about the shape of the day. Every suggestion cites the recorded
@@ -11,18 +12,19 @@ import { getRoutineAdvice } from "@/lib/fns/insights";
  * reused until the underlying reminders or routines change.
  */
 export default function RoutineAdviceCard() {
+  const { language } = useLanguage();
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
     queryKey: ["routine-advice"],
-    queryFn: () => getRoutineAdvice({ data: {} }),
+    queryFn: () => getRoutineAdvice({ data: { language } }),
     staleTime: Infinity,
     refetchOnMount: false,
     refetchOnWindowFocus: false,
   });
 
   const refresh = useMutation({
-    mutationFn: () => getRoutineAdvice({ data: { force: true } }),
+    mutationFn: () => getRoutineAdvice({ data: { force: true, language } }),
     onSuccess: (result) => {
       queryClient.setQueryData(["routine-advice"], result);
       if (result?.limited) toast.message("The daily summary limit has been reached for now.");

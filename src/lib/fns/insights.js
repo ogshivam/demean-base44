@@ -5,6 +5,7 @@ import { requireActiveMember, zonedNow } from "@/lib/server/access.server";
 import { recordAiJob } from "@/lib/server/ai-job.server";
 import { sha256Hex } from "@/lib/server/tokens.server";
 import { occursOn } from "@/lib/recurrence";
+import { LANGUAGES, answerInLanguage } from "@/lib/languages";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -46,8 +47,12 @@ const usageLast24h = async (base44, access) => {
   return { used, limit: AI_DAILY_LIMIT };
 };
 
-const fingerprintFor = (kind, scopeKey, date, observations) =>
-  sha256Hex(`${kind}|${scopeKey}|${date}|${JSON.stringify(observations)}`);
+// The language belongs in the cache key. Without it the first reader's language
+// wins for everyone: a Marathi caregiver opening a briefing already generated in
+// English is served the English one, and no amount of prompt instruction helps
+// because the model is never asked again.
+const fingerprintFor = (kind, scopeKey, date, observations, language) =>
+  sha256Hex(`${kind}|${scopeKey}|${date}|${language}|${JSON.stringify(observations)}`);
 
 async function readCache(db, access, kind, scopeKey, fingerprint) {
   const page = await db.AIInsight.filter(
@@ -135,7 +140,7 @@ const SHAPE_RULES = [
 
 export const getCaregiverBriefing = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ force: z.boolean().optional() }).optional())
+  .validator(z.object({ force: z.boolean().optional(), language: z.enum(LANGUAGES).default("en") }).optional())
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
@@ -169,7 +174,8 @@ export const getCaregiverBriefing = createServerFn({ method: "POST" })
     });
 
     const scopeKey = scopeKeyFor(access);
-    const fingerprint = await fingerprintFor("briefing", scopeKey, now.date, observed);
+    const language = data?.language || "en";
+    const fingerprint = await fingerprintFor("briefing", scopeKey, now.date, observed, language);
     const base = { date: now.date, observed, summary: "", followups: [], ai_available: false };
 
     // A valid cached answer for exactly these facts and this permission footprint
@@ -190,6 +196,7 @@ export const getCaregiverBriefing = createServerFn({ method: "POST" })
           base44,
           [
             SHAPE_RULES,
+            answerInLanguage(language),
             "",
             "Write two things:",
             "1. summary: at most two sentences describing what today looks like, using only the observations.",
@@ -260,7 +267,7 @@ export const getCaregiverBriefing = createServerFn({ method: "POST" })
  */
 export const getRoutineAdvice = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ force: z.boolean().optional() }).optional())
+  .validator(z.object({ force: z.boolean().optional(), language: z.enum(LANGUAGES).default("en") }).optional())
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
@@ -303,7 +310,8 @@ export const getRoutineAdvice = createServerFn({ method: "POST" })
     }
 
     const scopeKey = scopeKeyFor(access);
-    const fingerprint = await fingerprintFor("routine_advice", scopeKey, now.date, observations);
+    const language = data?.language || "en";
+    const fingerprint = await fingerprintFor("routine_advice", scopeKey, now.date, observations, language);
     const base = { ai_available: false, observations, suggestions: [], cached: false, limited: false };
 
     if (reminders.length < 2 && routines.length === 0) return base;
@@ -324,6 +332,7 @@ export const getRoutineAdvice = createServerFn({ method: "POST" })
           base44,
           [
             SHAPE_RULES,
+            answerInLanguage(language),
             "",
             "Suggest at most three small, optional changes a caregiver might review about the shape of the day.",
             "Each suggestion must cite the observation ids it rests on, and must be phrased as something to review, not an instruction.",

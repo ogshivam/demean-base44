@@ -4,6 +4,7 @@ import { Loader2, Pause, Play, RotateCcw, Square, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { narrateMemory } from "@/lib/fns/narration";
 import { useLanguage } from "@/lib/language";
+import { speechLanguageTag } from "@/lib/languages";
 
 const SPEEDS = [0.8, 1, 1.2];
 
@@ -13,7 +14,7 @@ const SPEEDS = [0.8, 1, 1.2];
  * device's own voice reads it, and if neither exists the words stay on screen.
  */
 export default function MemoryNarrator({ memoryId, title }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const audioRef = useRef(null);
   const [url, setUrl] = useState("");
   const [playing, setPlaying] = useState(false);
@@ -33,6 +34,10 @@ export default function MemoryNarrator({ memoryId, title }) {
       return;
     }
     const utterance = new SpeechSynthesisUtterance(script);
+    // Without a language the device picks its default voice, which reads
+    // Devanagari aloud as though it were English - unintelligible, and
+    // distressing rather than merely wrong.
+    utterance.lang = speechLanguageTag(language);
     utterance.rate = rate;
     utterance.onend = () => setPlaying(false);
     utterance.onerror = () => setPlaying(false);

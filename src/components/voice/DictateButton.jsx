@@ -2,6 +2,8 @@ import { Loader2, Mic, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSpeechRecognition } from "@/hooks/useSpeechRecognition";
 import { cn } from "@/lib/utils";
+import { speechLanguageTag } from "@/lib/languages";
+import { useLanguage } from "@/lib/language";
 
 /**
  * "Say it instead of typing it", for any text field.
@@ -11,7 +13,9 @@ import { cn } from "@/lib/utils";
  * renders nothing and typing remains the only, unremarkable path.
  */
 export default function DictateButton({ onTranscript, label = "Speak instead of typing", disabled = false, className }) {
+  const { language } = useLanguage();
   const { supported, listening, error, start, stop, cancel } = useSpeechRecognition({
+    language: speechLanguageTag(language),
     onTranscript: (text) => onTranscript?.(String(text).trim()),
   });
 

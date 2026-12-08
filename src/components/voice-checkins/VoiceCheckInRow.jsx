@@ -10,9 +10,11 @@ import {
   convertVoiceCheckInToMemory,
   summarizeVoiceCheckIn,
 } from "@/lib/fns/voice-checkins";
+import { useLanguage } from "@/lib/language";
 
 /** One recorded check-in, read by a caregiver: the words, a draft, and a choice. */
 export default function VoiceCheckInRow({ entry, canReview }) {
+  const { language } = useLanguage();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(entry.followup_requested === true);
   const [note, setNote] = useState(entry.caregiver_note || "");
@@ -20,7 +22,7 @@ export default function VoiceCheckInRow({ entry, canReview }) {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["voice-checkins"] });
 
   const summarize = useMutation({
-    mutationFn: () => summarizeVoiceCheckIn({ data: { check_in_id: entry.id } }),
+    mutationFn: () => summarizeVoiceCheckIn({ data: { check_in_id: entry.id, language } }),
     onSuccess: () => {
       refresh();
       toast.success("A draft summary is ready for you to read");

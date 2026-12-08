@@ -21,6 +21,7 @@ import DictateButton from "@/components/voice/DictateButton";
 import { createMemory, draftMemoryText, findSimilarMemories, updateMemory } from "@/lib/fns/memories";
 import { compressImage } from "@/lib/imageCompression";
 import { useMediaUrls } from "@/lib/useMediaUrls";
+import { useLanguage } from "@/lib/language";
 
 const toList = (value) =>
   value
@@ -44,6 +45,7 @@ const emptyForm = {
  * uploaded to private storage; the record only keeps the private reference.
  */
 export default function MemoryFormDialog({ open, onOpenChange, memory = null, assets = [], tagSuggestions = [] }) {
+  const { language } = useLanguage();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const fileInput = useRef(null);
@@ -100,6 +102,7 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
           era: form.era.trim(),
           memory_date: form.memory_date.trim(),
           people: toList(form.people),
+          language,
         },
       });
       if (!result.draft) {

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useSpeechRecognition } from "@/hooks/useSpeechRecognition";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/language";
+import { speechLanguageTag } from "@/lib/languages";
 
 const STATE_KEY = {
   ready: "speechReady",
@@ -18,8 +19,9 @@ const STATE_KEY = {
  * question is never submitted on its own.
  */
 export default function VoiceQuestionInput({ onChange, maxLength = 300, disabled = false, processing = false }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { supported, listening, finalText, interimText, error, start, stop, cancel } = useSpeechRecognition({
+    language: speechLanguageTag(language),
     onTranscript: (text) => onChange(String(text).slice(0, maxLength)),
   });
 

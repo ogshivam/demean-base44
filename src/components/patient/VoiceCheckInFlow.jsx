@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useSpeechRecognition } from "@/hooks/useSpeechRecognition";
 import { saveVoiceCheckIn, skipVoiceCheckIn } from "@/lib/fns/voice-checkins";
 import { useLanguage } from "@/lib/language";
+import { speechLanguageTag } from "@/lib/languages";
 
 /**
  * Mirrors the server's `z.string().max(800)` on each answer
@@ -22,7 +23,7 @@ const ANSWER_MAX = 800;
  * person has seen exactly what would be saved.
  */
 export default function VoiceCheckInFlow({ setup, onSaved }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const questions = setup.questions || [];
   const [step, setStep] = useState(setup.today ? (setup.today.status === "skipped" ? "skipped" : "done") : "intro");
   const [mode, setMode] = useState("speak");
@@ -39,6 +40,10 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
   }, [index]);
 
   const speech = useSpeechRecognition({
+    // Dictating Marathi into an English recogniser returns nonsense, and the
+    // patient has no way to see that is what happened - the words simply come
+    // back wrong.
+    language: speechLanguageTag(language),
     onTranscript: (text) =>
       setAnswers((previous) => {
         const next = [...previous];

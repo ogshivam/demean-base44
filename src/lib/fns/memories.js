@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, escapeRegex, fail, requireMember } from "@/lib/server/access.server";
+import { LANGUAGES, answerInLanguage, understandAnyLanguage } from "@/lib/languages";
 
 const assetSchema = z.object({
   file_uri: z.string().min(1).max(800),
@@ -465,6 +466,7 @@ export const draftMemoryText = createServerFn({ method: "POST" })
       era: z.string().max(40).optional(),
       memory_date: z.string().max(40).optional(),
       people: z.array(z.string().max(60)).max(20).optional(),
+      language: z.enum(LANGUAGES).default("en"),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -489,6 +491,8 @@ export const draftMemoryText = createServerFn({ method: "POST" })
       prompt: [
         "You help a family member write down a memory about someone living with dementia.",
         "Use ONLY the details below. Never invent names, dates, places or events.",
+        understandAnyLanguage(),
+        answerInLanguage(data.language),
         "If a detail is missing, write around it rather than guessing.",
         "Write three to five short, warm sentences in plain language, in the third person, the way a family member would tell the story.",
         "Return only those sentences: no heading, no quotation marks, no explanation.",

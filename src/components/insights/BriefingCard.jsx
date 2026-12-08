@@ -13,19 +13,22 @@ import { getCaregiverBriefing } from "@/lib/fns/insights";
  */
 export default function BriefingCard() {
   const queryClient = useQueryClient();
+  const { language } = useLanguage();
 
   const { data, isLoading } = useQuery({
-    queryKey: ["briefing"],
-    queryFn: () => getCaregiverBriefing({ data: {} }),
+    // The language is part of the key: the answer is written in it, and the
+    // query is cached for the whole session.
+    queryKey: ["briefing", language],
+    queryFn: () => getCaregiverBriefing({ data: { language } }),
     staleTime: Infinity,
     refetchOnMount: false,
     refetchOnWindowFocus: false,
   });
 
   const refresh = useMutation({
-    mutationFn: () => getCaregiverBriefing({ data: { force: true } }),
+    mutationFn: () => getCaregiverBriefing({ data: { force: true, language } }),
     onSuccess: (result) => {
-      queryClient.setQueryData(["briefing"], result);
+      queryClient.setQueryData(["briefing", language], result);
       if (result?.limited) toast.message("The daily summary limit has been reached for now.");
     },
     onError: (error) => toast.error(error?.message || "That could not be refreshed."),

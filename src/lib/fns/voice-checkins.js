@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, fail, requireActiveMember, requireMember, zonedNow } from "@/lib/server/access.server";
 import { notifyPerson } from "@/lib/server/notify.server";
+import { LANGUAGES, answerInLanguage, understandAnyLanguage } from "@/lib/languages";
 
 export const CHECK_IN_QUESTIONS = [
   "How has your day been?",
@@ -320,7 +321,7 @@ const SUMMARY_RULES = [
 /** A draft only: nothing is published, and no record changes. */
 export const summarizeVoiceCheckIn = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ check_in_id: z.string().min(1).max(80) }))
+  .validator(z.object({ check_in_id: z.string().min(1).max(80), language: z.enum(LANGUAGES).default("en") }))
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const access = await requireMember(base44, context.user, "checkins", "update");
@@ -331,7 +332,9 @@ export const summarizeVoiceCheckIn = createServerFn({ method: "POST" })
     if (!row.transcript) throw fail(400, "There is no transcript to summarise.");
 
     const answer = await base44.asServiceRole.integrations.Core.InvokeLLM({
-      prompt: [SUMMARY_RULES, "", "<check_in>", row.transcript.slice(0, 1500), "</check_in>"].join("\n"),
+      // The patient spoke in their own language; the caregiver reading the
+      // draft may have chosen a different one. Both sides are stated.
+      prompt: [SUMMARY_RULES, understandAnyLanguage(), answerInLanguage(data.language), "", "<check_in>", row.transcript.slice(0, 1500), "</check_in>"].join("\n"),
     });
 
     const summary = String(answer || "").trim().slice(0, 600);

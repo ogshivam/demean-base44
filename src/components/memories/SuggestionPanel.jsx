@@ -8,12 +8,14 @@ import {
   listSuggestions,
   suggestForMemory,
 } from "@/lib/fns/suggestions";
+import { useLanguage } from "@/lib/language";
 
 /**
  * A suggestion is shown as a proposal and nothing else. The memory and the
  * reminder list change only when the caregiver accepts it.
  */
 export default function SuggestionPanel({ memoryId, canEdit }) {
+  const { language } = useLanguage();
   const queryClient = useQueryClient();
 
   const { data } = useQuery({
@@ -30,7 +32,7 @@ export default function SuggestionPanel({ memoryId, canEdit }) {
   };
 
   const ask = useMutation({
-    mutationFn: () => suggestForMemory({ data: { memory_id: memoryId } }),
+    mutationFn: () => suggestForMemory({ data: { memory_id: memoryId, language } }),
     onSuccess: refresh,
     onError: (error) => toast.error(error?.message || "No ideas could be put together just now."),
   });

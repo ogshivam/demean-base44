@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { ensureTags } from "@/lib/fns/memories";
 import { audit, fail, requireMember } from "@/lib/server/access.server";
+import { LANGUAGES, answerInLanguage, understandAnyLanguage } from "@/lib/languages";
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DATE_RE = /^\d{4}(-\d{2}-\d{2})?$/;
@@ -97,7 +98,7 @@ export const listSuggestions = createServerFn({ method: "GET" })
  */
 export const suggestForMemory = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ memory_id: z.string().min(1).max(80) }))
+  .validator(z.object({ memory_id: z.string().min(1).max(80), language: z.enum(LANGUAGES).default("en") }))
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const access = await requireMember(base44, context.user, "memories", "edit");
@@ -120,6 +121,11 @@ export const suggestForMemory = createServerFn({ method: "POST" })
       prompt: [
         "You help a family organise memories inside Demean, an app for a person living with dementia.",
         "You may use ONLY the memory below. Never invent a name, place, date or event.",
+        // The memory itself may have been written in any of the three, and the
+        // tags and reminder title are read back on screen, so both halves of
+        // the instruction are needed here.
+        understandAnyLanguage(),
+        answerInLanguage(data.language),
         "",
         "1. Propose up to six short tags drawn from the text: people, places, seasons, objects, feelings.",
         "   Each tag is one or two plain words. Never repeat a tag it already has.",
