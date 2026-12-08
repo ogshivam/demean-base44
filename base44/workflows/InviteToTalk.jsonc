@@ -1,0 +1,45 @@
+{
+  "name": "Invite to talk",
+  "description": "Invite each opted-in person to a short spoken conversation, once a day, at the time their family chose.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "*/5 * * * *",
+      "one_time_date": null,
+      "timezone": "UTC",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "invite_to_talk",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "invite": {
+          "call": "invoke_server_route",
+          "with": {
+            "path": "/api/companion/invite-workflow",
+            "method": "POST",
+            "body": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Invite to talk"
+          }
+        }
+      }
+    ]
+  }
+}

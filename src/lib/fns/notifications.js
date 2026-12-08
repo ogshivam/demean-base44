@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, requireActiveMember } from "@/lib/server/access.server";
 
-import { NOTIFICATION_TYPES } from "@/lib/notification-types";
+import { NOTIFICATION_TYPES, NOTIFICATION_TYPE_KEYS } from "@/lib/notification-types";
 
 const defaults = {
   enabled: true,
@@ -39,7 +39,11 @@ export const saveNotificationPreferences = createServerFn({ method: "POST" })
   .validator(
     z.object({
       enabled: z.boolean(),
-      types: z.array(z.enum(["routine", "now_prompt", "memory_prompt", "followup", "story_review"])).max(5),
+      // Derived from the one list. Hand-written, this enum fell behind it: it
+      // was missing "invitation" and capped at five while the list offered
+      // six, so a person who simply kept every kind switched on could not save
+      // their preferences at all.
+      types: z.array(z.enum(NOTIFICATION_TYPE_KEYS)).max(NOTIFICATION_TYPE_KEYS.length),
       quiet_start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
       quiet_end: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
       patient_paused: z.boolean().optional(),

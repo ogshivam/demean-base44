@@ -16,9 +16,9 @@ import { useLanguage } from "@/lib/language";
  * The audio element lives outside the per-state markup on purpose: it has to
  * stay mounted from the moment the call connects, or the remote voice is lost.
  */
-export default function CompanionCallPanel({ patientName, onClose, onSaved }) {
+export default function CompanionCallPanel({ patientName, onClose, onSaved, openingQuestion = "" }) {
   const { language, t } = useLanguage();
-  const call = useCompanionCall();
+  const call = useCompanionCall({ openingQuestion });
   const [outcome, setOutcome] = useState(""); // "" | kept | failed
 
   const keep = useMutation({

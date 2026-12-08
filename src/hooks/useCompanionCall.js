@@ -18,7 +18,7 @@ import { endCompanionCall, startCompanionCall } from "@/lib/fns/companion-call";
  * last 1200 characters a side. `transcript-turns.js` holds that logic, where it
  * can be tested without a browser.
  */
-export default function useCompanionCall() {
+export default function useCompanionCall({ openingQuestion = "" } = {}) {
   const { language } = useLanguage();
   const startCall = startCompanionCall;
   const endCall = endCompanionCall;
@@ -178,25 +178,42 @@ export default function useCompanionCall() {
     });
 
     try {
-      const result = await startCall({ data: { sdp: peer.localDescription.sdp, language } });
+      const result = await startCall({
+        data: {
+          sdp: peer.localDescription.sdp,
+          language,
+          // An option on the hook, never an argument to `connect`: `connect` is
+          // passed straight to onClick in two places, so an argument there
+          // would be a DOM event.
+          ...(openingQuestion ? { opening_question: openingQuestion.slice(0, 300) } : {}),
+        },
+      });
       sessionRef.current = { row: result.session_row_id, id: result.session_id };
       startedAtRef.current = Date.now();
       await peer.setRemoteDescription({ type: "answer", sdp: result.sdp });
     } catch (failure) {
       const code = failure?.status;
+      // The server now says what actually went wrong - out of credits, busy,
+      // settings rejected - and three of those never succeed on a retry. Its
+      // sentence is used when there is one, because "please try again" to a
+      // person whose family is out of AI credits is asking them to press a
+      // button until they give up.
+      const said = typeof failure?.message === "string" ? failure.message.trim() : "";
       setError(
-        code === 402
-          ? "The assistant isn't available right now."
-          : code === 429
-            ? "It's busy right now. Please try again in a moment."
-            : code === 403
-              ? "Talking isn't turned on for this care space."
-              : "I couldn't connect just now. Please try again.",
+        said && said !== "Failed to fetch"
+          ? said
+          : code === 402
+            ? "The assistant isn't available right now."
+            : code === 429
+              ? "It's busy right now. Please try again in a moment."
+              : code === 403
+                ? "Talking isn't turned on for this care space."
+                : "I couldn't connect just now. Please try again.",
       );
       setStatus("error");
       await teardown();
     }
-  }, [language, readEvent, startCall, status, teardown]);
+  }, [language, openingQuestion, readEvent, startCall, status, teardown]);
 
   useEffect(() => {
     const leave = () => {

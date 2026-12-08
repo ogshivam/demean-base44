@@ -726,5 +726,6 @@
   "kindOther": "Other",
   "help": "Help",
   "kindCareNote": "Care note",
-  "kindClinician": "Doctor or clinic"
+  "kindClinician": "Doctor or clinic",
+  "talkAboutThis": "Would you like to talk about this?"
 }

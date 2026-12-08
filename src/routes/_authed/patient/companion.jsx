@@ -9,6 +9,7 @@ import VoiceQuestionInput from "@/components/patient/VoiceQuestionInput";
 import NaturalReminderDialog from "@/components/reminders/NaturalReminderDialog";
 import ReminderRequests from "@/components/reminders/ReminderRequests";
 import CompanionReminderDraftCard from "@/components/patient/CompanionReminderDraftCard";
+import CompanionCallCard from "@/components/patient/CompanionCallCard";
 import { askCompanion, getCompanion } from "@/lib/fns/companion";
 import { useLanguage } from "@/lib/language";
 import { sendReminderRequest } from "@/lib/fns/reminder-requests";
@@ -102,6 +103,11 @@ function CompanionPage() {
             </div>
           ) : null}
         </div>
+
+        {/* An answer in writing is where a conversation most wants to carry on.
+            The card gates itself on the family's consent and on voice actually
+            being available, so it simply is not here when it cannot work. */}
+        <CompanionCallCard question={exchange.question} heading={t("talkAboutThis")} />
 
         <Button
           variant="outline"

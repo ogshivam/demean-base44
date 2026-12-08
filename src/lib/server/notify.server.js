@@ -1,4 +1,5 @@
 import { notifyUserDevices } from "@/lib/server/push.server";
+import { KINDS_ADDED_LATER } from "@/lib/notification-types";
 
 /** Minutes since midnight in the care space's own zone. */
 export function minutesNow(timeZone = "UTC") {
@@ -48,7 +49,11 @@ export async function notifyPerson(base44, { careSpaceId, timeZone, userId, kind
       if (pref.patient_paused === true) return { sent: 0, reason: "Notifications are paused." };
       if (!bypassQuietHours && inQuietHours(pref, timeZone)) return { sent: 0, reason: "Quiet hours." };
       const types = pref.types || [];
-      if (kind && Array.isArray(pref.types) && !types.includes(kind)) return { sent: 0, reason: "That kind is switched off." };
+      // Absence only means "switched off" for a kind this person was actually
+      // offered when they saved. See KINDS_ADDED_LATER.
+      if (kind && Array.isArray(pref.types) && !types.includes(kind) && !KINDS_ADDED_LATER.has(kind)) {
+        return { sent: 0, reason: "That kind is switched off." };
+      }
     }
 
     const previous = deduplicate && relatedId

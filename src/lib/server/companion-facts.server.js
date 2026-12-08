@@ -1,8 +1,8 @@
 import { occursOn } from "@/lib/recurrence";
 import { zonedNow } from "@/lib/server/access.server";
 import {
-  DEFAULT_TOPICS,
-  FACT_TOPICS,
+  cleanTopics,
+  pickMemories,
   filterPatientContacts,
   filterPatientHealth,
   filterPatientMemories,
@@ -21,8 +21,15 @@ import {
  * health notes or the whole memory book into a model call.
  */
 
-const MEMORY_SCAN = 24;
-const MEMORY_PICK = 4;
+// How far back the companion can remember.
+//
+// This was 24, which meant the companion could only ever see the 24 newest
+// memories: a story written two years ago, fiftieth in the book, did not exist
+// as far as it was concerned, and "Who is Meera?" answered "I don't know that
+// one" while Meera's memory sat in the library. The relevance pass below is
+// word overlap over whatever it is given, so the scan is the reach. 200 is what
+// `findSimilarMemories` already reads for the caregiver screen.
+const MEMORY_SCAN = 200;
 const MEMORY_BODY_LIMIT = 400;
 const CONTACT_LIMIT = 8;
 const HEALTH_LIMIT = 12;
@@ -38,30 +45,6 @@ const isStale = (iso) => {
   const time = new Date(iso || 0).getTime();
   return !time || Date.now() - time > STALE_DAYS * DAY;
 };
-
-const STOP_WORDS = new Set(["what", "when", "where", "who", "does", "have", "with", "about", "that", "this", "they", "them", "your", "from", "were", "there", "which", "tell", "know"]);
-
-export function cleanTopics(topics) {
-  const wanted = (topics || []).filter((topic) => FACT_TOPICS.includes(topic));
-  return wanted.length ? [...new Set(wanted)] : [...DEFAULT_TOPICS];
-}
-
-/** A word-level relevance pass so a question about a person finds that memory. */
-function pickMemories(rows, question) {
-  const tokens = String(question || "")
-    .toLowerCase()
-    .split(/[^\p{L}\p{M}\p{N}]+/u)
-    .filter((word) => word.length >= 2 && !STOP_WORDS.has(word));
-
-  const scored = rows.map((row) => {
-    const haystack = `${row.title || ""} ${row.place || ""} ${(row.people || []).join(" ")} ${row.body || ""}`.toLowerCase();
-    return { row, score: tokens.reduce((total, token) => total + (haystack.includes(token) ? 1 : 0), 0) };
-  });
-
-  const matches = scored.filter((item) => item.score > 0).sort((a, b) => b.score - a.score);
-  const chosen = matches.length ? matches.slice(0, MEMORY_PICK) : scored.slice(0, 3);
-  return chosen.map((item) => item.row);
-}
 
 export async function buildCompanionFacts(access, db, topics, { question } = {}) {
   const wanted = new Set(cleanTopics(topics));

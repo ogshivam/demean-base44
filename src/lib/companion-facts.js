@@ -124,6 +124,106 @@ export function todayTitles(facts = {}) {
     .slice(0, 12);
 }
 
+const MEMORY_PICK = 4;
+
+/**
+ * Words that ask for a memory without naming one.
+ *
+ * "Tell me a story", "tell me about my life" - a question made only of these
+ * is an invitation, not a search, and the newest memories are a good answer to
+ * it. A question that names a person or a place is a search, and handing over
+ * unrelated memories to one of those invites a warm answer about the wrong
+ * thing, which is worse than saying "I don't know that one".
+ */
+const OPEN_WORDS = new Set([
+  "story", "stories", "memory", "memories", "life", "past", "old", "days", "day", "time", "times",
+  "anything", "something", "happy", "good",
+  // The same words in the other two languages the app speaks. Without these,
+  // "मला एक गोष्ट सांग" looked like a search for a person named गोष्ट, found
+  // nothing, and answered "I don't know that one" - where an English speaker
+  // asking the same thing was told a story.
+  "गोष्ट", "गोष्टी", "कहानी", "कहानियाँ", "कहानियां", "किस्सा",
+  "आठवण", "आठवणी", "याद", "यादें",
+  "जीवन", "आयुष्य", "जिंदगी", "जुन्या", "पुराने", "पुरानी",
+  "काही", "कुछ", "छान", "चांगल", "अच्छा", "खुश", "आनंद",
+  "सांग", "बताओ", "बता", "सुनाओ", "सांगा",
+]);
+
+/** The open words long enough to be looked for inside a longer word. */
+const OPEN_LONG = [...OPEN_WORDS].filter((word) => word.length >= 5);
+
+const STOP_WORDS = new Set([
+  "what", "when", "where", "who", "does", "have", "with", "about", "that", "this", "they", "them",
+  "your", "from", "were", "there", "which", "tell", "know",
+  // Pronouns and fillers. Without "me" in here, "Tell me a story" was read as
+  // a search for the word "me" - which then matched "home" by substring and
+  // scored an unrelated memory as relevant.
+  "me", "my", "mine", "you", "yours", "the", "and", "for", "was", "did", "any", "some", "one",
+  "mala", "mujhe", "kay",
+  "मला", "मुझे", "माझ", "मेरा", "मेरी", "मेरे", "माझा", "माझी", "माझे", "आपण", "तुम्ही",
+  "एक", "कोई", "काय", "क्या", "कोण", "कौन", "बद्दल", "बारे",
+]);
+
+/**
+ * Does this token appear in this text as a word?
+ *
+ * Substring matching was the rule here, which is how the token "me" matched
+ * "home" and "us" would match "house": the companion then answered warmly
+ * about a memory that had nothing to do with the question. A short token has
+ * to be a whole word; a long one may still match inside one, so "wedding"
+ * finds "weddings" and "tablet" finds "tablets".
+ */
+const WORD_MATCH_FROM = 5;
+const hasWord = (words, text, token) => (token.length >= WORD_MATCH_FROM ? text.includes(token) : words.has(token));
+
+const wordsIn = (text) => new Set(text.split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean));
+
+export function cleanTopics(topics) {
+  const wanted = (topics || []).filter((topic) => FACT_TOPICS.includes(topic));
+  return wanted.length ? [...new Set(wanted)] : [...DEFAULT_TOPICS];
+}
+
+/** A word-level relevance pass so a question about a person finds that memory. */
+export function pickMemories(rows, question) {
+  const text = String(question || "").toLowerCase();
+  const tokens = text
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
+    .filter((word) => word.length >= 3 && !STOP_WORDS.has(word));
+
+  const scored = rows.map((row) => {
+    // Tags carry the words a family actually files a memory under, so a
+    // question using one of them should find it.
+    const haystack = `${row.title || ""} ${row.place || ""} ${(row.people || []).join(" ")} ${(row.tags || []).join(" ")} ${row.body || ""}`.toLowerCase();
+    const words = wordsIn(haystack);
+    return { row, score: tokens.reduce((total, token) => total + (hasWord(words, haystack, token) ? 1 : 0), 0) };
+  });
+
+  const matches = scored.filter((item) => item.score > 0).sort((a, b) => b.score - a.score);
+  // With no question at all - an opening call, a prompt list - the newest
+  // memories are the right thing to offer. With a question that matched
+  // nothing, they are not: handing over three unrelated memories invites an
+  // answer about the wrong thing. Nothing comes back, and `missing.memories`
+  // says so, which the companion reads as "I don't know that one".
+  if (matches.length) return matches.slice(0, MEMORY_PICK).map((item) => item.row);
+
+  // An invitation, or a search that found nothing?
+  //
+  // The test is whether the question contains an open word at all, not whether
+  // every token is one. Hindi and Marathi agglutinate - "आयुष्याबद्दल" is
+  // "about life" as one word - so an exact-token rule would read a perfectly
+  // ordinary invitation as a search for a person by that name. Long open words
+  // are looked for inside the question for the same reason.
+  //
+  // This only decides the fallback: a question that matched a real memory
+  // never reaches here, so "tell me a happy story about Pune" still finds Pune.
+  const asksOpenly =
+    !tokens.length ||
+    tokens.some((token) => OPEN_WORDS.has(token)) ||
+    OPEN_LONG.some((word) => text.includes(word));
+
+  return asksOpenly ? scored.slice(0, 3).map((item) => item.row) : [];
+}
+
 export const isLive = (row) => !!row && row.archived !== true;
 
 /** Visible to the patient *and* checked by a caregiver. Both, not either. */

@@ -14,7 +14,7 @@ import QueryError from "@/components/common/QueryError";
  * the platform's voice session is actually available — so a person never meets
  * a button that cannot work.
  */
-export default function CompanionCallCard() {
+export default function CompanionCallCard({ question = "", heading = "" }) {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -27,7 +27,7 @@ export default function CompanionCallCard() {
   return (
     <section aria-labelledby="companion-talk">
       <h2 id="companion-talk" className="text-lg font-semibold text-foreground">
-        {t("togetherMinutes")}
+        {heading || t("togetherMinutes")}
       </h2>
       <button
         type="button"
@@ -51,6 +51,7 @@ export default function CompanionCallCard() {
         <DialogContent className="max-h-[92vh] max-w-lg overflow-y-auto rounded-3xl p-6">
           <DialogTitle className="sr-only">{t("talkWith")} {COMPANION_NAME}</DialogTitle>
           <CompanionCallPanel
+            openingQuestion={question}
             patientName={data.patient_name}
             onClose={() => setOpen(false)}
             onSaved={() => queryClient.invalidateQueries({ queryKey: ["voice-checkins"] })}

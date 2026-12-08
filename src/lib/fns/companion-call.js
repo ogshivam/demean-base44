@@ -19,6 +19,8 @@ const scheduleDefaults = {
   quiet_start: "21:00",
   quiet_end: "07:00",
   patient_opt_out: false,
+  invite_enabled: false,
+  invite_time: "10:00",
 };
 
 const denied = (message, status = 403) => Object.assign(new Error(message), { status });
@@ -96,6 +98,8 @@ export const getCompanionVoiceSetup = createServerFn({ method: "POST" })
     const voice = base44.asServiceRole?.voice;
     return {
       caregiver_enabled: schedule.voice_enabled === true,
+      invite_enabled: schedule.invite_enabled === true,
+      invite_time: schedule.invite_time || "10:00",
       patient_opt_out: schedule.patient_opt_out === true,
       enabled: schedule.voice_enabled === true && schedule.patient_opt_out !== true,
       patient_name: name,
@@ -135,10 +139,61 @@ export const setCompanionVoiceEnabled = createServerFn({ method: "POST" })
     return { enabled: data.enabled };
   });
 
+/**
+ * The daily invitation to talk. Owner or caregiver only, like the consent above.
+ *
+ * It is a second, separate switch on purpose: a family may be glad for the
+ * person to talk when they choose to, and not want their day interrupted by a
+ * notification asking them to.
+ */
+export const setCompanionInvite = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      enabled: z.boolean(),
+      time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireActiveMember(base44, context.user);
+    if (access.member.role !== "owner" && access.member.role !== "caregiver") {
+      throw denied("Only the owner or a caregiver can change this.");
+    }
+
+    const db = base44.asServiceRole.entities;
+    const record = {
+      invite_enabled: data.enabled,
+      invite_time: data.time,
+      updated_by_name: access.member.full_name || context.user.full_name || "",
+    };
+    const rows = await db.CheckInSchedule.filter({ care_space_id: access.space.id }, { limit: 1 });
+    const existing = rows.items?.[0];
+    if (existing) await db.CheckInSchedule.update(existing.id, record);
+    else await db.CheckInSchedule.create({ ...scheduleDefaults, care_space_id: access.space.id, ...record });
+
+    await audit(base44, access, {
+      action: "companion_invite_updated",
+      resource_type: "consent",
+      resource_id: "",
+      summary: data.enabled ? `Invitation to talk turned on for ${data.time}` : "Invitation to talk turned off",
+    });
+
+    return { enabled: data.enabled, time: data.time };
+  });
+
 /** Opens one spoken conversation. */
 export const startCompanionCall = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ sdp: z.string().min(20).max(20000), language: z.enum(["en", "hi", "mr"]).default("en") }))
+  .validator(
+    z.object({
+      sdp: z.string().min(20).max(20000),
+      language: z.enum(["en", "hi", "mr"]).default("en"),
+      // What they already asked in writing, so a call can carry on from the
+      // answer screen instead of starting the conversation over.
+      opening_question: z.string().max(300).optional(),
+    }),
+  )
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
@@ -192,7 +247,12 @@ export const startCompanionCall = createServerFn({ method: "POST" })
 
     let call;
     try {
-      call = await startVoiceSession(base44, { sdp: data.sdp, openingContext, language: data.language });
+      call = await startVoiceSession(base44, {
+        sdp: data.sdp,
+        openingContext,
+        language: data.language,
+        openingQuestion: (data.opening_question || "").trim(),
+      });
     } catch (error) {
       await db.AgentSession.update(session.id, {
         status: "failed",

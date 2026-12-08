@@ -280,5 +280,6 @@
   "kindOther": "इतर",
   "help": "मदत",
   "kindCareNote": "काळजी नोंद",
-  "kindClinician": "डॉक्टर किंवा दवाखाना"
+  "kindClinician": "डॉक्टर किंवा दवाखाना",
+  "talkAboutThis": "तुम्हाला याबद्दल बोलायचं आहे का?"
 }

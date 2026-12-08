@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { getCompanionVoiceSetup, setCompanionVoiceEnabled } from "@/lib/fns/companion-call";
+import { getCompanionVoiceSetup, setCompanionInvite, setCompanionVoiceEnabled } from "@/lib/fns/companion-call";
 import { COMPANION_NAME } from "@/lib/companion-persona";
 import QueryError from "@/components/common/QueryError";
 
@@ -19,6 +20,15 @@ export default function CompanionVoiceCard() {
     onSuccess: (_result, enabled) => {
       queryClient.invalidateQueries({ queryKey: ["companion-voice"] });
       toast.success(enabled ? "Spoken companion turned on" : "Spoken companion turned off");
+    },
+    onError: (error) => toast.error(error?.message || "That could not be changed."),
+  });
+
+  const invite = useMutation({
+    mutationFn: ({ enabled, time }) => setCompanionInvite({ data: { enabled, time } }),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ["companion-voice"] });
+      toast.success(result.enabled ? `They will be invited to talk at ${result.time}` : "Invitation to talk turned off");
     },
     onError: (error) => toast.error(error?.message || "That could not be changed."),
   });
@@ -52,6 +62,51 @@ export default function CompanionVoiceCard() {
         Turn this on only once the family has agreed to it. Calls use the workspace's voice minutes and AI
         credits. {data.patient_opt_out ? "They have asked not to be prompted to talk, so the card stays hidden." : ""}
       </p>
+
+      {/* A second switch, because being glad for someone to talk when they
+          choose to is not the same as wanting their day interrupted by a
+          notification asking them to. One a day, never retried, and quiet
+          hours are honoured. */}
+      {data.can_manage && data.caregiver_enabled ? (
+        <div className="mt-5 border-t border-border/70 pt-5">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h3 className="text-base font-medium text-foreground">Invite them to talk</h3>
+              <p className="mt-1 max-w-prose text-sm leading-relaxed text-muted-foreground">
+                Once a day, at the time you choose, they get a quiet notification saying {COMPANION_NAME} would like
+                to say hello. If they do not open it, nothing more is sent that day.
+              </p>
+            </div>
+            <Switch
+              checked={data.invite_enabled}
+              disabled={invite.isPending}
+              onCheckedChange={(value) => invite.mutate({ enabled: value, time: data.invite_time })}
+              aria-label="Invite them to talk"
+            />
+          </div>
+
+          {data.invite_enabled ? (
+            <div className="mt-4 flex items-center gap-3">
+              <label htmlFor="companion-invite-time" className="text-sm text-muted-foreground">
+                At
+              </label>
+              <Input
+                id="companion-invite-time"
+                type="time"
+                defaultValue={data.invite_time}
+                disabled={invite.isPending}
+                onBlur={(event) =>
+                  event.target.value && event.target.value !== data.invite_time
+                    ? invite.mutate({ enabled: true, time: event.target.value })
+                    : null
+                }
+                className="h-11 w-32 rounded-xl"
+              />
+              <span className="text-sm text-muted-foreground">in this care space's time zone</span>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {!data.can_manage ? (
         <p className="mt-3 text-sm text-muted-foreground">
