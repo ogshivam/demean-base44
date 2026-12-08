@@ -76,8 +76,14 @@ function MemoryDetailPage() {
             </Button>
           ) : null}
           {data.can_delete ? (
-            <Button variant="ghost" className="rounded-full text-destructive hover:bg-destructive/10" onClick={() => setConfirmOpen(true)}>
-              <Trash2 className="h-4 w-4" strokeWidth={1.8} />
+            <Button
+              variant="ghost"
+              className="rounded-full text-destructive hover:bg-destructive/10"
+              aria-label="Archive this memory"
+              onClick={() => setConfirmOpen(true)}
+            >
+              <Trash2 className="mr-2 h-4 w-4" strokeWidth={1.8} />
+              Archive
             </Button>
           ) : null}
         </div>
