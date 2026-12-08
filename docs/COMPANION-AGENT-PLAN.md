@@ -536,14 +536,26 @@ which clears it.
 The live app, read with service-role access:
 
 ```
-CareSpace.patient_user_id: null
-Member: { role: "patient", status: "active", user_id: "6b127a68...", name: "Sachin Abd" }
+"shivam's space"             patient_user_id: null
+  Member { role: "patient", status: "active", user_id: "6b127c98..." }
+
+"Margaret Hale's care space" patient_user_id: null
+  Member { role: "patient", status: "pending" }
+
 Workflow "Deliver due reminders": 635 runs, last run success
 ```
 
-So the scheduler had been running every five minutes for days, finding the care
-space, skipping it, and reporting success. A family schedules a reminder, sees
-it on the Reminders screen, and the person is never told. One reminder carries
+The first of those is the defect: a patient who has signed in and holds an
+active seat, beside a care space that still reads as having nobody to tell. The
+second is not — a pending seat means nobody has signed in as the patient yet,
+and delivering nothing is right. Both look identical to every delivery path,
+which is why this went unseen: an empty field is indistinguishable from there
+being no patient.
+
+So the scheduler had been running every five minutes for days, finding each
+care space, skipping it, and reporting success. A family schedules a reminder,
+sees it on the Reminders screen, and a person who has signed in is never told.
+One reminder carries
 `last_delivered_on: "2026-12-04"`, so the field was populated at some point and
 is not now — which is the worst version of this: it works until something
 clears it, and then fails in silence.
@@ -556,3 +568,25 @@ Fixed two ways, because both are needed:
   noticed. All three delivery paths now go through it. Ten tests, including the
   two-seats case, which is refused rather than guessed at.
 - Seat activation now writes `patient_user_id`, so it stops happening.
+
+### Why the invitation could not be verified end to end
+
+The care space under test — "Margaret Hale's care space" — has a **pending**
+patient seat. Nobody has ever signed in as the person being cared for; the
+patient screens are reached through a caregiver account. So there is no patient
+account to notify, and the invitation correctly delivers nothing, both before
+and after the fix above. Three ticks of the scheduler were watched with the
+invitation armed and quiet hours moved out of the way:
+
+```
+invite_time 00:55   invite_sent_on null   notices 0
+```
+
+Verifying delivery needs either a real sign-in on the patient's email, or
+`patient_user_id` pointed at a member by hand as a test fixture. The second
+needs a write to a shared record and is left for the owner to allow.
+
+**A note on care spaces:** this app has three, and `CareSpace.list()` does not
+return them in a stable order. An earlier read in this session attributed one
+space's members to another because of it. Any script that touches a care space
+should name it by id.
