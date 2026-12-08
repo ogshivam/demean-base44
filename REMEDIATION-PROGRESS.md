@@ -256,3 +256,59 @@ The two entity schema changes remain unpushed, and remain non-load-bearing:
 write is inside a `.catch`. The Hindi and Marathi strings - 92 of them now -
 are machine translations that no speaker has reviewed.
 
+## Session 5 - what live testing found that the tests could not
+
+The merged work was deployed. Verified against the running app, signed in with
+the owner account:
+
+- **S1 fixed.** `/patient/today?access_token=S1_PROBE_SHOULD_BE_IGNORED` left
+  the stored token untouched and stripped the parameter. Before the deploy the
+  same URL overwrote both session keys, so the vulnerability was live right up
+  to it.
+- **Sign-in works.** Email and password still authenticate, which S1's change
+  to `getAppParams` could have broken for everyone.
+- **The greeting renders Marathi**, from a key the server returns.
+
+### The schema that was never a schema
+
+`end_date` did not persist. The field was in the repo, in git, in the sandbox,
+in the deployed server source and in the dialog on screen - and the entity
+dropped it on every write.
+
+`base44 deploy` from the builder deploys the site. Applying
+`base44/entities/*.jsonc` to the data layer is a separate step, and it could
+not run from this checkout at all: no `.app.jsonc`, so `base44 entities push`
+answered "App not configured". With one added the push reported Reminder and
+AgentSession among 36 entities updated - the first time A13's `end_date` and
+B22's `abandoned` status existed as far as the database was concerned.
+
+**A schema file is not a schema.** Nothing in the file, the commit, the sandbox
+or the builder tells you otherwise. Any future entity change needs
+`npx base44 entities push` and a redeploy, in that order.
+
+Still unconfirmed at the end of this session: whether `end_date` round-trips.
+After the entity push a save still did not come back on the record, which
+points at the running worker holding the schema it started with. A redeploy
+should settle it, and the check is one save and one reopen of the dialog.
+
+### Two mistakes worth recording
+
+- **A save landed on the wrong reminder.** Hand-rolled DOM traversal to find a
+  row matched the wrong card, and "Take the bins out" was saved with an end
+  date in 2020. Repaired and verified: 7:30 am, Every Monday, no end date, note
+  intact. Playwright's own element refs are reliable and were available; the
+  traversal was not.
+- **A session token was saved to `window`** before a probe that triggers a
+  document load, which destroyed it and signed the account out. `localStorage`
+  survives that, and did on the second attempt.
+
+Both were avoidable, and both happened against a live app holding one family's
+real records.
+
+### The accident found a real bug
+
+`rejectIfPast` began `if (!data.active) return;`. A paused reminder skipped
+every date check, so an impossible date saved quietly and the reminder looked
+ordinary to whoever switched it back on. Fixed, with a test asserting the
+short-circuit cannot return.
+
