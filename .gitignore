@@ -30,3 +30,8 @@ src/routeTree.gen.ts
 
 # Local link to a Base44 app, written by `base44 link`
 base44/.app.jsonc
+
+# Audit scratch: browser session dumps and captured test fixtures
+.playwright-mcp/
+qa/
+okghumo/
