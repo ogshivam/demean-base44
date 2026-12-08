@@ -520,3 +520,39 @@ payload, `unknown_item` plus the day's real titles for an invented one,
 `not_due` outside a reminder's window, `done` then `already_done` for a routine,
 `told` for a message to the family — and both wrote the audit rows a caregiver
 would need to correct a mistake.
+
+### The reason nothing scheduled has ever been delivered
+
+Found while verifying the invitation, and bigger than the invitation.
+
+`CareSpace.patient_user_id` is the field every scheduled delivery reads to know
+who to tell — `reminder-dispatch.server.js`, `recover-notices.js`,
+`talk-invite.server.js` — and each skips the care space when it is empty.
+**Nothing in this app ever wrote it.** A patient seat is pre-bound to an email
+by the owner and activates on first sign-in (`access.server.js`), which sets
+`Member.user_id` and stops there. The only other write is the erasure sweep,
+which clears it.
+
+The live app, read with service-role access:
+
+```
+CareSpace.patient_user_id: null
+Member: { role: "patient", status: "active", user_id: "6b127a68...", name: "Sachin Abd" }
+Workflow "Deliver due reminders": 635 runs, last run success
+```
+
+So the scheduler had been running every five minutes for days, finding the care
+space, skipping it, and reporting success. A family schedules a reminder, sees
+it on the Reminders screen, and the person is never told. One reminder carries
+`last_delivered_on: "2026-12-04"`, so the field was populated at some point and
+is not now — which is the worst version of this: it works until something
+clears it, and then fails in silence.
+
+Fixed two ways, because both are needed:
+
+- `patientUserId(db, space)` in `src/lib/server/patient.server.js` falls back to
+  the single active patient seat and backfills the field, so a care space
+  already in this state heals on the next tick instead of waiting to be
+  noticed. All three delivery paths now go through it. Ten tests, including the
+  two-seats case, which is refused rather than guessed at.
+- Seat activation now writes `patient_user_id`, so it stops happening.

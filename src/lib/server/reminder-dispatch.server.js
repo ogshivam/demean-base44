@@ -2,6 +2,7 @@ import { zonedNow } from "@/lib/server/access.server";
 import { notifyPerson } from "@/lib/server/notify.server";
 import { reminderDue } from "@/lib/reminder-due";
 import { entityPages } from "@/lib/entity-pages";
+import { patientUserId } from "@/lib/server/patient.server";
 
 // A single-record conditional claim limits overlapping scheduler runs.
 // If a worker dies, another can take over after three minutes. Provider
@@ -12,7 +13,11 @@ export async function dispatchDueReminders(base44) {
   let sent = 0;
   let failed = 0;
   for await (const space of entityPages(db.CareSpace, {})) {
-    if (space.status === "archived" || !space.patient_user_id) continue;
+    if (space.status === "archived") continue;
+    // Not `space.patient_user_id`: that field is never written by this app, so
+    // reading it alone skips a care space that has an active patient.
+    const patient = await patientUserId(db, space);
+    if (!patient) continue;
     const now = zonedNow(space.timezone || "UTC");
     for await (const reminder of entityPages(db.Reminder, { care_space_id: space.id, active: true, archived: { $ne: true } })) {
       if (!reminderDue(reminder, now)) continue;
@@ -33,7 +38,7 @@ export async function dispatchDueReminders(base44) {
           continue;
         }
         const result = await notifyPerson(base44, {
-          careSpaceId: space.id, timeZone: space.timezone || "UTC", userId: space.patient_user_id,
+          careSpaceId: space.id, timeZone: space.timezone || "UTC", userId: patient,
           kind: "routine", title: "A gentle reminder", body: "Something for today is ready when you are.",
           url: "/patient/today", relatedId: reminder.id,
           // A2: a reminder the caregiver deliberately scheduled must still

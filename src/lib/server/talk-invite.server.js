@@ -2,6 +2,7 @@ import { zonedNow } from "@/lib/server/access.server";
 import { notifyPerson } from "@/lib/server/notify.server";
 import { entityPages } from "@/lib/entity-pages";
 import { inviteDue } from "@/lib/invite-due";
+import { patientUserId } from "@/lib/server/patient.server";
 
 /**
  * "Ada would like to say hello for a minute."
@@ -25,7 +26,9 @@ export async function sendTalkInvitations(base44) {
   let failed = 0;
 
   for await (const space of entityPages(db.CareSpace, {})) {
-    if (space.status === "archived" || !space.patient_user_id) continue;
+    if (space.status === "archived") continue;
+    const patient = await patientUserId(db, space);
+    if (!patient) continue;
 
     const rows = await db.CheckInSchedule.filter({ care_space_id: space.id }, { limit: 1 }).catch(() => null);
     const schedule = rows?.items?.[0];
@@ -48,7 +51,7 @@ export async function sendTalkInvitations(base44) {
     const result = await notifyPerson(base44, {
       careSpaceId: space.id,
       timeZone: space.timezone || "UTC",
-      userId: space.patient_user_id,
+      userId: patient,
       kind: "companion_invite",
       title: "A minute to talk?",
       body: "Ada would like to say hello.",

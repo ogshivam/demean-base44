@@ -33,6 +33,12 @@ export async function loadAccess(base44, user) {
         joined_at: new Date().toISOString(),
         full_name: seat.full_name || user.full_name || "",
       });
+      // Everything scheduled for this person is delivered by reading
+      // `CareSpace.patient_user_id` - reminders, the recovery sweep, the
+      // invitation to talk - and until now nothing ever wrote it. The seat
+      // activated, the member was real, and every scheduler run skipped the
+      // care space while reporting success. See `patient.server.js`.
+      await db.CareSpace.update(seat.care_space_id, { patient_user_id: user.id }).catch(() => {});
       await db.AuditLog.create({
         care_space_id: seat.care_space_id,
         actor_user_id: user.id,

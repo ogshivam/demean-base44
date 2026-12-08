@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { requireUserRoute } from "@/lib/auth-middleware";
 import { settleReminderNotice } from "@/lib/server/reminder-creation.server";
 import { notifyPerson } from "@/lib/server/notify.server";
+import { patientUserId } from "@/lib/server/patient.server";
 
 export const Route = createFileRoute("/api/reminders/recover-notices")({
   server: {
@@ -23,10 +24,12 @@ export const Route = createFileRoute("/api/reminders/recover-notices")({
           if (!reminder.creation_request_key || !reminder.care_space_id) continue;
           try {
             const space = await db.CareSpace.get(reminder.care_space_id);
-            if (!space || space.status === "archived" || !space.patient_user_id) continue;
+            if (!space || space.status === "archived") continue;
+            const patient = await patientUserId(db, space);
+            if (!patient) continue;
             const done = await settleReminderNotice(db, reminder.creation_request_key, reminder, async (row) => {
               const result = await notifyPerson(base44, {
-                careSpaceId: space.id, timeZone: space.timezone || "UTC", userId: space.patient_user_id,
+                careSpaceId: space.id, timeZone: space.timezone || "UTC", userId: patient,
                 kind: "routine", title: "Demean", body: "A reminder has been added. Open Demean to see it.",
                 relatedId: row.id, url: "/patient/today", deduplicate: true,
               });
