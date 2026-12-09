@@ -26,15 +26,15 @@ in `docs/PRD-COMPANION-AGENT.md`.
 | Narration | Built | "Listen to this memory" with speed, replay, stop, transcript, device-voice fallback. |
 | Care engagement | Built | Factual counts of check-ins, follow-ups, routines not marked, shared check-ins; dismiss and annotate. |
 | Moments (patient) | Built | Pinned, on-this-date and newest memories one at a time; nothing moves until "Play slowly"; caregiver pin / keep-out per memory. |
-| Care trends | Built | Six weeks of routines done, check-ins, chats and memories added, with the records behind every week. |
-| Companion (voice + text) | Built (device test pending) | One persona for the spoken call and the written answer; consent gate, captions, save-to-review, bounded care-space context tool. |
+| Care trends | Built | Eight weeks of routines done, check-ins, chats and memories added, with the records behind every week. |
+| Companion (voice + text) | Built; spoken call works, tools do not | One persona for the spoken call and the written answer; consent gate, captions, save-to-review. The spoken call carries the care space's records in its opening message, because the MCP tool set has never been reachable - see `docs/COMPANION-AGENT-PLAN.md` §11. |
 | Data rights | Built (untested end to end) | Export (JSON + media zip) and erasure request → review → wipe, with audit. Real storage not exercised. |
 | Admin | Built | Users, activity, platform status, provisioning, erasure review. |
 | Security & isolation | Built | Server-side access helpers, care-space scoping on every function, RLS on entities closed (all access via server functions), audit log, private file signing. |
 | Accessibility | Built | Large targets, focus rings, high-contrast and text-size modes, reduced-motion, text labels beside every state. |
 | Unified search | Built | One box across memories, reminders, routines and people, permission-aware per resource; a patient's search never reaches a caregiver-only memory. |
 | Suggestions | Built | Tags, the people and place a memory names, a date it states, or a routine — each proposed, never applied without a caregiver's confirmation. |
-| Localisation | Partial | `en`, `hi`, `mr` cover navigation, Today and Moments; the remaining patient screens and every caregiver screen are still English. |
+| Localisation | Built | `en`, `hi`, `mr` at 729 keys each, every screen. Placeholders verified identical across the three. The Hindi and Marathi were written by a model and want a native speaker's pass before launch. |
 | Offline | Partial | Read-only cached copy and push service worker; no write reconciliation. |
 
 ## B. What is not built, or not finished
@@ -43,12 +43,10 @@ in `docs/PRD-COMPANION-AGENT.md`.
 |---|---|---|
 | Scheduled delivery (reminders, check-in prompts) | Recurring scheduled jobs need the scheduler. Invitations are not affected: they are sent the moment they are created. | Plan / platform configuration |
 | Push on a real device | Cannot be verified from the build environment | A phone test |
-
 | Outbound telephone check-ins | Design only, no provider, no consent policy | `docs/TELEPHONY.md` |
 | Relative voice cloning | Deliberately not built | Consent & cloning policy |
 | Retained audio of check-ins | Only the transcript is kept | Retention policy |
-| Automated test suite in CI | Only recurrence and permission helpers have tests | Test runner wiring |
-| Full Hindi / Marathi coverage | Nav and patient strings only | Copy, per screen |
+| Spoken companion's tool set | The app has no MCP server, and no public API creates one. Without it the platform cannot fetch a tool list, and naming the profile killed the call outright. Now gated behind `COMPANION_MCP_PROFILE_ID`. | A Base44 builder action, then a publish |
 
 ## C. The plan
 

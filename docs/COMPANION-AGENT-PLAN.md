@@ -630,3 +630,114 @@ real sign-in.
 return them in a stable order. An earlier read in this session attributed one
 space's members to another because of it. Any script that touches a care space
 should name it by id.
+
+## 12. The pre-launch pass
+
+Three audits were run against the repository on 2026-12-10 — one on the docs
+against the code, one on every server function, one on every screen. What they
+found, and what was done about it.
+
+### The spoken companion could not speak
+
+The worst finding, and the one a judge would have hit first. Naming an
+`mcpProfileId` on a voice session makes the platform fetch the tool list from
+this app's own MCP server **before the model may say anything**. This app has
+no MCP server, so every spoken call died on its second event:
+
+```
+responses_validation_failed
+  "Error retrieving tool list from MCP server: 'app'. Http status code: 424"
+```
+
+So the profile did not give the companion tools; it stopped the companion
+talking at all. The id now sits behind the `COMPANION_MCP_PROFILE_ID` secret.
+Unset, the call carries no tools and **works**. Set, the tools return with no
+code change:
+
+```
+npx base44 secrets set COMPANION_MCP_PROFILE_ID 7b3c9e41a2d84f60b1c5e9d2
+```
+
+A companion that knows nothing about the person is not worth demonstrating, so
+the records the *written* companion answers from are now placed in the call's
+opening developer message — through the same `formatFacts` serialiser, with the
+same `<record>` framing the persona treats as untrusted data, bounded at 6000
+characters because a developer message is re-sent every turn.
+
+This is weaker than the tool and the code says so: a tool fetches a topic when
+a question needs it, so a long call stays current and an unanticipated question
+can still be answered. This is one snapshot taken before anyone speaks. It is
+still the difference between a companion who knows them and one who does not.
+
+### An erasure that reported itself complete
+
+Both scopes were broken, in opposite directions.
+
+`eraseCareSpace` deleted 20 entity types and *counted* 26. `remaining` could
+therefore never reach zero, so every care-space erasure parked at
+`in_progress` — "Some records could not be removed. An operator must finish
+this by hand." — permanently. Among the six never deleted: `VoiceCheckIn` and
+`AgentSession`, which hold the patient's spoken transcripts.
+
+`eraseAccount` was worse, because it looked fine. It returned
+`remaining: {}` — an assertion, not a count — so `completeErasure` computed
+"nothing remains" and wrote **"Completed and checked."** every single time.
+Meanwhile the person's spoken check-ins, companion conversations and check-in
+notes all survived, keyed to their user id, and their email address stayed on
+the activity trail. A GDPR erasure request was answered with a verified
+completion and most of the data still readable.
+
+Now: the six missing wipes; the person's own words deleted; their email
+scrubbed from the two trails that must outlive them, while the entries
+themselves are kept; `remaining` counted from the database *after* the deletes;
+and a request naming no user is refused rather than run, because an empty id
+would have widened every `deleteMany` to rows whose user id is also empty.
+
+### Four ways to spend the family's money
+
+`suggestForMemory`, `elaborateMemory`, `summarizeVoiceCheckIn` and
+`parseReminderRequest` each spend the owner's AI credits with no per-caller
+bound, while the companion and the briefing have had one since they were built.
+Any caregiver holding an ordinary edit permission could call them in a loop.
+One shared helper now caps all four at 20 an hour per person. Three of them
+recorded no `AIJob` at all, so there was nothing to count and no record of what
+the credits bought.
+
+### Smaller, still real
+
+| What | Where |
+|---|---|
+| `getBootstrap` gave the patient's full name, home town, birth year, the family's notes and today's private note to **every** active member, including a contributor invited to share one story | `src/lib/fns/access.js` |
+| The companion said "I've let your family know" on a hardcoded `true`; a member who has not signed in has no user id, so the notice was written against `""` and reached no screen | `src/lib/server/tell-family.server.js`, `access.server.js` |
+| The memories topic was the only one deciding for itself what a caller may see | `src/lib/server/companion-facts.server.js` |
+| The patient's preferred name went to a contributor | `src/lib/fns/voice-checkins.js` |
+| A member record was read before membership was established | `src/lib/fns/priority.js` |
+| The trend window was six weeks; the PRD specifies eight and its acceptance criterion checks eight | `src/lib/fns/trends.js` |
+| Hindi and Marathi held 283 of English's 729 keys | `src/locales/` |
+| 156 tests ran only when somebody remembered | `.github/workflows/checks.yml` |
+
+### What the audits cleared
+
+Worth recording, because these were open questions and the answer is "already
+fine": no cross-care-space read or write exists — every `.get()` path checks
+`=== access.space.id`, every server function has `requireUser` and a
+`validator`. No hex literals or inline colours outside three defensible cases.
+No `console.log` of care data; `localStorage` holds only a language choice and
+display preferences. Every data-loading screen has empty, loading and error
+states. The patient accessibility floor is met: 44px targets, a 3–4px focus
+ring on every patient control, `prefers-reduced-motion` honoured.
+
+### Still open, and not ours to close
+
+- **The MCP server.** A Base44 builder action. Until it exists the companion
+  talks from a snapshot instead of tools.
+- **Production.** `base44 deploy` ships the build and leaves production where
+  it is; publishing is `POST /api/apps/{app_id}/deploy` with the build's commit
+  hash, or the builder's publish button.
+- **Push on a real device.** There is still not one `PushSubscription` row in
+  the workspace, so every notification this app has delivered has been an
+  in-app row.
+- **A native speaker's pass** on the new Hindi and Marathi.
+- `base44/mcp/config.json` describes `companion_tell_family` as answering
+  "told or needs_detail". It now also answers `nobody_to_tell`. That file is
+  platform-owned, so the description is left alone.
