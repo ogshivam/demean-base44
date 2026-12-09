@@ -69,7 +69,7 @@ function PatientMemoryPage() {
           <p className="mt-6 whitespace-pre-line text-xl leading-relaxed text-foreground/90">{data.memory.body}</p>
         ) : null}
         {data.memory.people?.length ? (
-          <p className="mt-6 text-lg text-muted-foreground">With {data.memory.people.join(", ")}</p>
+          <p className="mt-6 text-lg text-muted-foreground">{t("withPeople", { names: data.memory.people.join(", ") })}</p>
         ) : null}
       </div>
 
@@ -79,14 +79,14 @@ function PatientMemoryPage() {
         <div className="space-y-4">
           {recordings.map((asset) => (
             <div key={asset.id} className="rounded-3xl border border-border bg-card px-5 py-5">
-              <p className="mb-3 text-lg font-medium text-foreground">Listen</p>
+              <p className="mb-3 text-lg font-medium text-foreground">{t("listen")}</p>
               {urls[asset.id] ? (
                 <audio
                   controls
                   preload="none"
                   src={urls[asset.id]}
                   className="w-full"
-                  aria-label={asset.caption || "A voice note"}
+                  aria-label={asset.caption || t("aVoiceNote")}
                 />
               ) : (
                 <div className="h-10 w-full rounded-lg bg-secondary motion-safe:animate-pulse" />

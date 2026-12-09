@@ -26,7 +26,7 @@ export default function MyRecordingTranscript({ assetId, onSaved }) {
       setStage("review");
     } catch {
       setStage("idle");
-      setError("Those words could not be written down just now. Your recording is safe — please try again.");
+      setError(t("wordsNotWrittenDown"));
     }
   };
 
@@ -42,7 +42,7 @@ export default function MyRecordingTranscript({ assetId, onSaved }) {
       onSaved?.();
     } catch {
       setStage("review");
-      setError("Those words could not be saved. Please try again.");
+      setError(t("wordsNotSaved"));
     }
   };
 
@@ -70,7 +70,7 @@ export default function MyRecordingTranscript({ assetId, onSaved }) {
     return (
       <p role="status" className="mt-3 flex items-center gap-2 text-lg text-muted-foreground">
         <Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" />
-        Listening to your recording…
+        {t("listeningToYourRecording")}
       </p>
     );
   }
@@ -103,7 +103,7 @@ export default function MyRecordingTranscript({ assetId, onSaved }) {
           ) : (
             <Check className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
           )}
-          Keep these words
+          {t("keepTheseWords")}
         </button>
         <button
           type="button"

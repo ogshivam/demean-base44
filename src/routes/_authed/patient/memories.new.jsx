@@ -51,7 +51,7 @@ function PatientNewMemoryPage() {
       const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file: compressed });
       setPhoto({ file_uri, preview: URL.createObjectURL(compressed) });
     } catch {
-      setError("That photograph could not be added. Please try again.");
+      setError(t("photographNotAdded"));
     } finally {
       setUploading(false);
       if (fileInput.current) fileInput.current.value = "";
@@ -76,22 +76,22 @@ function PatientNewMemoryPage() {
       queryClient.invalidateQueries({ queryKey: ["memories"] });
       queryClient.invalidateQueries({ queryKey: ["today"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      toast.success("Your memory is saved");
+      toast.success(t("yourMemoryIsSaved"));
       navigate({ to: "/patient/memories/$memoryId", params: { memoryId: created.id } });
     },
     onError: (saveError) => {
       setNote("");
-      setError(saveError?.message || "That memory could not be saved. Please try again.");
+      setError(saveError?.message || t("memoryNotSaved"));
     },
   });
 
   const submit = () => {
     setError("");
     if (!title.trim() && !story.trim() && !clip && !photo) {
-      setError("There is nothing to save yet. Say something, type something, or add a photograph.");
+      setError(t("nothingToSaveYet"));
       return;
     }
-    setNote("Saving your memory.");
+    setNote(t("savingYourMemory"));
     save.mutate();
   };
 
@@ -161,7 +161,7 @@ function PatientNewMemoryPage() {
         {photo ? (
           <div className="mt-4 space-y-3">
             <div className="overflow-hidden rounded-2xl border border-border">
-              <Image src={photo.preview} alt="The photograph you chose" className="h-56 w-full object-cover" fittingType="fill" />
+              <Image src={photo.preview} alt={t("thePhotographYouChose")} className="h-56 w-full object-cover" fittingType="fill" />
             </div>
             <button
               type="button"
@@ -191,7 +191,7 @@ function PatientNewMemoryPage() {
               ) : (
                 <Camera className="h-6 w-6" strokeWidth={1.9} aria-hidden="true" />
               )}
-              {uploading ? "Adding the photograph…" : "Add a photograph"}
+              {uploading ? t("addingThePhotograph") : t("addAPhotograph")}
             </label>
             <p className="mt-2 text-base leading-relaxed text-muted-foreground">
               {t("photosStoredPrivately")}
@@ -220,7 +220,7 @@ function PatientNewMemoryPage() {
           ) : (
             <Plus className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
           )}
-          {save.isPending ? "Saving…" : "Save my memory"}
+          {save.isPending ? t("saving") : t("saveMyMemory")}
         </button>
         <Link
           to="/patient/memories"
