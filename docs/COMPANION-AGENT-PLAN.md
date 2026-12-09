@@ -569,24 +569,64 @@ Fixed two ways, because both are needed:
   two-seats case, which is refused rather than guessed at.
 - Seat activation now writes `patient_user_id`, so it stops happening.
 
-### Why the invitation could not be verified end to end
+### The invitation, verified end to end — and the duplicate it exposed
 
-The care space under test — "Margaret Hale's care space" — has a **pending**
-patient seat. Nobody has ever signed in as the person being cared for; the
-patient screens are reached through a caregiver account. So there is no patient
-account to notify, and the invitation correctly delivers nothing, both before
-and after the fix above. Three ticks of the scheduler were watched with the
-invitation armed and quiet hours moved out of the way:
+With the fixture in place (`patient_user_id` on "Margaret Hale's care space"
+pointed at a real signed-in account, the owner, on the test workspace), the
+invitation was driven against the live app:
 
 ```
-invite_time 00:55   invite_sent_on null   notices 0
+POST /api/companion/invite-workflow
+{"ok":true,"considered":1,"sent":0,"failed":0}
 ```
 
-Verifying delivery needs either a real sign-in on the patient's email, or
-`patient_user_id` pointed at a member by hand as a test fixture. The second
-needs a write to a shared record and is left for the owner to allow.
+`considered: 1` is the fix working: before it, `patient_user_id` was null and
+the space was skipped before any schedule was read. `sent: 0` is correct and
+not a failure — there is no `PushSubscription` row for any user in this
+workspace, so nothing can buzz a phone. The delivery is the in-app notice, and
+it was written:
 
-**A note on care spaces:** this app has three, and `CareSpace.list()` does not
+```
+Notification "A minute to talk?"  care_space 6b12d3e4…  user 6b104c91…
+  2026-12-09T11:33:35Z
+  2026-12-09T11:35:13Z
+  2026-12-09T11:40:24Z
+```
+
+Three of them, in one fifteen-minute window, roughly five minutes apart — the
+platform scheduler's own tick interval. That is the duplicate-invitation defect
+reproduced on the live app: the claim on `invite_sent_on` is given back after a
+delivery that had no push device, so the next tick invites the person again.
+`invite_sent_on` was observed as `""` between ticks rather than today's date.
+
+The deployed code is the version from before the fix. Confirmed by chunk hash:
+production serves `index-Cye2e74b.js`, while this branch builds
+`index-D5EZnhuA.js`. `npx base44 deploy --build` pushes the build but leaves
+production where it is, because this app is published from the Base44 builder.
+
+So the sequence is now fully evidenced: the patient link fix lets the
+invitation reach a person, and the claim fix stops it reaching them three
+times. The second half is covered by unit tests and reproduced live in its
+broken form, but cannot be observed in its fixed form until the build is
+published. Driving the fixed route from `npx base44 dev` was attempted and does
+not work: `auth.me()` rejects the token the local login issues, so
+`requireUserRoute` answers 401.
+
+**Zero push subscriptions.** No user in this workspace has ever registered a
+push device. Every notification this app has "sent" has been an in-app row.
+Any claim about push delivery is untested.
+
+### What a test fixture had to stand in for
+
+The care space under test has a **pending** patient seat — nobody has ever
+signed in as the person being cared for, and the patient screens are reached
+through a caregiver account. The one space with a real active patient account
+("Nell Fraser's care space") has no check-in schedule, and the signed-in test
+account is only a caregiver there, so its settings screen is read-only:
+"Changing these details is the owner's job". Hence the fixture rather than a
+real sign-in.
+
+**A note on care spaces:** this app has four, and `CareSpace.list()` does not
 return them in a stable order. An earlier read in this session attributed one
 space's members to another because of it. Any script that touches a care space
 should name it by id.
