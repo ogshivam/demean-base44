@@ -17,7 +17,7 @@ const SERIES = [
 ];
 
 /**
- * Six weeks of the same three counts, side by side. Plain bars on purpose: no
+ * Eight weeks of the same three counts, side by side. Plain bars on purpose: no
  * target line, no rating, nothing that reads as a score.
  */
 export default function TrendChart({ weeks }) {

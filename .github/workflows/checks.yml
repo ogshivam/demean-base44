@@ -1,0 +1,31 @@
+# The repository had 156 tests and no runner. They only ever ran when someone
+# remembered, which on the day it matters is nobody.
+name: checks
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      # `npm ci` needs the lockfile to match package.json exactly, which is the
+      # point: a drifted lockfile fails here instead of on the deploy.
+      - run: npm ci
+
+      - run: npm run lint
+
+      - run: npm test
+
+      # The build is part of the gate because the server bundle resolves
+      # `base44:runtime` and the `@/` alias, and a test run proves neither.
+      - run: npx vite build

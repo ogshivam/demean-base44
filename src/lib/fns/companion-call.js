@@ -5,6 +5,8 @@ import { audit, requireActiveMember, zonedNow } from "@/lib/server/access.server
 import { endVoiceSession, startVoiceSession } from "@/lib/voice.server";
 import { NOTE_LIMIT, safeOpeningNote } from "@/lib/transcript-turns";
 import { answerInLanguage } from "@/lib/languages";
+import { DEFAULT_TOPICS, briefFromFacts } from "@/lib/companion-facts";
+import { buildCompanionFacts } from "@/lib/server/companion-facts.server";
 
 // The spoken companion. A call is only opened when the family has agreed to it
 // and the person has not turned it away; every call is recorded as a session so
@@ -24,6 +26,24 @@ const scheduleDefaults = {
 };
 
 const denied = (message, status = 403) => Object.assign(new Error(message), { status });
+
+/**
+ * The records the spoken companion opens the call already holding.
+ *
+ * The access rules are the caller's own: `access` is their membership, and
+ * `buildCompanionFacts` applies the patient filters, exactly as the written
+ * door does. `briefFromFacts` decides the wording, so the two doors cannot
+ * drift apart — see its comment for why a snapshot is needed at all.
+ */
+async function openingBrief(access, db) {
+  try {
+    const bundle = await buildCompanionFacts(access, db, DEFAULT_TOPICS);
+    return briefFromFacts(bundle.facts, bundle.missing);
+  } catch {
+    // A call carrying four facts is worth far more than no call at all.
+    return "";
+  }
+}
 
 // A spoken call cannot outlive this. Only endCompanionCall closes a session, so
 // a closed tab, a dead battery or a lost network leaves the row "in_progress"
@@ -247,7 +267,7 @@ export const startCompanionCall = createServerFn({ method: "POST" })
       last ? `When you last spoke${last.on ? ` on ${last.on}` : ""}, this is what it was about: ${last.note} You may mention it warmly once, and let them lead from there.` : "",
     ]
       .filter(Boolean)
-      .join(" ");
+      .join(" ") + (await openingBrief(access, db));
 
     let call;
     try {

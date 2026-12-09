@@ -3,7 +3,9 @@ import { requireUser } from "@/lib/auth-middleware";
 import { requireMember, zonedNow } from "@/lib/server/access.server";
 
 const DAY = 24 * 60 * 60 * 1000;
-const WEEK_COUNT = 6;
+// Eight, because that is the window docs/PRD-COMPANION-AGENT.md specifies and
+// its acceptance criterion checks. Six was a transcription slip.
+const WEEK_COUNT = 8;
 const RECORDS_PER_WEEK = 24;
 
 const iso = (time) => new Date(time).toISOString().slice(0, 10);
@@ -16,7 +18,7 @@ function chartLabel(date) {
 }
 
 /**
- * Six weeks of plain counts for one care space, each with the records behind
+ * Eight weeks of plain counts for one care space, each with the records behind
  * them so a caregiver can check the number rather than trust it. Nothing is
  * scored, rated or compared with anyone else.
  */
