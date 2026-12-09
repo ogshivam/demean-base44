@@ -9,33 +9,30 @@ import { readSecret } from "@/lib/server/secrets.server";
 const COMPANION_VOICE = "sage";
 
 /**
- * Why the profile is a secret and not a constant.
+ * The profile id is required, not optional. Measured, twice.
  *
- * A voice session given an `mcpProfileId` makes the platform fetch the tool
- * list from this app's own MCP server before the model may speak. This app has
- * no MCP server: setting one up is a Base44 builder action, and no public API
- * creates one (`PATCH .../mcp/config` answers 409 "MCP is not set up for this
- * app"). Measured on the live app, the second event of every call was:
+ * This app has no MCP server, so the platform cannot fetch the tool list the
+ * profile points at, and every call's second event is:
  *
  *   responses_validation_failed - "Error retrieving tool list from MCP server:
  *   'app'. Http status code: 424"
  *
- * which the browser correctly treats as fatal. So naming the profile did not
- * give the companion tools; it stopped the companion from talking at all.
+ * That error is NOT fatal. The session stays up, the model speaks, captions
+ * arrive and the session ends `completed` - it simply has no tools. Verified
+ * against the live app on 2026-12-08: fluent spoken Marathi, turns captured.
  *
- * Without the profile the session carries no tools, and the persona already
- * tells the truth about that (it says plainly that it cannot do things and
- * points at the buttons on the screen). A person gets a real conversation
- * instead of an error.
+ * Omitting the id to avoid the error does not work: the SDK sends
+ * `mcp_profile_id` unconditionally, so an undefined one reaches the backend as
+ * a missing required field and the session is refused in about 300ms. Measured
+ * on the live app on 2026-12-09, recorded as a failed AgentSession.
  *
- * Set `COMPANION_MCP_PROFILE_ID` once the MCP server exists and is published,
- * and the tools come back with no code change:
+ * So the id always goes. A secret may override it, for a workspace whose
+ * profile id differs:
  *
- *   npx base44 secrets set COMPANION_MCP_PROFILE_ID 7b3c9e41a2d84f60b1c5e9d2
+ *   npx base44 secrets set COMPANION_MCP_PROFILE_ID <id>
  */
-// `readSecret` already reads an unset secret and an unreadable store as the
-// same thing, which here means: talk without tools rather than refuse to talk.
-const mcpProfileId = () => readSecret("COMPANION_MCP_PROFILE_ID").trim();
+const DEFAULT_PROFILE_ID = "7b3c9e41a2d84f60b1c5e9d2";
+const mcpProfileId = () => readSecret("COMPANION_MCP_PROFILE_ID").trim() || DEFAULT_PROFILE_ID;
 
 const unavailable = () =>
   Object.assign(new Error("The voice companion is not available right now."), {
@@ -84,12 +81,9 @@ export async function startVoiceSession(base44, { sdp, openingContext, language 
 }
 
 function createVoiceSession(voice, { sdp, openingContext, language, openingQuestion }) {
-  const profileId = mcpProfileId();
   return voice.createSession({
     sdp,
-    // Omitted entirely when there is no profile: sending an empty one would be
-    // a request for a tool list that cannot be fetched.
-    ...(profileId ? { mcpProfileId: profileId } : {}),
+    mcpProfileId: mcpProfileId(),
     voice: COMPANION_VOICE,
     voiceInstructions: [...VOICE_INSTRUCTIONS, answerInLanguage(language), understandAnyLanguage()].join("\n"),
     agentInstructions: AGENT_INSTRUCTIONS.join("\n"),

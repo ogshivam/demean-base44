@@ -101,20 +101,23 @@ export default function useCompanionCall({ openingQuestion = "" } = {}) {
     }
     const type = message?.type;
     if (type === "error") {
-      // Measured on the live app: every session opened with
+      // Every session opens with
       //   responses_validation_failed - "Error retrieving tool list from MCP
       //   server: 'app'. Http status code: 424"
-      // and then Ada greeted the person warmly with no tools at all. She could
-      // not read a single record, so every answer would have been "I don't know
-      // that one" about this person's own life, in a voice that sounded sure.
-      // A companion who cannot reach the care space is not a quieter
-      // companion; it is a stranger. Say so and stop.
-      if (toolsUnavailable(message)) {
-        setError("Talking isn't working just now. Someone in the family should be told.");
-        setStatus("error");
-        teardown();
-        return;
-      }
+      // because this app has no MCP server. It is not fatal: the session stays
+      // up and Ada then greets the person and talks normally, with no tools.
+      //
+      // This used to end the call, on the reasoning that a companion who
+      // cannot reach the care space is a stranger rather than a quieter
+      // companion. That was right at the time and is wrong now: the call
+      // carries the care space's own records in its opening message, so she
+      // knows their name, their day and their memories without a single tool.
+      // Ending the call instead left the person with an error where a
+      // conversation would have worked.
+      //
+      // So it is ignored. The session record still shows the call happened,
+      // and the persona already says plainly that she cannot do things.
+      if (toolsUnavailable(message)) return;
       setError("Something went wrong in the conversation. You can try again.");
       return;
     }

@@ -80,8 +80,11 @@ test("a turn that is only whitespace is not offered as a line", () => {
   assert.equal(joinTurns(undefined), "");
 });
 
-test("a session that came up with no tools is fatal, not a hiccup", () => {
-  // The exact event the live app sent, as the second event of every call.
+test("a session that came up with no tools is recognised, and tolerated", () => {
+  // The exact event the live app sent, as the second event of every call. It
+  // is identified so the call can ignore it: the session stays up and Ada
+  // talks from the records in her opening message. Ending the call here gave
+  // the person an error where a conversation would have worked.
   const observed = {
     type: "error",
     event_id: "event_EsubnCGWC85CaJFaqyfuZ",
@@ -93,8 +96,7 @@ test("a session that came up with no tools is fatal, not a hiccup", () => {
     },
   };
   assert.equal(toolsUnavailable(observed), true);
-  // A tool list failure under some other code is still a companion who can
-  // read nothing.
+  // A tool list failure under some other code is the same situation.
   assert.equal(toolsUnavailable({ type: "error", error: { code: "x", message: "Error retrieving tool list" } }), true);
   // Other mid-call errors are not fatal: the person can carry on talking.
   assert.equal(toolsUnavailable({ type: "error", error: { code: "server_error", message: "transient" } }), false);
