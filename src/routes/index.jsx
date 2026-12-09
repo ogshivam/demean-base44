@@ -69,7 +69,7 @@ function WelcomePage() {
             onClick={navigateToLogin}
             disabled={isLoadingAuth}
           >
-            {isAuthenticated ? "Open Demean" : "Get started"}
+            {isAuthenticated ? t("openDemean") : t("getStarted")}
           </Button>
         </div>
       </header>
@@ -78,7 +78,7 @@ function WelcomePage() {
         <section className="grid items-center gap-16 pb-24 pt-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20 lg:pt-16">
           <div className="max-w-xl">
             <p className="text-[10px] uppercase tracking-[0.28em] text-muted-foreground">
-              Memory &amp; daily-life companion
+              {t("memoryAndDailyLifeCompanion")}
             </p>
             <h1 className="mt-6 font-display text-[2.75rem] leading-[1.04] tracking-[-0.01em] text-foreground sm:text-6xl">
               {t("aQuietPlaceForTheMemories")}
@@ -94,7 +94,7 @@ function WelcomePage() {
                 onClick={navigateToLogin}
                 disabled={isLoadingAuth}
               >
-                {isAuthenticated ? "Open your care space" : "Sign in to your care space"}
+                {isAuthenticated ? t("openYourCareSpace") : t("signInToYourCareSpace")}
                 <ArrowRight className="ml-2 h-4 w-4" strokeWidth={1.8} />
               </Button>
               <Button
@@ -130,10 +130,10 @@ function WelcomePage() {
           <h2 id="features-heading" className="mt-4 max-w-2xl font-display text-3xl text-foreground sm:text-4xl">{t("familiarMomentsSharedByThePeople")}</h2>
           <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { icon: Images, title: "Keep their stories", text: "Gather memories, photographs and recordings in a shared family space." },
-              { icon: CalendarHeart, title: "Find a daily rhythm", text: "Organise routines and reminders around the person’s day." },
-              { icon: UsersRound, title: "Bring family closer", text: "Invite relatives to share stories for a caregiver to review." },
-              { icon: AudioLines, title: "Listen and connect", text: "Play memories aloud and make space for gentle check-ins." },
+              { icon: Images, title: t("keepTheirStories"), text: t("gatherMemoriesPhotographsAndRecordings") },
+              { icon: CalendarHeart, title: t("findADailyRhythm"), text: t("organiseRoutinesAndRemindersAround") },
+              { icon: UsersRound, title: t("bringFamilyCloser"), text: t("inviteRelativesToShareStories") },
+              { icon: AudioLines, title: t("listenAndConnect"), text: t("playMemoriesAloudAndMake") },
             ].map(({ icon: Icon, title, text }) => (
               <div key={title} className="space-y-3">
                 <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent/10 text-accent"><Icon className="h-5 w-5" aria-hidden="true" /></span>
