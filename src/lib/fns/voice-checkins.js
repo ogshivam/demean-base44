@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, fail, requireActiveMember, requireMember, zonedNow } from "@/lib/server/access.server";
+import { overAiLimit, recordAiJob } from "@/lib/server/ai-job.server";
 import { notifyPerson } from "@/lib/server/notify.server";
 import { LANGUAGES, answerInLanguage, understandAnyLanguage } from "@/lib/languages";
 
@@ -89,7 +90,10 @@ export const getVoiceCheckInSetup = createServerFn({ method: "POST" })
 
     const [schedule, name, rows] = await Promise.all([
       scheduleFor(base44, access.space.id),
-      preferredName(base44, access.space.id),
+      // Gated like every other read of the preferred name (companion-call.js
+      // does the same twice): a contributor invited to share one story has no
+      // claim on what the family calls the person they care for.
+      access.can("contacts", "view") ? preferredName(base44, access.space.id) : "",
       db.VoiceCheckIn.filter(
         { care_space_id: access.space.id, member_id: access.member.id, on_date: today },
         { limit: 1 },
@@ -331,6 +335,12 @@ export const summarizeVoiceCheckIn = createServerFn({ method: "POST" })
     if (!row || row.care_space_id !== access.space.id) throw fail(404, "That check-in could not be found.");
     if (!row.transcript) throw fail(400, "There is no transcript to summarise.");
 
+    // Spends the owner's AI credits once per call, with nothing bounding how
+    // many calls. A caregiver can re-summarise the same check-in all day.
+    if (await overAiLimit(base44, access, context.user.id, "transcription")) {
+      throw fail(429, "A few summaries have been drafted in the last hour. Please try again a little later.");
+    }
+
     const answer = await base44.asServiceRole.integrations.Core.InvokeLLM({
       // The patient spoke in their own language; the caregiver reading the
       // draft may have chosen a different one. Both sides are stated.
@@ -341,6 +351,13 @@ export const summarizeVoiceCheckIn = createServerFn({ method: "POST" })
     if (!summary) throw fail(502, "A draft summary could not be written just now.");
 
     await db.VoiceCheckIn.update(row.id, { ai_summary: summary, summary_approved: false });
+    await recordAiJob(base44, access, {
+      job_type: "transcription",
+      status: "succeeded",
+      input_summary: "Summary of a spoken check-in",
+      output_summary: `${summary.length} characters drafted`,
+    });
+
     await audit(base44, access, {
       action: "check_in_summary_drafted",
       resource_type: "voice_check_in",

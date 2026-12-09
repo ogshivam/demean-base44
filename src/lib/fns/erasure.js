@@ -86,6 +86,15 @@ const listOf = (counts) =>
 async function eraseAccount(base44, request) {
   const db = base44.asServiceRole.entities;
   const stamp = now();
+
+  // Everything below is scoped by this one id. An empty one would widen each
+  // `deleteMany` to every row in the care space whose user id is also empty -
+  // other people's records, and rows belonging to members who have not signed
+  // in. A request is always filed with the signed-in user's id, so this cannot
+  // happen through the app; it stops a hand-written row from doing it.
+  if (!request.requester_user_id) {
+    throw fail(400, "This request does not name whose account it is, so it cannot be erased safely.");
+  }
   // "Kept" describes the shared content, so the member count is not part of it.
   const { members: _members, ...kept } = await countContents(db, request.care_space_id);
 
@@ -115,17 +124,85 @@ async function eraseAccount(base44, request) {
     user_id: request.requester_user_id,
   });
 
+  // The things this person said, rather than the things the family wrote about
+  // them. A spoken check-in's transcript, a companion session's opening note
+  // and a daily check-in's note are their own words, keyed to their user id -
+  // none of them were touched before, so an "erase my account" left every one
+  // of them readable while reporting itself complete.
+  const personal = { care_space_id: request.care_space_id, user_id: request.requester_user_id };
+  await db.VoiceCheckIn.deleteMany(personal);
+  await db.AgentSession.deleteMany(personal);
+  await db.CheckIn.deleteMany(personal);
+  await db.NotificationPreference.deleteMany(personal);
+
+  // Their email address also sits on the two trails that must survive, because
+  // the record *that* something happened is not theirs to erase. So the trails
+  // stay and the address goes.
+  await scrubActorEmail(db.AuditLog, db, request);
+  await scrubActorEmail(db.AIJob, db, request);
+
+  // Counted after the deletes, from the database, rather than asserted. The
+  // previous version returned `{}`, which made `completeErasure` compute
+  // "nothing remains" and write "Completed and checked." every single time,
+  // whatever was actually left behind.
+  const remaining = await countPersonal(db, request);
+
   return {
     summary: `Personal details cleared and access revoked. Shared content was kept: ${listOf(kept)}.`,
     report: [
       `Completed ${stamp}.`,
-      "Deleted: the name, email address and photograph on your membership record; your notification messages and your push subscription for this care space.",
+      "Deleted: the name, email address and photograph on your membership record; your notification messages and your push subscription; your spoken check-ins and their transcripts, your conversations with the companion, your daily check-in notes, and your notification choices for this care space.",
+      "Deleted: your email address from the activity trail and from the record of AI work, while the entries themselves were kept - the record that something happened is not yours alone to remove.",
       `Kept: ${listOf(kept)}. These belong to the care space and to the other people in it, so erasing your account does not remove them.`,
       "Kept: the care space's profile of the person it is about. Ask an administrator if that should be removed as well.",
       "Not deleted: your Demean sign-in itself. That account is held by the platform and is removed separately by the operator.",
     ].join("\n"),
-    remaining: {},
+    remaining,
   };
+}
+
+/**
+ * Take one person's email address off a trail that has to survive them.
+ *
+ * Bounded to 1000 rows a call, like the audit sweep in `eraseCareSpace`. A
+ * person with more than that leaves a non-zero `remaining`, which is the
+ * honest answer: an operator finishes it rather than the app claiming it did.
+ */
+async function scrubActorEmail(entity, db, request) {
+  const rows = await entity
+    .filter({ care_space_id: request.care_space_id, actor_user_id: request.requester_user_id }, { limit: 1000 })
+    .catch(() => null);
+  const ids = (rows?.items || []).filter((row) => row.actor_email).map((row) => row.id);
+  if (!ids.length) return;
+  await entity.updateMany({ id: { $in: ids } }, { $set: { actor_email: "" } }).catch(() => {});
+}
+
+/** What is still here that carries this person's name, words or address. */
+async function countPersonal(db, request) {
+  const mine = { care_space_id: request.care_space_id, user_id: request.requester_user_id };
+  const actor = { care_space_id: request.care_space_id, actor_user_id: request.requester_user_id, actor_email: { $ne: "" } };
+  const [voiceCheckins, agentSessions, checkins, notificationPreferences, notifications, push, auditEmails, aiJobEmails] =
+    await Promise.all([
+      db.VoiceCheckIn.count(mine),
+      db.AgentSession.count(mine),
+      db.CheckIn.count(mine),
+      db.NotificationPreference.count(mine),
+      db.Notification.count(mine),
+      db.PushSubscription.count(mine),
+      db.AuditLog.count(actor).catch(() => 0),
+      db.AIJob.count(actor).catch(() => 0),
+    ]);
+  const counts = {
+    "spoken check-ins": voiceCheckins,
+    "companion conversations": agentSessions,
+    "daily check-ins": checkins,
+    "notification choices": notificationPreferences,
+    notifications,
+    "push subscriptions": push,
+    "activity entries still holding your email address": auditEmails,
+    "AI records still holding your email address": aiJobEmails,
+  };
+  return Object.fromEntries(Object.entries(counts).filter(([, value]) => value > 0));
 }
 
 /** The whole care space, including every member's shared content. */
@@ -161,6 +238,17 @@ async function eraseCareSpace(base44, request) {
   deleted.health = await wipe(db.HealthInfo, { care_space_id: spaceId });
   deleted.push = await wipe(db.PushSubscription, { care_space_id: spaceId });
   deleted.exports = await wipe(db.ExportRequest, { care_space_id: spaceId });
+  // These six were counted by `countContents` and never deleted, so `remaining`
+  // could not reach zero and every care-space erasure parked at "in_progress"
+  // with "Some records could not be removed" - for good. The first two are the
+  // worst of it: a spoken check-in's transcript and a companion session's
+  // opening note are the patient's own words.
+  deleted.voiceCheckins = await wipe(db.VoiceCheckIn, { care_space_id: spaceId });
+  deleted.agentSessions = await wipe(db.AgentSession, { care_space_id: spaceId });
+  deleted.checkinSchedules = await wipe(db.CheckInSchedule, { care_space_id: spaceId });
+  deleted.notificationPreferences = await wipe(db.NotificationPreference, { care_space_id: spaceId });
+  deleted.observations = await wipe(db.EngagementObservation, { care_space_id: spaceId });
+  deleted.aiJobs = await wipe(db.AIJob, { care_space_id: spaceId });
 
   // The history is erased with everything else, except the erasure trail
   // itself: the record that this happened, and why, is kept.

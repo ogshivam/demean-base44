@@ -42,9 +42,15 @@ export const Route = createFileRoute("/api/companion/tell-family")({
         }
 
         const result = await tellFamily(base44, access, { label: message, kind: "companion" });
-        return result.ok
-          ? Response.json({ status: "told", message: "I've let your family know." })
-          : Response.json({ status: "needs_detail", question: "What would you like me to tell them?" });
+        if (result.ok) return Response.json({ status: "told", message: "I've let your family know." });
+        // Not a missing detail: the message was fine and there was nobody to
+        // send it to. Asking them to say it again would have them repeat
+        // themselves into a void. The persona's rule holds - say plainly what
+        // cannot be done, and point at someone who can.
+        return Response.json({
+          status: "nobody_to_tell",
+          message: "I could not pass that on - there is nobody in the family set up to receive it yet.",
+        });
       },
     },
   },

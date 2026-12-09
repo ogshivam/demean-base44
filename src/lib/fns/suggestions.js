@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { ensureTags } from "@/lib/fns/memories";
 import { audit, fail, requireMember } from "@/lib/server/access.server";
+import { overAiLimit, recordAiJob } from "@/lib/server/ai-job.server";
 import { LANGUAGES, answerInLanguage, understandAnyLanguage } from "@/lib/languages";
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -105,6 +106,12 @@ export const suggestForMemory = createServerFn({ method: "POST" })
     const db = base44.asServiceRole.entities;
     const memory = await ownedMemory(db, access, data.memory_id);
 
+    // Organising a memory spends the owner's AI credits. Holding the edit
+    // permission is not a licence to spend them in a loop.
+    if (await overAiLimit(base44, access, context.user.id, "suggestion")) {
+      throw fail(429, "That has been asked for a few times in the last hour. Please try again a little later.");
+    }
+
     const details = [
       `Title: ${memory.title}`,
       memory.memory_date ? `When: ${memory.memory_date}` : "",
@@ -197,6 +204,17 @@ export const suggestForMemory = createServerFn({ method: "POST" })
       suggested_reminder_time: hasReminder ? reminderTime : "",
       suggested_reminder_note: hasReminder ? String(result?.reminder?.note || "").trim().slice(0, 300) : "",
       source_references: [{ memory_id: memory.id, title: memory.title }],
+    });
+
+    // Recorded so the family can see what the credits were spent on, and so
+    // the hourly limit above has something to count. Without this row the cap
+    // could never trigger.
+    await recordAiJob(base44, access, {
+      job_type: "suggestion",
+      status: "succeeded",
+      input_summary: `Organising: ${memory.title}`,
+      output_summary: `${tags.length} tags, ${people.length} people proposed`,
+      source_references: [memory.title],
     });
 
     await audit(base44, access, {

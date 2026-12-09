@@ -224,11 +224,16 @@ export async function notifyMembers(base44, access, { resource, action, title, b
     const grant = grants.find((item) => item.member_id === member.id && item.resource_type === resource);
     return !!grant && (grant.allowed_actions || []).includes(action);
   });
-  if (!recipients.length) return;
+  // A notification keyed to an empty user id belongs to nobody: it is written,
+  // it is counted, and no screen will ever show it. An invited member who has
+  // not signed in yet has no user id, so they are not a recipient - and a
+  // caller that promises the message arrived needs to know that.
+  const reachable = recipients.filter((member) => member.user_id);
+  if (!reachable.length) return 0;
   await db.Notification.bulkCreate(
-    recipients.map((member) => ({
+    reachable.map((member) => ({
       care_space_id: access.space.id,
-      user_id: member.user_id || "",
+      user_id: member.user_id,
       title,
       body: body || "",
       kind: kind || "general",
@@ -236,4 +241,5 @@ export async function notifyMembers(base44, access, { resource, action, title, b
       related_id: related_id || "",
     })),
   );
+  return reachable.length;
 }

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, escapeRegex, fail, requireMember } from "@/lib/server/access.server";
+import { overAiLimit, recordAiJob } from "@/lib/server/ai-job.server";
 import { LANGUAGES, answerInLanguage, understandAnyLanguage } from "@/lib/languages";
 
 const assetSchema = z.object({
@@ -476,6 +477,11 @@ export const draftMemoryText = createServerFn({ method: "POST" })
       throw fail(403, "You cannot add memories to this care space.");
     }
 
+    // Spends the owner's AI credits, and nothing bounded how often.
+    if (await overAiLimit(base44, access, context.user.id, "elaboration")) {
+      throw fail(429, "A few drafts have been written in the last hour. Please try again a little later.");
+    }
+
     const details = [
       `Title: ${data.title}`,
       data.memory_date ? `When: ${data.memory_date}` : "",
@@ -499,6 +505,15 @@ export const draftMemoryText = createServerFn({ method: "POST" })
         "",
         details,
       ].join("\n"),
+    });
+
+    // Both the family's record of what credits bought, and the thing the
+    // hourly limit above counts.
+    await recordAiJob(base44, access, {
+      job_type: "elaboration",
+      status: "succeeded",
+      input_summary: `Draft for: ${data.title}`,
+      output_summary: `${String(draft || "").trim().length} characters drafted`,
     });
 
     await audit(base44, access, {

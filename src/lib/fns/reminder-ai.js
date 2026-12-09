@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, fail, requireMember, zonedNow } from "@/lib/server/access.server";
-import { recordAiJob } from "@/lib/server/ai-job.server";
+import { overAiLimit, recordAiJob } from "@/lib/server/ai-job.server";
 import { isDateString } from "@/lib/recurrence";
 import { LANGUAGES, answerInLanguage, understandAnyLanguage } from "@/lib/languages";
 
@@ -24,6 +24,12 @@ export const parseReminderRequest = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const access = await requireMember(base44, context.user, "reminders", "create");
+
+    // This one already recorded its jobs; it just never counted them.
+    if (await overAiLimit(base44, access, context.user.id, "suggestion")) {
+      throw fail(429, "A few reminders have been worked out in the last hour. Please try again a little later.");
+    }
+
     const now = zonedNow(access.space.timezone || "UTC");
     const today = `${WEEKDAY_NAMES[now.weekday]} ${now.date}`;
     // Relative requests ("in two hours") can only be worked out from the time

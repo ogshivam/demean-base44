@@ -80,16 +80,31 @@ export const getBootstrap = createServerFn({ method: "POST" })
           id: access.space.id,
           name: access.space.name || "Care space",
           timezone: access.space.timezone || "UTC",
-          patient_email: access.space.patient_email || "",
+          // The patient's own email address is theirs, and a contributor
+          // invited to share one story has no reason to hold it.
+          patient_email: access.can("contacts", "view") ? access.space.patient_email || "" : "",
         },
+        // Every other read of these fields gates on the same permission
+        // (contacts.js, care-profile.js, today.js); this one did not, so a
+        // contributor and a caregiver refused the contacts grant both received
+        // the patient's full name, home town, birth year, the family's notes
+        // about them and today's private note.
+        //
+        // The preferred name stays either way: the care space is named after
+        // them, so the screen already says it, and withholding it here only
+        // breaks the heading without protecting anything.
         patient: profile
           ? {
               preferred_name: profile.preferred_name || "",
-              full_name: profile.full_name || "",
-              home_town: profile.home_town || "",
-              birth_year: profile.birth_year || null,
-              about: profile.about || "",
-              daily_note: profile.daily_note || "",
+              ...(access.can("contacts", "view")
+                ? {
+                    full_name: profile.full_name || "",
+                    home_town: profile.home_town || "",
+                    birth_year: profile.birth_year || null,
+                    about: profile.about || "",
+                    daily_note: profile.daily_note || "",
+                  }
+                : {}),
             }
           : null,
         grants: access.grants,

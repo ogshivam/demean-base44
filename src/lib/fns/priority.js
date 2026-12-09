@@ -94,8 +94,12 @@ export const savePriority = createServerFn({ method: "POST" })
 
     let ownerName = "";
     if (data.owner_member_id) {
-      const owner = await db.Member.get(data.owner_member_id).catch(() => null);
+      // Membership first, then the read. Nothing leaked either way, because
+      // the check below gates the result - but reading a record before
+      // establishing who is asking is how a leak gets added later by someone
+      // who trusts the line above it.
       const access = await requireMember(base44, context.user, "priority", "view");
+      const owner = await db.Member.get(data.owner_member_id).catch(() => null);
       if (!owner || owner.care_space_id !== access.space.id) throw fail(404, "That caregiver could not be found.");
       ownerName = owner.full_name || owner.email || "";
     }

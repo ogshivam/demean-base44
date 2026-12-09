@@ -59,7 +59,10 @@ export async function buildCompanionFacts(access, db, topics, { question } = {})
   const wantsHealth = wanted.has("health") && can("health");
   const wantsReminders = (wanted.has("reminders") || wanted.has("today")) && can("reminders");
   const wantsRoutines = wanted.has("today") && can("routines");
-  const wantsMemories = wanted.has("memories");
+  // Both callers happen to pre-check this permission, so the gap was latent -
+  // but it was the only topic deciding for itself what the caller may see, and
+  // the next caller that forgets hands over the whole memory book.
+  const wantsMemories = wanted.has("memories") && can("memories");
   const wantsPeople = wanted.has("people");
 
   const [profilePage, contactPage, healthPage, reminderPage, routinePage, memoryPage, memberPage, addressPage] = await Promise.all([
