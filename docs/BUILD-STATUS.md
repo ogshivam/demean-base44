@@ -23,12 +23,12 @@ in `docs/PRD-COMPANION-AGENT.md`.
 | Voice check-ins | Built | Patient speaks or types three fixed questions, reviews and can delete before saving, opt-out always wins; caregiver queue with an AI draft summary that must be approved, and "keep as a memory". |
 | Notifications | Built (push partial) | Per-person, per-space preferences, quiet hours, patient pause, generic copy with no memory text, intent and delivery logging. Real-device push not yet verified. |
 | AI | Built | Caregiver daily briefing, routine advice, memory organisation suggestions — all grounded in the space's own records, cached, no medical claims. Every endpoint that spends the owner's credits is now capped per person per hour, and the daily insight budget counts per person rather than per care space, so one heavy reader cannot spend the family's whole day. |
-| Narration | Built | "Listen to this memory" with speed, replay, stop, transcript, device-voice fallback. Capped per person; it shares the `transcription` job type because `AIJob.job_type` has no `narration` value and this repo must not edit the entity. |
+| Narration | Built | "Listen to this memory" with speed, replay, stop, transcript, device-voice fallback. Capped per person per hour in its own `narration` job type, so listening does not eat the budget for writing a recording down. |
 | Care engagement | Built | Factual counts of check-ins, follow-ups, routines not marked, shared check-ins; dismiss and annotate. |
 | Moments (patient) | Built | Pinned, on-this-date and newest memories one at a time; nothing moves until "Play slowly"; caregiver pin / keep-out per memory. |
 | Care trends | Built | Eight weeks of routines done, check-ins, chats and memories added, with the records behind every week. |
 | Companion (voice + text) | Built; spoken call works, tools do not | One persona for the spoken call and the written answer; consent gate, captions, save-to-review. The spoken call carries the care space's records in its opening message, because the MCP tool set has never been reachable - see `docs/COMPANION-AGENT-PLAN.md` §11. |
-| Data rights | Built (untested end to end) | Export (JSON + media zip) and erasure request → review → wipe, with audit. Real storage not exercised. |
+| Data rights | Built, proven end to end | Export and erasure request → review → approve → wipe, with audit. Exercised for real on 2026-12-10 against a disposable care space: the export produced a downloadable 11-file zip from real storage, and the erasure took every content count to zero (`1 checkins, 3 memories, 2 notifications, 1 insights, 1 profile, 1 exports, 1 voiceCheckins, 2 agentSessions, 1 aiJobs, 1 members`). The space survives as an archived tombstone named "Erased care space", and the only audit rows left are the four describing the erasure itself. |
 | Admin | Built | Users, activity, platform status, provisioning, erasure review. |
 | Security & isolation | Built | Server-side access helpers, care-space scoping on every function, RLS on entities closed (all access via server functions), audit log, private file signing. |
 | Accessibility | Built | Large targets, focus rings, high-contrast and text-size modes, reduced-motion, text labels beside every state. |
@@ -41,7 +41,7 @@ in `docs/PRD-COMPANION-AGENT.md`.
 
 | Gap | Why it is not done | Blocked by |
 |---|---|---|
-| Scheduled delivery (reminders, check-in prompts) | Recurring scheduled jobs need the scheduler. Invitations are not affected: they are sent the moment they are created. | Plan / platform configuration |
+| Scheduled delivery (reminders, check-in prompts) | **This row was wrong.** `base44/workflows/DeliverDueReminders.jsonc` carries `*/5 * * * *` and the rows show it firing: notices written at 03:00:26, 02:31:10 on 12-10 and 15:01:19, 14:30:39 on 12-09, at reminder times nobody was sitting at a keyboard for. Treat scheduled delivery as working; what is unconfirmed is only whether the three workflows show as enabled in the builder. | Nothing — confirm in the builder |
 | Push on a real device | Cannot be verified from the build environment | A phone test |
 | Outbound telephone check-ins | Design only, no provider, no consent policy | `docs/TELEPHONY.md` |
 | Relative voice cloning | Deliberately not built | Consent & cloning policy |

@@ -19,7 +19,8 @@
         "suggestion",
         "briefing",
         "routine_advice",
-        "companion_answer"
+        "companion_answer",
+        "narration"
       ],
       "enumColors": [
         "blue",
@@ -27,7 +28,8 @@
         "yellow",
         "green",
         "pink",
-        "gray"
+        "gray",
+        "orange"
       ]
     },
     "status": {

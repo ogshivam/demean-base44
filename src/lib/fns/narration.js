@@ -36,15 +36,11 @@ export const narrateMemory = createServerFn({ method: "POST" })
 
     // Reading aloud spends the owner's credits, and the only gate above is
     // "may view memories" - which a patient has, on every memory, from the
-    // page they spend most of their time on. Counted in the same per-person
-    // bucket as writing a recording down: both are speech work, and nobody
-    // does twenty of either in an hour by honest use.
-    //
-    // ponytail: shares the "transcription" job type because the AIJob enum
-    // lives in base44/entities/AIJob.jsonc, which this repo must not edit.
-    // Add a "narration" value there and switch this line if the two ever
-    // need separate budgets.
-    if (await overAiLimit(base44, access, context.user.id, "transcription")) {
+    // page they spend most of their time on. Counted per person, per hour, in
+    // its own "narration" bucket: listening to your own memories must not eat
+    // the budget for writing a recording down, and nobody reads twenty aloud
+    // in an hour by honest use.
+    if (await overAiLimit(base44, access, context.user.id, "narration")) {
       throw fail(429, "A good many memories have been read aloud in the last hour. Please try again a little later.");
     }
 
@@ -54,7 +50,7 @@ export const narrateMemory = createServerFn({ method: "POST" })
         voice: "honey",
       });
       await recordAiJob(base44, access, {
-        job_type: "transcription",
+        job_type: "narration",
         status: "succeeded",
         input_summary: `Read aloud: ${title}`,
         output_summary: "Speech generated",
