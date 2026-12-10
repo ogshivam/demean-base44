@@ -30,7 +30,10 @@ export default function PatientShell({ children, role, spaces = [] }) {
       <div className="patient-shell min-h-screen bg-background pb-32">
         <a
           href="#patient-main"
-          className="sr-only fixed left-4 top-4 z-50 rounded-2xl bg-primary px-5 py-3 text-base font-semibold text-primary-foreground focus:not-sr-only focus:outline-none focus:ring-4 focus:ring-ring"
+          // focus:min-h-11 and the inline-flex apply once it is visible: while
+          // sr-only it is a 1px box by design, and only its focused size is a
+          // target anyone can hit.
+          className="sr-only fixed left-4 top-4 z-50 rounded-2xl bg-primary px-5 py-3 text-base font-semibold text-primary-foreground focus:not-sr-only focus:inline-flex focus:min-h-11 focus:items-center focus:outline-none focus:ring-4 focus:ring-ring"
         >
           {t("skipToTodaySContent")}
         </a>

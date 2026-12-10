@@ -78,7 +78,9 @@ export default function Brand({ to = "/", size = "md", className, asLink = true,
   return (
     <Link
       to={to}
-      className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+      // min-h-11: at size="sm" the mark is 28px tall, so the link that carries
+      // a patient back to Today was a 28px target on the screen they use most.
+      className="inline-flex min-h-11 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
     >
       {content}
     </Link>
