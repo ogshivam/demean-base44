@@ -22,8 +22,39 @@ export async function recordAiJob(base44, access, job) {
 }
 const HOUR = 60 * 60 * 1000;
 
-/** How many AI requests of one kind one person may make in an hour. */
-export const AI_HOURLY_PER_PERSON = 20;
+/**
+ * How many AI requests of one kind one person may make in an hour.
+ *
+ * One number for everything was too blunt, and twenty was too mean for the
+ * things a person does repeatedly by ordinary use. A patient browsing her own
+ * memories and pressing "listen" on each one reaches twenty in a quiet
+ * afternoon; being told to come back later in her own life is a worse outcome
+ * than the credits it saves. So the cap is per kind of work, set to a number
+ * nobody reaches honestly but a loop reaches in seconds.
+ *
+ * These bound abuse and runaway loops. They are not a billing control.
+ */
+export const AI_HOURLY_LIMITS = {
+  // Listening to your own memories, one after another. The gentlest thing in
+  // the app and the easiest to do many times.
+  narration: 60,
+  // Writing down a recording. Deliberate, one per recording.
+  transcription: 40,
+  // Drafting a memory's text, and the companion's own answers.
+  elaboration: 40,
+  companion_answer: 40,
+  // Organising suggestions and reminder parsing, both caregiver-initiated.
+  suggestion: 40,
+  // The daily briefing and routine advice are cached, so a person asking
+  // again usually costs nothing at all.
+  briefing: 40,
+  routine_advice: 30,
+};
+
+/** For a kind of work not named above. */
+export const AI_HOURLY_DEFAULT = 40;
+
+export const limitForJob = (jobType) => AI_HOURLY_LIMITS[jobType] ?? AI_HOURLY_DEFAULT;
 
 /**
  * Has this person already spent their hour's worth of AI credits?
@@ -40,7 +71,7 @@ export const AI_HOURLY_PER_PERSON = 20;
  * people in the space. Fails open: a counting error must not take away a
  * feature the family paid for.
  */
-export async function overAiLimit(base44, access, userId, jobType, limit = AI_HOURLY_PER_PERSON) {
+export async function overAiLimit(base44, access, userId, jobType, limit = limitForJob(jobType)) {
   try {
     const used = await base44.asServiceRole.entities.AIJob.count({
       care_space_id: access?.space?.id || "",

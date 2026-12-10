@@ -13,7 +13,10 @@ const DAY = 24 * 60 * 60 * 1000;
  * Usage is counted from the AI job log itself, so there is no second counter to
  * drift. The window is a rolling 24 hours, which avoids daylight-saving edges.
  */
-const AI_DAILY_LIMIT = 40;
+// Per person, per rolling day. Raised from 40: briefings and routine advice
+// are cached, so a caregiver checking in through the day usually spends
+// nothing, and the number only has to stop a loop.
+const AI_DAILY_LIMIT = 150;
 const CACHE_TTL_MS = { briefing: 6 * 60 * 60 * 1000, routine_advice: 24 * 60 * 60 * 1000 };
 
 // Best-effort de-duplication: two identical requests that arrive together share

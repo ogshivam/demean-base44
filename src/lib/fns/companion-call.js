@@ -9,6 +9,11 @@ import { DEFAULT_TOPICS, briefFromFacts } from "@/lib/companion-facts";
 import { buildCompanionFacts } from "@/lib/server/companion-facts.server";
 import { overAiLimit, recordAiJob } from "@/lib/server/ai-job.server";
 
+// How many spoken calls one person may open in an hour. A call that ends
+// early, or one they restart because they lost the thread, must not count
+// against them for the rest of the hour.
+const CALLS_PER_HOUR = 30;
+
 // The spoken companion. A call is only opened when the family has agreed to it
 // and the person has not turned it away; every call is recorded as a session so
 // the cost and the outcome are visible, and nothing spoken is stored unless the
@@ -244,7 +249,7 @@ export const startCompanionCall = createServerFn({ method: "POST" })
       status: { $nin: ["failed", "abandoned"] },
       created_date: { $gte: new Date(Date.now() - 60 * 60 * 1000).toISOString() },
     });
-    if (recentCalls >= 12) throw denied("Please take a short break before starting another conversation.", 429);
+    if (recentCalls >= CALLS_PER_HOUR) throw denied("Please take a short break before starting another conversation.", 429);
 
     const name = access.can("contacts", "view") ? await preferredName(base44, access.space.id) : "";
     const last = await lastOpeningNote(db, { careSpaceId: access.space.id, userId: context.user.id });

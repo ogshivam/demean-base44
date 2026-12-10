@@ -11,7 +11,10 @@ import { translate } from "@/lib/translate";
 // The companion answers from the family's own records and nothing else. Each
 // question fetches only the topics it is about, through the same permission-
 // checked retrieval the spoken companion uses — one helper, one set of rules.
-const COMPANION_HOURLY_LIMIT = 12;
+// Twelve questions an hour is a short conversation. A person who has
+// forgotten what they asked may ask again, and again, and being cut off is
+// the one thing this companion must never do to them.
+const COMPANION_HOURLY_LIMIT = 40;
 const HOUR = 60 * 60 * 1000;
 
 export const getCompanion = createServerFn({ method: "GET" })
