@@ -28,7 +28,15 @@ export const Route = createFileRoute("/_authed/patient/today")({
   // `?call=1` is what the "A minute to talk?" notification links to, so a tap
   // on the notice opens the conversation itself. Anything else in `call` is
   // dropped rather than rejected: a mangled link should still show Today.
-  validateSearch: (search) => ({ call: search?.call === "1" || search?.call === 1 }),
+  //
+  // `true` has to be accepted alongside "1" and 1, and that is not belt and
+  // braces. The router validates its own serialised output again: ?call=1
+  // became {call: true}, which was written back as ?call=true and validated a
+  // second time, and without this clause that second pass turned the flag off
+  // and the notification opened a screen with nothing happening on it.
+  validateSearch: (search) => ({
+    call: search?.call === "1" || search?.call === 1 || search?.call === true,
+  }),
   component: PatientTodayPage,
 });
 

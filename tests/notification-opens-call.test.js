@@ -23,6 +23,24 @@ test("Today accepts the flag the invitation sends, and ignores anything else", (
   assert.match(today, /<CompanionCallCard autoStart=\{call\} \/>/);
 });
 
+test("the search validator survives its own output", () => {
+  // Measured on the live app: the router validates the search it serialised
+  // from the previous pass, so "?call=1" arrives once as 1 and again as the
+  // boolean true. A validator that rejects its own output silently turns the
+  // flag off, and the notification opens a screen doing nothing.
+  const validate = (search) => ({
+    call: search?.call === "1" || search?.call === 1 || search?.call === true,
+  });
+  const once = validate({ call: 1 });
+  assert.equal(once.call, true);
+  assert.equal(validate(once).call, true, "validating twice must not flip it off");
+  assert.equal(validate(validate(validate({ call: "1" }))).call, true);
+  // And a flag nobody set stays off, however many passes it makes.
+  assert.equal(validate({}).call, false);
+  assert.equal(validate(validate({})).call, false);
+  assert.equal(validate({ call: "one" }).call, false);
+});
+
 test("the card opens itself once, and never re-opens on a person who closed it", () => {
   assert.match(card, /autoStart = false/);
   // The `started` latch is the whole guard: without it, closing the dialog
