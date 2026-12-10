@@ -55,7 +55,10 @@ export async function sendTalkInvitations(base44) {
       kind: "companion_invite",
       title: "A minute to talk?",
       body: "Ada would like to say hello.",
-      url: "/patient/today",
+      // Straight into the conversation, not onto a screen where they have to
+      // find the button again. The consent step still runs inside the dialog:
+      // the tap opens it, it does not start listening.
+      url: "/patient/today?call=1",
       relatedId: "",
     });
 

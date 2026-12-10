@@ -42,7 +42,22 @@ self.addEventListener("notificationclick", function (event) {
       var windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       for (var i = 0; i < windows.length; i += 1) {
         if (windows[i].url.indexOf(new URL(target, self.location.origin).pathname) !== -1) {
-          return windows[i].focus();
+          // Focusing alone was not enough. An invitation to talk links to
+          // /patient/today?call=1, and a tab already sitting on
+          // /patient/today matches the pathname - so the person was handed a
+          // screen that looked like they had not tapped anything. Navigate it
+          // to the exact target, and only fall back to focus where the
+          // browser does not allow that.
+          var open = windows[i];
+          if (open.url !== target && typeof open.navigate === "function") {
+            try {
+              var moved = await open.navigate(target);
+              if (moved) return moved.focus();
+            } catch (error) {
+              // Navigating another client is not permitted everywhere.
+            }
+          }
+          return open.focus();
         }
       }
       return self.clients.openWindow(target);

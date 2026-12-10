@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Mic } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -14,11 +14,27 @@ import QueryError from "@/components/common/QueryError";
  * the platform's voice session is actually available — so a person never meets
  * a button that cannot work.
  */
-export default function CompanionCallCard({ question = "", heading = "" }) {
+export default function CompanionCallCard({ question = "", heading = "", autoStart = false }) {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [started, setStarted] = useState(false);
   const { data, isError, refetch } = useQuery({ queryKey: ["companion-voice"], queryFn: () => getCompanionVoiceSetup() });
+
+  // Tapping the "A minute to talk?" notification should land on the
+  // conversation, not on a screen with a button to find. The dialog is opened
+  // once and only once: `started` means a person who closes it is not dragged
+  // back in by the same notification, and the consent step inside the panel is
+  // untouched - nothing starts listening until they say so.
+  //
+  // Guarded on `data` because the card renders nothing until the platform
+  // confirms a call is possible, so opening earlier would open an empty dialog.
+  useEffect(() => {
+    if (!autoStart || started) return;
+    if (!data?.enabled || !data.available) return;
+    setStarted(true);
+    setOpen(true);
+  }, [autoStart, started, data?.enabled, data?.available]);
 
   if (isError) return <QueryError retry={refetch} />;
 

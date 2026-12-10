@@ -25,10 +25,15 @@ import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/patient/today")({
   head: () => ({ meta: [{ title: "Today — Demean" }] }),
+  // `?call=1` is what the "A minute to talk?" notification links to, so a tap
+  // on the notice opens the conversation itself. Anything else in `call` is
+  // dropped rather than rejected: a mangled link should still show Today.
+  validateSearch: (search) => ({ call: search?.call === "1" || search?.call === 1 }),
   component: PatientTodayPage,
 });
 
 function PatientTodayPage() {
+  const { call } = Route.useSearch();
   const { t, language } = useLanguage();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -223,7 +228,7 @@ function PatientTodayPage() {
         <LiveStatus>{note}</LiveStatus>
       </section>
 
-      <CompanionCallCard />
+      <CompanionCallCard autoStart={call} />
 
       <CompanionReminderDraftCard />
 
