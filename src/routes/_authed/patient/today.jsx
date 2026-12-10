@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_authed/patient/today")({
 });
 
 function PatientTodayPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const { data: bootstrap } = useCareSpace();
@@ -181,7 +181,7 @@ function PatientTodayPage() {
         </p>
       )}
       <header>
-        <p className="text-lg font-medium text-muted-foreground">{formatDateLong(new Date(), data.timezone)}</p>
+        <p className="text-lg font-medium text-muted-foreground">{formatDateLong(new Date(), data.timezone, language)}</p>
         <h1 className="mt-2 font-display text-4xl leading-tight text-foreground sm:text-5xl">
           {t(data.greeting_key)}, {data.patient.preferred_name || t("friendFallback")}.
         </h1>

@@ -1,3 +1,5 @@
+import { speechLanguageTag } from "@/lib/languages";
+
 export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 export const WEEKDAYS_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -35,8 +37,12 @@ export function formatInstantTime12(value, timeZone) {
 }
 
 /** A long, calm date for the patient screen, in the care space's timezone. */
-export function formatDateLong(date = new Date(), timeZone = "UTC") {
-  return new Intl.DateTimeFormat("en-GB", {
+export function formatDateLong(date = new Date(), timeZone = "UTC", language = "en") {
+  // The date was pinned to en-GB, so a Marathi patient opening her own Today
+  // screen was greeted in Marathi under "Thursday, 10 December 2026". Node and
+  // every current browser carry full ICU, so hi-IN and mr-IN render in
+  // Devanagari; an unknown code falls back to en through speechLanguageTag.
+  return new Intl.DateTimeFormat(speechLanguageTag(language), {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -45,11 +51,11 @@ export function formatDateLong(date = new Date(), timeZone = "UTC") {
   }).format(date);
 }
 
-export function formatDateShort(value) {
+export function formatDateShort(value, language = "en") {
   if (!value) return "";
   const parsed = new Date(`${value}T12:00:00Z`);
   if (Number.isNaN(parsed.getTime())) return value;
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(parsed);
+  return new Intl.DateTimeFormat(speechLanguageTag(language), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(parsed);
 }
 
 export function formatDateTime(value) {

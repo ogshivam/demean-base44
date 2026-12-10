@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_authed/caregiver/dashboard")({
 });
 
 function DashboardPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const queryClient = useQueryClient();
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["dashboard"], queryFn: () => getCaregiverDashboard() });
   const [memoryOpen, setMemoryOpen] = useState(false);
@@ -63,7 +63,7 @@ function DashboardPage() {
     <div className="space-y-9">
       <PageHeader
         title={`${patient.preferred_name || t("yourPersonFallback")}’s day`}
-        description={formatDateLong(new Date(), data.space.timezone)}
+        description={formatDateLong(new Date(), data.space.timezone, language)}
         actions={
           <>
             {data.can.memories_create ? (

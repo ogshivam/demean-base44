@@ -15,14 +15,14 @@ export const Route = createFileRoute("/_authed/patient/contacts")({
 });
 
 function PatientContactsPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["help-contacts"],
     queryFn: () => getHelpAndContacts(),
   });
 
   const reviewed = data?.address_reviewed_at
-    ? `${t("lastChecked")} ${formatDateShort(data.address_reviewed_at)}`
+    ? `${t("lastChecked")} ${formatDateShort(data.address_reviewed_at, language)}`
     : "";
 
   return (
