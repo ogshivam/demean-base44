@@ -1,5 +1,6 @@
 import { statusOf } from "@/lib/erasure";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 const TONE = {
   pending: "border-warm/50 bg-warm/20 text-warm-foreground",
@@ -11,6 +12,7 @@ const TONE = {
 
 /** The status of a request, said in words as well as colour. */
 export default function RequestStatus({ status, className }) {
+  const { t } = useLanguage();
   const copy = statusOf(status);
   return (
     <span
@@ -20,7 +22,7 @@ export default function RequestStatus({ status, className }) {
         className,
       )}
     >
-      {copy.label}
+      {t(copy.label)}
     </span>
   );
 }

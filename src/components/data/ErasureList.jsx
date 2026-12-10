@@ -18,9 +18,9 @@ export default function ErasureList({ items }) {
     mutationFn: (id) => cancelErasure({ data: { id } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["erasures"] });
-      toast.success("Request cancelled. Nothing was deleted.");
+      toast.success(t("erasureCancelled"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be cancelled."),
+    onError: (error) => toast.error(error?.message || t("erasureCancelFailed")),
   });
 
   if (!items.length) {
@@ -36,12 +36,12 @@ export default function ErasureList({ items }) {
             <div className="flex flex-wrap items-center gap-2">
               <RequestStatus status={item.status} />
               <span className="text-xs text-muted-foreground">
-                {item.scope === "account" ? "Your account only" : "The whole care space"} ·{" "}
+                {item.scope === "account" ? t("accountOnlyLabel") : t("careSpaceWholeLabel")} ·{" "}
                 {when(item.created_date)}
               </span>
             </div>
 
-            <p className="mt-3 text-sm leading-relaxed text-foreground/90">{copy.explanation}</p>
+            <p className="mt-3 text-sm leading-relaxed text-foreground/90">{t(copy.explanation)}</p>
 
             {item.status_note ? (
               <p className="mt-2 rounded-xl bg-secondary px-3 py-2 text-sm text-secondary-foreground">

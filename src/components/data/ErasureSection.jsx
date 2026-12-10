@@ -46,11 +46,11 @@ export default function ErasureSection({ role }) {
       setAskOpen(false);
       setConfirmed(false);
       setReason("");
-      toast.success("Your request has been received. Nothing has been deleted.");
+      toast.success(t("erasureRequestReceived"));
     },
     onError: (error) => {
       setAskOpen(false);
-      toast.error(error?.message || "That request could not be sent.");
+      toast.error(error?.message || t("erasureRequestSendFailed"));
     },
   });
 
@@ -61,24 +61,20 @@ export default function ErasureSection({ role }) {
       <div className="rounded-3xl border border-border/70 bg-card p-6">
         <h2 className="font-display text-xl text-foreground">{t("requestErasure")}</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          You can ask for your information to be erased. A request is reviewed by a person before
-          anything is deleted, and you can cancel it while it is still open.
+          {t("erasureIntroBody")}
         </p>
 
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl bg-secondary p-4">
             <h3 className="text-sm font-medium text-foreground">{t("whatBelongsToYou")}</h3>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              Your name, your email address, your photograph on the members list, and your access to
-              this care space. These can be erased.
+              {t("whatBelongsToYouBody")}
             </p>
           </div>
           <div className="rounded-2xl bg-secondary p-4">
             <h3 className="text-sm font-medium text-foreground">{t("whatIsShared")}</h3>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              The memories, photographs, recordings, reminders and notes in this care space belong to
-              everyone in it — including memories you added. Erasing your account does not remove
-              them.
+              {t("whatIsSharedBody")}
             </p>
           </div>
         </div>
@@ -110,8 +106,7 @@ export default function ErasureSection({ role }) {
             className="mt-0.5"
           />
           <Label htmlFor="erasure-confirm" className="text-sm font-normal leading-relaxed text-muted-foreground">
-            I understand what this request covers, and that nothing is deleted until someone reviews
-            it and I am told the outcome.
+            {t("erasureConsentCheckbox")}
           </Label>
         </div>
 
@@ -125,7 +120,7 @@ export default function ErasureSection({ role }) {
           ) : (
             <ShieldQuestion className="mr-2 h-4 w-4" strokeWidth={1.8} />
           )}
-          Send erasure request
+          {t("sendErasureRequest")}
         </Button>
       </div>
 
@@ -141,9 +136,7 @@ export default function ErasureSection({ role }) {
           <AlertDialogHeader>
             <AlertDialogTitle>{t("sendThisErasureRequest")}</AlertDialogTitle>
             <AlertDialogDescription className="leading-relaxed">
-              {scope === "care_space"
-                ? "You are asking for the whole care space to be erased. That would include every memory, photograph and recording other members have added. It will not happen until a reviewer approves it, and you will see each step here."
-                : "You are asking for your own account details to be erased and your access to be revoked. The shared memories, photographs and reminders in this care space will stay."}
+              {scope === "care_space" ? t("erasureCareSpaceConfirm") : t("erasureAccountConfirm")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

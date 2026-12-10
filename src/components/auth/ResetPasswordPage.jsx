@@ -6,9 +6,11 @@ import { AuthLayout } from "@/components/auth/AuthLayout";
 import { AuthError, SubmitButton } from "@/components/auth/parts";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useLanguage } from "@/lib/language";
 
 // The /reset-password page; the reset email links here with ?token=.
 export function ResetPasswordPage() {
+  const { t } = useLanguage();
   // Read raw: the router's search parser would turn an all-digit token into a number.
   const [token] = useState(() => new URLSearchParams(window.location.search).get("token"));
   useEffect(() => {
@@ -27,7 +29,7 @@ export function ResetPasswordPage() {
     e.preventDefault();
     setError("");
     if (password !== confirm) {
-      setError("Passwords do not match");
+      setError(t("passwordsMismatch"));
       return;
     }
     setBusy(true);
@@ -35,7 +37,7 @@ export function ResetPasswordPage() {
       await base44.auth.resetPassword({ resetToken: token, newPassword: password });
       window.location.href = "/login";
     } catch (err) {
-      setError(err.message || "Failed to reset password");
+      setError(err.message || t("resetPasswordFailed"));
       setBusy(false);
     }
   }
@@ -44,38 +46,38 @@ export function ResetPasswordPage() {
     return (
       <AuthLayout
         icon={AlertTriangle}
-        title="Invalid reset link"
-        subtitle="This password reset link is missing or invalid"
+        title={t("invalidResetLinkTitle")}
+        subtitle={t("invalidResetLinkSubtitle")}
         footer={
           <Link to="/forgot-password" className="font-medium text-primary hover:underline">
-            Request a new link
+            {t("requestNewLink")}
           </Link>
         }
       >
-        <p className="text-center text-sm text-foreground">The link you used appears to be incomplete. Please request a new password reset email.</p>
+        <p className="text-center text-sm text-foreground">{t("incompleteResetLink")}</p>
       </AuthLayout>
     );
   }
   return (
-    <AuthLayout icon={Lock} title="New password" subtitle="Enter your new password below">
+    <AuthLayout icon={Lock} title={t("newPassword")} subtitle={t("newPasswordSubtitle")}>
       <AuthError>{error}</AuthError>
       <form onSubmit={submit} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="reset-password">New password</Label>
+          <Label htmlFor="reset-password">{t("newPassword")}</Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input id="reset-password" type="password" autoComplete="new-password" autoFocus placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 pl-10" required />
           </div>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="reset-confirm">Confirm password</Label>
+          <Label htmlFor="reset-confirm">{t("confirmPassword")}</Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input id="reset-confirm" type="password" autoComplete="new-password" placeholder="••••••••" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="h-12 pl-10" required />
           </div>
         </div>
-        <SubmitButton busy={busy} busyLabel="Resetting...">
-          Reset password
+        <SubmitButton busy={busy} busyLabel={t("resettingBusy")}>
+          {t("resetPassword")}
         </SubmitButton>
       </form>
     </AuthLayout>

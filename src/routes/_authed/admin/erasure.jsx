@@ -62,7 +62,7 @@ function ErasureQueuePage() {
 
       {closed.length ? (
         <section className="space-y-3">
-          <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Closed</h2>
+          <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{t("closedLabel")}</h2>
           {closed.map((item) => (
             <ErasureReviewCard key={item.id} item={item} />
           ))}

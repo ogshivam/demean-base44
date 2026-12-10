@@ -15,10 +15,11 @@ const size = (bytes) => {
 
 const when = (value) => (value ? new Date(value).toLocaleString("en-GB", { timeZone: "UTC" }) + " UTC" : "");
 
+// label holds a locale key name; render with t(state.label).
 const STATE = {
-  ready: { label: "Ready to download", tone: "text-success" },
-  preparing: { label: "Being prepared", tone: "text-muted-foreground" },
-  failed: { label: "Did not finish", tone: "text-destructive" },
+  ready: { label: "exportStateReady", tone: "text-success" },
+  preparing: { label: "exportStateBeingPrepared", tone: "text-muted-foreground" },
+  failed: { label: "exportStateFailed", tone: "text-destructive" },
 };
 
 /** One prepared export: what it holds, and the only way to open it. */
@@ -33,7 +34,7 @@ export default function ExportRow({ item }) {
       // A fresh, short-lived link each time — never a permanent public address.
       window.open(url, "_blank", "noopener,noreferrer");
     },
-    onError: (error) => toast.error(error?.message || "That export could not be opened."),
+    onError: (error) => toast.error(error?.message || t("exportOpenFailed")),
   });
 
   return (
@@ -42,12 +43,12 @@ export default function ExportRow({ item }) {
         <FileArchive className="h-5 w-5 shrink-0 text-primary" strokeWidth={1.7} aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-foreground">
-            {item.file_name || "An export of this care space"}
+            {item.file_name || t("exportFileNameFallback")}
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {[
-              item.memory_count ? `${item.memory_count} memories` : "",
-              item.media_count ? `${item.media_count} media files` : "",
+              item.memory_count ? t("memoriesCountLabel", { count: item.memory_count }) : "",
+              item.media_count ? t("mediaFilesCountLabel", { count: item.media_count }) : "",
               size(item.byte_size),
               when(item.completed_at || item.started_at),
             ]
@@ -55,7 +56,7 @@ export default function ExportRow({ item }) {
               .join(" · ")}
           </p>
         </div>
-        <span className={cn("text-xs font-medium", state.tone)}>{state.label}</span>
+        <span className={cn("text-xs font-medium", state.tone)}>{t(state.label)}</span>
         {item.status === "ready" ? (
           <Button
             size="sm"
@@ -68,23 +69,21 @@ export default function ExportRow({ item }) {
             ) : (
               <Download className="mr-1.5 h-4 w-4" strokeWidth={1.8} />
             )}
-            Download
+            {t("downloadAction")}
           </Button>
         ) : null}
       </div>
 
       {item.status === "preparing" ? (
         <p className="mt-3 text-xs text-muted-foreground">
-          {item.stalled
-            ? "This export did not finish. Start a new one — nothing was left half-accessible."
-            : "Collecting memories, photographs and recordings. A large care space can take a minute."}
+          {item.stalled ? t("exportDidNotFinishRestart") : t("collectingLargeSpace")}
         </p>
       ) : null}
 
       {item.status === "failed" ? (
         <p className="mt-3 flex items-start gap-2 rounded-xl bg-destructive/5 px-3 py-2 text-xs text-destructive">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-          <span>{item.error || "The export could not be prepared."} Nothing was left behind.</span>
+          <span>{item.error || t("exportFailedNotice")} {t("nothingLeftBehind")}</span>
         </p>
       ) : null}
 
@@ -96,7 +95,7 @@ export default function ExportRow({ item }) {
             onClick={() => setShowNotes((value) => !value)}
             aria-expanded={showNotes}
           >
-            {item.media_skipped} item(s) could not be included
+            {t("itemsCouldNotBeIncluded", { count: item.media_skipped })}
           </button>
           <p className="mt-1">{t("theyAreStillStoredHereOnly")}</p>
           {showNotes ? (

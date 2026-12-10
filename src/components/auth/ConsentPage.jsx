@@ -3,6 +3,7 @@ import { Fragment, useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/language";
 
 // The /oauth/consent page: app-side OAuth consent for the app's MCP server. The platform redirects
 // AI clients here (base44/mcp/config.json `consent_path`, default /oauth/consent)
@@ -22,7 +23,7 @@ const loginRedirect = (loginPath, ctx) => {
   window.location.href = (loginPath || "/login") + "?returnTo=" + encoded + "&from_url=" + encoded;
 };
 
-const OPERATION_VERBS = { read: "view", create: "create", update: "edit", delete: "delete" };
+const OPERATION_VERB_KEYS = { read: "opView", create: "opCreate", update: "opEdit", delete: "opDelete" };
 const COLLAPSED_DATA_ROWS = 6;
 
 // Entity tools arrive one per operation; show each entity once, naming only the
@@ -43,7 +44,7 @@ function groupTools(tools) {
   }
   const data = [...operationsByEntity].map(([entity, operations]) => ({
     entity,
-    operations: Object.keys(OPERATION_VERBS).filter((op) => operations.includes(op)),
+    operations: Object.keys(OPERATION_VERB_KEYS).filter((op) => operations.includes(op)),
   }));
   return { data, agents, actions };
 }
@@ -54,10 +55,11 @@ const humanize = (name) =>
 // "View, create and delete records" — delete is emphasized so it doesn't hide
 // among harmless verbs.
 function OperationSummary({ operations }) {
+  const { t } = useLanguage();
   return (
     <>
       {operations.map((op, i) => {
-        const verb = OPERATION_VERBS[op];
+        const verb = t(OPERATION_VERB_KEYS[op]);
         const separator = i === 0 ? "" : i === operations.length - 1 ? " and " : ", ";
         return (
           <Fragment key={op}>
@@ -68,7 +70,7 @@ function OperationSummary({ operations }) {
           </Fragment>
         );
       })}{" "}
-      records
+      {t("recordsSuffix")}
     </>
   );
 }
@@ -92,6 +94,7 @@ function ToolRow({ title, children }) {
 }
 
 export function ConsentPage() {
+  const { t } = useLanguage();
   // Read raw: the opaque handle must reach the server exactly as the platform sent it.
   const ctx = new URLSearchParams(window.location.search).get("ctx");
   const [info, setInfo] = useState(null);
@@ -107,7 +110,7 @@ export function ConsentPage() {
     (async () => {
       try {
         if (!ctx) {
-          setError("This authorization link is invalid or has expired.");
+          setError(t("authLinkInvalidExpired"));
           return;
         }
         // Resolve the handle first: a dead handle must never render approve/deny,
@@ -123,7 +126,7 @@ export function ConsentPage() {
         setInfo(data);
       } catch (e) {
         // A status means the server answered: the handle is dead.
-        setError(e.status ? "This authorization link is invalid or has expired." : "Could not load this authorization request. Please try again.");
+        setError(e.status ? t("authLinkInvalidExpired") : t("consentLoadFailed"));
       } finally {
         if (!redirecting) setChecking(false);
       }
@@ -150,35 +153,35 @@ export function ConsentPage() {
       // These come after the handle is consumed (409 tool set changed, 403
       // mismatch, 404 access gone, 400 used) — retrying can only 404.
       if ([400, 403, 404, 409].includes(e.status)) {
-        setReconnect(e.data?.detail || "This authorization can no longer be completed. Reconnect from your AI client to try again.");
+        setReconnect(e.data?.detail || t("authCannotComplete"));
         setSubmitting(false);
         return;
       }
-      setError("Could not complete authorization. Please try again.");
+      setError(t("authCompleteFailed"));
       setSubmitting(false);
     }
   };
 
   if (checking) {
     return (
-      <AuthLayout icon={ShieldCheck} title="Authorize access">
+      <AuthLayout icon={ShieldCheck} title={t("authorizeAccessTitle")}>
         <div className="flex items-center justify-center py-6 text-muted-foreground">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" />
-          Loading…
+          {t("loadingEllipsis")}
         </div>
       </AuthLayout>
     );
   }
 
-  const client = info?.client_name || "An AI client";
-  const appName = info?.app_name || "this app";
+  const client = info?.client_name || t("thisApp");
+  const appName = info?.app_name || t("thisApp");
 
   if (decided) {
-    return <AuthLayout icon={ShieldCheck} title={decided === "approve" ? "Access granted" : "Access denied"} subtitle={`You can return to ${client} and close this window.`} />;
+    return <AuthLayout icon={ShieldCheck} title={decided === "approve" ? t("accessGrantedTitle") : t("accessDeniedTitle")} subtitle={t("returnToClientClose", { client })} />;
   }
   if (reconnect) {
     return (
-      <AuthLayout icon={ShieldCheck} title="Reconnect required">
+      <AuthLayout icon={ShieldCheck} title={t("reconnectRequiredTitle")}>
         <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{reconnect}</div>
       </AuthLayout>
     );
@@ -186,7 +189,7 @@ export function ConsentPage() {
   // No consent details means nothing trustworthy to approve.
   if (error && !info) {
     return (
-      <AuthLayout icon={ShieldCheck} title="Authorize access">
+      <AuthLayout icon={ShieldCheck} title={t("authorizeAccessTitle")}>
         <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</div>
       </AuthLayout>
     );
@@ -195,13 +198,13 @@ export function ConsentPage() {
   const tools = Array.isArray(info.tools) ? info.tools : [];
   const { data, agents, actions } = groupTools(tools);
   return (
-    <AuthLayout icon={ShieldCheck} title="Authorize access" subtitle={`${client} wants to access ${appName} on your behalf`}>
+    <AuthLayout icon={ShieldCheck} title={t("authorizeAccessTitle")} subtitle={t("clientWantsAccess", { client, appName })}>
       {error && <div className="mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</div>}
-      <p className="mb-3 text-sm font-medium text-foreground">{tools.length ? `${client} will be able to:` : "No tools requested"}</p>
+      <p className="mb-3 text-sm font-medium text-foreground">{tools.length ? t("clientWillBeAbleTo", { client }) : t("noToolsRequested")}</p>
       {tools.length > 0 && (
         <div className="space-y-4 text-sm mb-6">
           {data.length > 0 && (
-            <ToolSection title={`Data (${data.length})`}>
+            <ToolSection title={t("dataCount", { count: data.length })}>
               {(showAllData ? data : data.slice(0, COLLAPSED_DATA_ROWS)).map(({ entity, operations }) => (
                 <ToolRow key={entity} title={entity}>
                   <OperationSummary operations={operations} />
@@ -214,14 +217,14 @@ export function ConsentPage() {
                     className="text-sm font-medium text-primary hover:underline"
                     onClick={() => setShowAllData((shown) => !shown)}
                   >
-                    {showAllData ? "Show less" : `Show all ${data.length}`}
+                    {showAllData ? t("showLess") : t("showAllCount", { count: data.length })}
                   </button>
                 </li>
               )}
             </ToolSection>
           )}
           {agents.length > 0 && (
-            <ToolSection title="Agents">
+            <ToolSection title={t("agentsLabel")}>
               {agents.map((tool) => (
                 <ToolRow key={tool.name} title={tool.agent ? humanize(tool.agent) : tool.title || tool.name}>
                   {tool.description}
@@ -230,7 +233,7 @@ export function ConsentPage() {
             </ToolSection>
           )}
           {actions.length > 0 && (
-            <ToolSection title="Actions">
+            <ToolSection title={t("actionsLabel")}>
               {actions.map((tool) => (
                 <ToolRow key={tool.name} title={tool.title || tool.name}>
                   {tool.description}
@@ -243,11 +246,11 @@ export function ConsentPage() {
 
       <div className="flex gap-3">
         <Button variant="outline" className="h-12 flex-1 font-medium" disabled={submitting} onClick={() => respond("deny")}>
-          Deny
+          {t("denyAction")}
         </Button>
         <Button className="h-12 flex-1 font-medium" disabled={submitting} onClick={() => respond("approve")}>
           {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-          Approve
+          {t("approveAction")}
         </Button>
       </div>
     </AuthLayout>

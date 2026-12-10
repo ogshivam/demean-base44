@@ -30,7 +30,7 @@ export default function ScopeChooser({ value, onChange, ownerBlocked }) {
             )}
           >
             <span className="flex items-center justify-between gap-2">
-              <span className="text-sm font-medium text-foreground">{copy.label}</span>
+              <span className="text-sm font-medium text-foreground">{t(copy.label)}</span>
               <span
                 aria-hidden="true"
                 className={cn(
@@ -39,7 +39,7 @@ export default function ScopeChooser({ value, onChange, ownerBlocked }) {
                 )}
               />
             </span>
-            <span className="mt-2 block text-xs leading-relaxed text-muted-foreground">{copy.detail}</span>
+            <span className="mt-2 block text-xs leading-relaxed text-muted-foreground">{t(copy.detail)}</span>
             {blocked ? (
               <span className="mt-2 flex items-start gap-1.5 text-xs text-warm-foreground">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />

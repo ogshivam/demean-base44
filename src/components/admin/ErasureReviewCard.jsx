@@ -40,9 +40,9 @@ export default function ErasureReviewCard({ item }) {
       refresh();
       setPending(null);
       setNote("");
-      toast.success("Recorded");
+      toast.success(t("recordedToast"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be recorded."),
+    onError: (error) => toast.error(error?.message || t("couldNotBeRecorded")),
   });
 
   const complete = useMutation({
@@ -51,10 +51,10 @@ export default function ErasureReviewCard({ item }) {
       refresh();
       setPending(null);
       setConfirmation("");
-      if (result.status === "completed") toast.success("Erasure completed and checked");
-      else toast.warning("Erasure carried out, but some records remain");
+      if (result.status === "completed") toast.success(t("erasureCompletedChecked"));
+      else toast.warning(t("erasureCarriedOutSomeRemain"));
     },
-    onError: (error) => toast.error(error?.message || "The erasure could not be completed."),
+    onError: (error) => toast.error(error?.message || t("erasureCompleteFailed")),
   });
 
   const scope = SCOPE_COPY[item.scope] || SCOPE_COPY.account;
@@ -64,12 +64,12 @@ export default function ErasureReviewCard({ item }) {
       <div className="flex flex-wrap items-center gap-2">
         <RequestStatus status={item.status} />
         <span className="text-xs text-muted-foreground">
-          {scope.label} · {when(item.created_date)}
+          {t(scope.label)} · {when(item.created_date)}
         </span>
       </div>
 
       <h3 className="mt-3 font-display text-lg text-foreground">
-        {item.requester_name || "Requester"}{" "}
+        {item.requester_name || t("requesterFallback")}{" "}
         <span className="text-sm font-normal text-muted-foreground">
           {item.requester_email ? `· ${item.requester_email}` : ""} · {item.requester_role}
         </span>
@@ -81,10 +81,10 @@ export default function ErasureReviewCard({ item }) {
           <dd className="text-foreground">{item.care_space_name || item.subject_name || "—"}</dd>
         </div>
         <div className="flex gap-2">
-          <dt className="w-28 shrink-0 text-muted-foreground">Authority</dt>
+          <dt className="w-28 shrink-0 text-muted-foreground">{t("authorityLabel")}</dt>
           <dd className={item.authority === "unclear" && !item.verified_at ? "text-destructive" : "text-foreground"}>
-            {AUTHORITY[item.authority] || item.authority}
-            {item.verified_at ? ` · confirmed ${when(item.verified_at)}` : ""}
+            {t(AUTHORITY[item.authority]) || item.authority}
+            {item.verified_at ? ` · ${t("confirmedOnDate", { date: when(item.verified_at) })}` : ""}
           </dd>
         </div>
         {item.reason ? (
@@ -104,8 +104,7 @@ export default function ErasureReviewCard({ item }) {
       {item.authority === "unclear" && !item.verified_at ? (
         <p className="mt-3 flex items-start gap-2 rounded-xl bg-destructive/5 px-3 py-2 text-xs text-destructive">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-          Authority is not established. This cannot be approved until someone confirms it, and
-          nothing will be deleted in the meantime.
+          {t("authorityNotEstablished")}
         </p>
       ) : null}
 
@@ -130,7 +129,7 @@ export default function ErasureReviewCard({ item }) {
                 setConfirmation("");
               }}
             >
-              {action.label}
+              {t(action.label)}
             </Button>
           ))}
         </div>
@@ -139,13 +138,11 @@ export default function ErasureReviewCard({ item }) {
       <Dialog open={!!pending} onOpenChange={(open) => !open && setPending(null)}>
         <DialogContent className="rounded-3xl">
           <DialogHeader>
-            <DialogTitle>{pending?.label}</DialogTitle>
+            <DialogTitle>{pending && t(pending.label)}</DialogTitle>
             <DialogDescription className="leading-relaxed">
               {pending?.action === "complete"
-                ? item.scope === "care_space"
-                  ? "This deletes every memory, photograph, recording, reminder and note in the care space, for every member. It cannot be undone."
-                  : "This clears the person's details from their membership and revokes their access. Shared memories stay."
-                : "This is recorded on the request and shown to the person who asked."}
+                ? item.scope === "care_space" ? t("deleteWholeCareSpaceWarning") : t("deleteAccountDetailsWarning")
+                : t("recordThisStepNote")}
             </DialogDescription>
           </DialogHeader>
 
@@ -182,7 +179,7 @@ export default function ErasureReviewCard({ item }) {
 
           <DialogFooter>
             <Button variant="ghost" className="rounded-full" onClick={() => setPending(null)}>
-              Cancel
+              {t("cancel")}
             </Button>
             <Button
               className="rounded-full"
@@ -193,7 +190,7 @@ export default function ErasureReviewCard({ item }) {
               {decide.isPending || complete.isPending ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" strokeWidth={1.8} />
               ) : null}
-              {pending?.action === "complete" ? "Carry out erasure" : "Record this step"}
+              {pending?.action === "complete" ? t("carryOutErasureButton") : t("recordThisStepButton")}
             </Button>
           </DialogFooter>
         </DialogContent>

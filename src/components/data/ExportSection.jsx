@@ -22,12 +22,12 @@ export default function ExportSection() {
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["exports"] });
       if (result.status === "failed") {
-        toast.error(result.error || "The export could not be prepared.");
+        toast.error(result.error || t("exportFailedNotice"));
       } else {
-        toast.success("Your export is ready to download");
+        toast.success(t("exportReady"));
       }
     },
-    onError: (error) => toast.error(error?.message || "That could not be started."),
+    onError: (error) => toast.error(error?.message || t("exportStartFailed")),
   });
 
   const items = data?.items || [];
@@ -39,15 +39,13 @@ export default function ExportSection() {
       <div className="rounded-3xl border border-border/70 bg-card p-6">
         <h2 className="font-display text-xl text-foreground">{t("downloadACopy")}</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          Everything in this care space, in folders you can open without Demean: memories in full,
-          the original photographs and voice recordings, their transcripts, reminders, routines,
-          people and places. An index explains how it is organised.
+          {t("exportIntroBody")}
         </p>
 
         <ul className="mt-4 space-y-1.5 text-sm text-muted-foreground">
-          <li>· Photographs and recordings are the original files, not compressed previews.</li>
-          <li>· The archive is private to you and is not a link that expires.</li>
-          <li>· Anything that could not be included is listed inside the archive, with the reason.</li>
+          <li>· {t("exportBullet1")}</li>
+          <li>· {t("exportBullet2")}</li>
+          <li>· {t("exportBullet3")}</li>
         </ul>
 
         <Button
@@ -60,7 +58,7 @@ export default function ExportSection() {
           ) : (
             <Download className="mr-2 h-4 w-4" strokeWidth={1.8} />
           )}
-          {start.isPending ? "Preparing your export…" : "Prepare an export"}
+          {start.isPending ? t("preparingExport") : t("prepareExport")}
         </Button>
         {start.isPending ? (
           <p className="mt-3 text-xs text-muted-foreground" role="status">
@@ -69,7 +67,7 @@ export default function ExportSection() {
         ) : null}
       </div>
 
-      {isLoading ? <p className="text-sm text-muted-foreground">Loading your exports…</p> : null}
+      {isLoading ? <p className="text-sm text-muted-foreground">{t("loadingExportsEllipsis")}</p> : null}
 
       {!isLoading && items.length === 0 ? (
         <EmptyState

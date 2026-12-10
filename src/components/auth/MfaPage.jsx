@@ -9,6 +9,7 @@ import { MfaManage } from "@/components/auth/MfaManage";
 import { MfaHeader, MfaNotice, MfaScreen, useAppInfo } from "@/components/auth/MfaParts";
 import { finishSignIn, resumeMfa, signInToManageMfa, signInWithProvider } from "@/lib/authMfaFlow";
 import { safeReturnTo } from "@/lib/authReturnTo";
+import { useLanguage } from "@/lib/language";
 
 const PROVIDERS = [
   { id: "google", flag: "enable_google_login", name: "Google" },
@@ -55,6 +56,7 @@ export function MfaPage() {
 
 // Changing two-factor settings starts with a fresh sign-in, then a code from an enrolled method.
 function ConfirmIdentity({ returnTo, onChallenge, initialError }) {
+  const { t } = useLanguage();
   const info = useAppInfo();
   const options = info ? info.auth_config || {} : null;
   const [email, setEmail] = useState("");
@@ -79,7 +81,7 @@ function ConfirmIdentity({ returnTo, onChallenge, initialError }) {
 
   return (
     <>
-      <MfaHeader title={info && `Welcome to ${info.name || "the app"}`} description="Sign in to continue" />
+      <MfaHeader title={info && t("welcomeToApp", { name: info.name || t("thisApp") })} description={t("signInToContinue")} />
       <MfaNotice error={error} />
       {!options && !error && <Loader2 className="mx-auto w-6 h-6 animate-spin text-muted-foreground" />}
       {options && (
@@ -87,18 +89,18 @@ function ConfirmIdentity({ returnTo, onChallenge, initialError }) {
           {providers.map((provider) => (
             <Button key={provider.id} variant="outline" className="w-full h-12 text-sm font-medium" onClick={() => withProvider(provider.id)}>
               {provider.id === "google" && <GoogleIcon className="w-5 h-5 mr-2" />}
-              Continue with {provider.name}
+              {t("continueWithProvider", { provider: provider.name })}
             </Button>
           ))}
           {(options.enable_sso_login || options.use_workspace_sso) && (
             <Button variant="outline" className="w-full h-12 text-sm font-medium" onClick={() => withProvider("sso")}>
-              Continue with SSO
+              {t("continueWithSso")}
             </Button>
           )}
           {options.enable_username_password && (
             <form onSubmit={submit} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="mfa-email">Email</Label>
+                <Label htmlFor="mfa-email">{t("email")}</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
                   <Input id="mfa-email" type="email" autoComplete="email" placeholder="you@example.com" value={email}
@@ -106,7 +108,7 @@ function ConfirmIdentity({ returnTo, onChallenge, initialError }) {
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="mfa-password">Password</Label>
+                <Label htmlFor="mfa-password">{t("password")}</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
                   <Input id="mfa-password" type="password" autoComplete="current-password" placeholder="••••••••" value={password}
@@ -115,7 +117,7 @@ function ConfirmIdentity({ returnTo, onChallenge, initialError }) {
               </div>
               <Button type="submit" className="w-full h-12 font-medium" disabled={busy}>
                 {busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                Continue
+                {t("continueAction")}
               </Button>
             </form>
           )}
