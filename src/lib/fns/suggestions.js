@@ -98,7 +98,9 @@ export const listSuggestions = createServerFn({ method: "GET" })
   });
 
 /**
- * Proposes tags and, only when the text describes one, a daily routine.
+ * Proposes tags and, only when the text describes one, a daily reminder.
+ * (It creates a Reminder, not a Routine. This comment said routine for a
+ * long time, and so did the status doc.)
  * It reads one memory from this care space and writes nothing but the proposal.
  */
 export const suggestForMemory = createServerFn({ method: "POST" })
