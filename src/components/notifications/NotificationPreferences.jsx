@@ -76,10 +76,15 @@ export default function NotificationPreferences({ className = "" }) {
       <fieldset className="mt-4 space-y-2" disabled={!form.enabled}>
         <legend className="text-sm font-medium text-muted-foreground">{t("whatToTellMeAbout")}</legend>
         {NOTIFICATION_TYPES.map((type) => (
-          <label key={type.key} className="flex items-center gap-3 rounded-2xl px-2 py-2 text-base text-foreground">
+          // The row is the target, not the 20px box inside it. It was 40px
+          // tall, just under the 44 the patient screens are meant to honour.
+          <label
+            key={type.key}
+            className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl px-2 py-2 text-base text-foreground"
+          >
             <input
               type="checkbox"
-              className="h-5 w-5 rounded border-input"
+              className="h-6 w-6 rounded border-input"
               checked={form.types.includes(type.key)}
               onChange={() => toggleType(type.key)}
             />

@@ -48,7 +48,34 @@ const EXTENSIONS = {
   "audio/wav": "wav",
 };
 
-function extensionFor(uri, contentType) {
+/**
+ * What the bytes actually are, which is not always what they are called.
+ *
+ * Measured on a real export: a photograph arrived as
+ * `01-on-the-church-steps.png` holding JPEG data, because the name and the
+ * stored content type both said PNG and only the file disagreed. The archive
+ * promises "the original files", so the name has to match what is inside;
+ * sniffing is the only source here that cannot be wrong.
+ */
+function sniff(bytes) {
+  if (!bytes || bytes.length < 12) return "";
+  const b = bytes;
+  const ascii = (start, text) => [...text].every((ch, i) => b[start + i] === ch.charCodeAt(0));
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "jpg";
+  if (b[0] === 0x89 && ascii(1, "PNG")) return "png";
+  if (ascii(0, "GIF8")) return "gif";
+  if (ascii(0, "RIFF") && ascii(8, "WEBP")) return "webp";
+  if (ascii(0, "RIFF") && ascii(8, "WAVE")) return "wav";
+  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return "webm";
+  if (ascii(4, "ftyp")) return ascii(8, "M4A") ? "m4a" : "mp4";
+  if (ascii(0, "ID3") || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0)) return "mp3";
+  if (ascii(0, "OggS")) return "ogg";
+  return "";
+}
+
+function extensionFor(uri, contentType, bytes) {
+  const sniffed = sniff(bytes);
+  if (sniffed) return sniffed;
   const type = String(contentType || "").split(";")[0].trim().toLowerCase();
   if (EXTENSIONS[type]) return EXTENSIONS[type];
   const match = /\.([a-z0-9]{2,5})(?:$|\?)/i.exec(String(uri || ""));
@@ -179,7 +206,7 @@ export async function buildExport(base44, access) {
           });
           continue;
         }
-        const fileName = `${stem}.${extensionFor(asset.file_uri, contentType)}`;
+        const fileName = `${stem}.${extensionFor(asset.file_uri, contentType, bytes)}`;
         zip.add(`memories/${folder}/${audio ? "audio" : "photos"}/${fileName}`, bytes);
         mediaBytes += bytes.length;
         mediaFiles += 1;
