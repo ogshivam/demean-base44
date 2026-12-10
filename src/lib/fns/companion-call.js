@@ -271,6 +271,19 @@ export const startCompanionCall = createServerFn({ method: "POST" })
       // Their own words from a conversation they chose to keep. A fact about
       // what was said, not an instruction - and never from one they declined.
       last ? `When you last spoke${last.on ? ` on ${last.on}` : ""}, this is what it was about: ${last.note} You may mention it warmly once, and let them lead from there.` : "",
+      // Measured on the live app: asked to write down a reminder, the companion
+      // said "I'll write that down, you can check it" while the tool had
+      // answered needs_detail and nothing had been written. Telling someone
+      // with memory difficulty that a thing is handled when it is not is the
+      // worst thing this app can do, because they cannot check.
+      "NEVER say you have written something down, marked something done or passed a message to the family unless the tool has answered and confirmed it.",
+      "If a tool asks you for a missing detail, ask the person that question in their own language instead of saying it is done.",
+      "If a tool says it could not do the thing, say so plainly and kindly.",
+      // The server deliberately refuses to invent a day - a misheard "Tuesday"
+      // must not land silently on today. But the model is told today's date
+      // above, so for "this afternoon" or "tonight" it can supply the date
+      // itself rather than asking a question it already knows the answer to.
+      `When you write down a one-off reminder you must send its date as YYYY-MM-DD. If they say today, this morning, this afternoon or tonight, that date is ${zonedNow(timeZone).date}. Only ask which day when you genuinely cannot tell.`,
     ]
       .filter(Boolean)
       .join(" ") + (await openingBrief(access, db));
