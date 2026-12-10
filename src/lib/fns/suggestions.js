@@ -66,6 +66,10 @@ function shape(row) {
 async function ownedMemory(db, access, memoryId) {
   const memory = await db.Memory.get(memoryId).catch(() => null);
   if (!memory || memory.care_space_id !== access.space.id || memory.archived === true) throw fail(404, "That memory could not be found.");
+  // A caregiver-only memory is not the patient's to see, and neither is
+  // anything a model wrote about it. Every suggestion endpoint comes through
+  // here, so the rule lives here rather than at four call sites.
+  if (access.role === "patient" && memory.visibility === "caregiver") throw fail(404, "That memory could not be found.");
   return memory;
 }
 

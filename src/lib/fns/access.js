@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
-import { CONTRIBUTOR_GRANTS, RESOURCES, sanitizeGrants } from "@/lib/permissions";
+import { CONTRIBUTOR_GRANTS, RESOURCES, canOpenCaregiverDashboard, sanitizeGrants } from "@/lib/permissions";
 import {
   audit,
   fail,
@@ -343,7 +343,11 @@ export const listCircle = createServerFn({ method: "POST" })
         full_name: member.full_name || "Family member",
         relation: member.relation || "",
         role: member.role,
-        email: access.role === "patient" ? "" : member.email || "",
+        // An address is shown to the people who run the care space, nobody
+        // else. It used to be blanked for the patient alone, which left a
+        // contributor - an outside family member whose whole role is
+        // submitting one story - holding every caregiver's email address.
+        email: canOpenCaregiverDashboard(access.role) ? member.email || "" : "",
         photo_url: photos[member.id] || "",
         voice_url: voices[member.id] || "",
         memory_count: together,

@@ -589,10 +589,14 @@ export const findSimilarMemories = createServerFn({ method: "POST" })
     const myTitle = words(data.title);
     if (!mine.size) return { items: [] };
 
-    const page = await db.Memory.filter(
-      { care_space_id: access.space.id, archived: { $ne: true } },
-      { sort: "-created_date", limit: 200 },
-    );
+    // The same rule listMemories has always applied: a caregiver-only memory
+    // is not part of the patient's world at all. Without it, "you may have
+    // written this already" handed a patient the title and a 140-character
+    // excerpt of a memory written to be kept from them.
+    const similarFilter = { care_space_id: access.space.id, archived: { $ne: true } };
+    if (access.role === "patient") similarFilter.visibility = { $ne: "caregiver" };
+
+    const page = await db.Memory.filter(similarFilter, { sort: "-created_date", limit: 200 });
 
     const items = (page.items || [])
       .filter((memory) => memory.id !== data.exclude_id)

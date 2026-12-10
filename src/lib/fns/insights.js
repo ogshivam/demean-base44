@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
-import { requireActiveMember, zonedNow } from "@/lib/server/access.server";
+import { fail, requireActiveMember, zonedNow } from "@/lib/server/access.server";
+import { canOpenCaregiverDashboard } from "@/lib/permissions";
 import { recordAiJob } from "@/lib/server/ai-job.server";
 import { sha256Hex } from "@/lib/server/tokens.server";
 import { occursOn } from "@/lib/recurrence";
@@ -152,6 +153,14 @@ export const getCaregiverBriefing = createServerFn({ method: "POST" })
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
     const db = base44.asServiceRole.entities;
+    // The same gate the caregiver dashboard has carried all along
+    // (`today.js`, getCaregiverDashboard). Without it this endpoint was
+    // reachable by a patient, who holds memories.view and checkins.view, and
+    // it answered with a model's summary of the last forty memories - a
+    // caregiver-only memory being exactly the kind of thing a family writes
+    // down *because* the patient should not read it.
+    if (!canOpenCaregiverDashboard(access.role)) throw fail(403, "This briefing is for caregivers.");
+
     const now = zonedNow(access.space.timezone || "UTC");
 
     const [reminderPage, memoryPage, priorityPage, checkInPage] = await Promise.all([
@@ -280,6 +289,9 @@ export const getRoutineAdvice = createServerFn({ method: "POST" })
     const access = await requireActiveMember(base44, context.user);
     const db = base44.asServiceRole.entities;
     const now = zonedNow(access.space.timezone || "UTC");
+
+    // Caregivers only, for the same reason as the briefing above.
+    if (!canOpenCaregiverDashboard(access.role)) throw fail(403, "This advice is for caregivers.");
 
     if (!access.can("reminders", "view")) {
       return { ai_available: false, observations: [], suggestions: [], cached: false, limited: false };
