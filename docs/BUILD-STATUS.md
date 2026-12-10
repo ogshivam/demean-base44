@@ -22,8 +22,8 @@ in `docs/PRD-COMPANION-AGENT.md`.
 | Family stories | Built | Contributor submits with photos/audio → caregiver returns or approves → approved story becomes a memory, with notes and audit. |
 | Voice check-ins | Built | Patient speaks or types three fixed questions, reviews and can delete before saving, opt-out always wins; caregiver queue with an AI draft summary that must be approved, and "keep as a memory". |
 | Notifications | Built (push partial) | Per-person, per-space preferences, quiet hours, patient pause, generic copy with no memory text, intent and delivery logging. Real-device push not yet verified. |
-| AI | Built | Caregiver daily briefing, routine advice, memory organisation suggestions — all grounded in the space's own records, cached, bounded, no medical claims. |
-| Narration | Built | "Listen to this memory" with speed, replay, stop, transcript, device-voice fallback. |
+| AI | Built | Caregiver daily briefing, routine advice, memory organisation suggestions — all grounded in the space's own records, cached, no medical claims. Every endpoint that spends the owner's credits is now capped per person per hour, and the daily insight budget counts per person rather than per care space, so one heavy reader cannot spend the family's whole day. |
+| Narration | Built | "Listen to this memory" with speed, replay, stop, transcript, device-voice fallback. Capped per person; it shares the `transcription` job type because `AIJob.job_type` has no `narration` value and this repo must not edit the entity. |
 | Care engagement | Built | Factual counts of check-ins, follow-ups, routines not marked, shared check-ins; dismiss and annotate. |
 | Moments (patient) | Built | Pinned, on-this-date and newest memories one at a time; nothing moves until "Play slowly"; caregiver pin / keep-out per memory. |
 | Care trends | Built | Eight weeks of routines done, check-ins, chats and memories added, with the records behind every week. |
@@ -34,7 +34,7 @@ in `docs/PRD-COMPANION-AGENT.md`.
 | Accessibility | Built | Large targets, focus rings, high-contrast and text-size modes, reduced-motion, text labels beside every state. |
 | Unified search | Built | One box across memories, reminders, routines and people, permission-aware per resource; a patient's search never reaches a caregiver-only memory. |
 | Suggestions | Built | Tags, the people and place a memory names, a date it states, or a routine — each proposed, never applied without a caregiver's confirmation. |
-| Localisation | Built | `en`, `hi`, `mr` at 729 keys each, every screen. Placeholders verified identical across the three. The Hindi and Marathi were written by a model and want a native speaker's pass before launch. |
+| Localisation | Built | `en`, `hi`, `mr` at 832 keys each, identical key order, placeholders verified identical across the three. Every patient screen is covered, including the companion's own topic prompts and fallback answers, which the server used to build in English. Caregiver screens are covered except the auth and MFA flow (`src/components/auth/*`, 15 files with no `lib/language` import at all) and the two error boundaries. The Hindi and Marathi were written by a model and want a native speaker's pass before launch. |
 | Offline | Partial | Read-only cached copy and push service worker; no write reconciliation. |
 
 ## B. What is not built, or not finished

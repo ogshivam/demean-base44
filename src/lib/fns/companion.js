@@ -6,6 +6,7 @@ import { DEFAULT_TOPICS, routeQuestion } from "@/lib/companion-facts";
 import { buildCompanionFacts } from "@/lib/server/companion-facts.server";
 import { audit, requireMember } from "@/lib/server/access.server";
 import { answerInLanguage, understandAnyLanguage } from "@/lib/languages";
+import { translate } from "@/lib/translate";
 
 // The companion answers from the family's own records and nothing else. Each
 // question fetches only the topics it is about, through the same permission-
@@ -13,11 +14,11 @@ import { answerInLanguage, understandAnyLanguage } from "@/lib/languages";
 const COMPANION_HOURLY_LIMIT = 12;
 const HOUR = 60 * 60 * 1000;
 
-const UNKNOWN_ANSWER = "I don't know that one. It may be worth asking your family about it.";
-
 export const getCompanion = createServerFn({ method: "GET" })
   .middleware([requireUser])
-  .handler(async ({ context }) => {
+  .validator(z.object({ language: z.enum(["en", "hi", "mr"]).default("en") }))
+  .handler(async ({ data, context }) => {
+    const t = (key, params) => translate(data.language, key, params);
     const base44 = context.getBase44();
     const access = await requireMember(base44, context.user, "memories", "view");
     const db = base44.asServiceRole.entities;
@@ -32,14 +33,14 @@ export const getCompanion = createServerFn({ method: "GET" })
     const prompts = memories
       .slice(0, 3)
       .filter((memory) => memory.title)
-      .map((memory) => `Tell me about: ${memory.title}`);
+      .map((memory) => t("companionTellAbout", { title: memory.title }));
     const people = [...new Set(memories.flatMap((memory) => memory.people || []))].slice(0, 2);
-    people.forEach((name) => prompts.push(`Who is ${name}?`));
+    people.forEach((name) => prompts.push(t("companionWhoIs", { name })));
 
     // Only offer a question the checked, shared records can actually answer.
     const extras = await buildCompanionFacts(access, db, ["address", "contacts", "people"]);
-    if (extras.facts.address) prompts.push("Where do I live?");
-    if (extras.facts.contacts?.length) prompts.push("Who can I call for help?");
+    if (extras.facts.address) prompts.push(t("companionWhereLive"));
+    if (extras.facts.contacts?.length) prompts.push(t("companionWhoCallHelp"));
 
     return {
       role: access.role,
@@ -54,6 +55,7 @@ export const askCompanion = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(z.object({ question: z.string().min(2).max(300), language: z.enum(["en", "hi", "mr"]).default("en") }))
   .handler(async ({ data, context }) => {
+    const unknownAnswer = translate(data.language, "companionUnknownAnswer");
     const base44 = context.getBase44();
     const access = await requireMember(base44, context.user, "memories", "view");
     const db = base44.asServiceRole.entities;
@@ -66,7 +68,7 @@ export const askCompanion = createServerFn({ method: "POST" })
     const retrieveMs = Date.now() - startedAt;
 
     if (!bundle.text) {
-      return { answer: UNKNOWN_ANSWER, grounded: false, sources: [], missing: bundle.missing, limited: false };
+      return { answer: unknownAnswer, grounded: false, sources: [], missing: bundle.missing, limited: false };
     }
 
     // Companion questions are credit-spending requests. Count only this
@@ -82,7 +84,7 @@ export const askCompanion = createServerFn({ method: "POST" })
     });
     if (used >= COMPANION_HOURLY_LIMIT) {
       return {
-        answer: "Let's take a short break. You can ask another question in a little while.",
+        answer: translate(data.language, "companionTakeBreak"),
         grounded: false,
         sources: [],
         limited: true,
@@ -214,7 +216,7 @@ export const askCompanion = createServerFn({ method: "POST" })
     });
 
     const verified = outcome.verified;
-    const safeAnswer = verified ? outcome.answer || UNKNOWN_ANSWER : UNKNOWN_ANSWER;
+    const safeAnswer = verified ? outcome.answer || unknownAnswer : unknownAnswer;
     // Operational facts only: how long it took and how many records were read.
     // Never the question, the answer, an address, a number or a health note.
     await db.AIJob.update(job.id, {

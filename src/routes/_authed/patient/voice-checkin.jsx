@@ -45,7 +45,7 @@ function PatientVoiceCheckInPage() {
         className="inline-flex min-h-[2.75rem] items-center gap-2 text-lg font-medium text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-        Today
+        {t("today")}
       </Link>
 
       {data.schedule.patient_opt_out ? (
@@ -60,7 +60,7 @@ function PatientVoiceCheckInPage() {
             disabled={optOut.isPending}
           >
             {optOut.isPending ? <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" aria-hidden="true" /> : null}
-            Turn them back on
+            {t("turnThemBackOn")}
           </Button>
         </section>
       ) : !data.can_check_in ? (

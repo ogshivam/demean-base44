@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authed/patient/companion")({
 
 function CompanionPage() {
   const { language, t } = useLanguage();
-  const { data } = useQuery({ queryKey: ["companion"], queryFn: () => getCompanion() });
+  const { data } = useQuery({ queryKey: ["companion", language], queryFn: () => getCompanion({ data: { language } }) });
   const [question, setQuestion] = useState("");
   const [exchange, setExchange] = useState(null);
   const [reminderOpen, setReminderOpen] = useState(false);

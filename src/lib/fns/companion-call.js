@@ -7,6 +7,7 @@ import { NOTE_LIMIT, safeOpeningNote } from "@/lib/transcript-turns";
 import { answerInLanguage } from "@/lib/languages";
 import { DEFAULT_TOPICS, briefFromFacts } from "@/lib/companion-facts";
 import { buildCompanionFacts } from "@/lib/server/companion-facts.server";
+import { overAiLimit, recordAiJob } from "@/lib/server/ai-job.server";
 
 // The spoken companion. A call is only opened when the family has agreed to it
 // and the person has not turned it away; every call is recorded as a session so
@@ -427,8 +428,22 @@ export const saveCompanionConversation = createServerFn({ method: "POST" })
         // saved by this point, so a failed model call - or an `opening_note`
         // column that has not been applied to the entity yet - must not tell
         // the person their conversation was lost when it was not.
-        const note = await openingNoteFor(base44, transcript, data.language).catch(() => "");
-        if (note) await db.AgentSession.update(row.id, { opening_note: note }).catch(() => {});
+        //
+        // Capped as well. Opening a call is capped at twelve an hour, but
+        // *saving* one is a separate handler with its own door, so without
+        // this a caller could post transcripts in a loop and spend the
+        // owner's credits without ever opening a call.
+        const spent = await overAiLimit(base44, access, context.user.id, "companion_answer");
+        const note = spent ? "" : await openingNoteFor(base44, transcript, data.language).catch(() => "");
+        if (note) {
+          await db.AgentSession.update(row.id, { opening_note: note }).catch(() => {});
+          await recordAiJob(base44, access, {
+            job_type: "companion_answer",
+            status: "succeeded",
+            input_summary: "Opening note from a spoken conversation",
+            output_summary: note.slice(0, 300),
+          });
+        }
       }
     }
 

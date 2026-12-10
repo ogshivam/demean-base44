@@ -42,6 +42,10 @@ const usageLast24h = async (base44, access) => {
   const since = new Date(Date.now() - DAY).toISOString();
   const used = await base44.asServiceRole.entities.AIJob.count({
     care_space_id: access.space.id,
+    // Counted per person, not per space. A space-wide count let one heavy
+    // reader spend the whole family's day of credits and leave everybody
+    // else with "no AI today" through no fault of their own.
+    actor_user_id: access.member?.user_id || "",
     created_date: { $gte: since },
   });
   return { used, limit: AI_DAILY_LIMIT };

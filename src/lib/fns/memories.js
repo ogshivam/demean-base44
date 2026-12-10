@@ -385,8 +385,20 @@ export const transcribeVoiceNote = createServerFn({ method: "POST" })
     const asset = await ownedAsset(base44, access, data.asset_id);
     if (asset.kind !== "audio") throw fail(400, "Only a recording can be transcribed.");
 
+    // Spends the owner's credits. Permission to edit a memory is not
+    // permission to transcribe the same recording in a loop.
+    if (await overAiLimit(base44, access, context.user.id, "transcription")) {
+      throw fail(429, "A good many recordings have been written down in the last hour. Please try again a little later.");
+    }
+
     const transcript = await base44.asServiceRole.integrations.Core.TranscribeAudio({
       audio_url: asset.file_uri,
+    });
+    await recordAiJob(base44, access, {
+      job_type: "transcription",
+      status: "succeeded",
+      input_summary: `Voice note on: ${asset.memory_id}`,
+      output_summary: String(transcript || "").trim().slice(0, 300),
     });
     await audit(base44, access, {
       action: "memory.transcribed",
@@ -636,8 +648,19 @@ export const transcribeOwnRecording = createServerFn({ method: "POST" })
     const access = await requireMember(base44, context.user, "memories", "view");
     const { asset } = await writableRecording(base44, access, context.user, data.asset_id);
 
+    // Same cap as the caregiver path above, for the same reason.
+    if (await overAiLimit(base44, access, context.user.id, "transcription")) {
+      throw fail(429, "A good many recordings have been written down in the last hour. Please try again a little later.");
+    }
+
     const transcript = await base44.asServiceRole.integrations.Core.TranscribeAudio({
       audio_url: asset.file_uri,
+    });
+    await recordAiJob(base44, access, {
+      job_type: "transcription",
+      status: "succeeded",
+      input_summary: `Own recording on: ${asset.memory_id}`,
+      output_summary: String(transcript || "").trim().slice(0, 300),
     });
     await audit(base44, access, {
       action: "memory.transcribed",

@@ -86,7 +86,7 @@ export default function VoiceQuestionInput({ onChange, maxLength = 300, disabled
           ) : (
             <Mic className="mr-2 h-6 w-6" strokeWidth={1.8} />
           )}
-          {listening ? "Stop listening" : finalText ? "Speak again" : "Start speaking"}
+          {listening ? t("speechStopListening") : finalText ? t("speechSpeakAgain") : t("startTalking")}
         </Button>
 
         {listening ? (

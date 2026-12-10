@@ -2,9 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-// language.jsx is JSX and imports through the @/ alias, so the rule is checked
-// against the source rather than by importing it.
-const source = readFileSync(new URL("../src/lib/language.jsx", import.meta.url), "utf8");
+// translate.js imports through the @/ alias, so the rule is checked against
+// the source rather than by importing it. It lives in its own module because
+// server functions need the same lookup without React: there is one copy of
+// this fallback chain in the app, and this is it.
+const source = readFileSync(new URL("../src/lib/translate.js", import.meta.url), "utf8");
 
 test("translate falls back to an empty string, not undefined", () => {
   // today.js returns greeting_key, so a key now arrives from the server. A

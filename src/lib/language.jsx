@@ -2,18 +2,8 @@ import { createContext, useContext, useEffect, useId, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { toast } from "sonner";
-
-import en from "@/locales/en.json";
-import hi from "@/locales/hi.json";
-import mr from "@/locales/mr.json";
-
-const words = { en, hi, mr };
-
-// The last `|| ""` is not belt-and-braces: a key can now arrive from a server
-// function (today.js returns greeting_key), and a stale cached response or an
-// older deployed version supplies none. Without it, `undefined.replace` would
-// white-screen the patient's Today screen.
-const translate = (language, key, params = {}) => (words[language]?.[key] || words.en[key] || key || "").replace(/\{(\w+)\}/g, (match, name) => Object.hasOwn(params, name) ? String(params[name]) : match);
+import { isLanguage } from "@/lib/languages";
+import { translate } from "@/lib/translate";
 
 const LanguageContext = createContext({ language: "en", setLanguage: () => {}, t: (key, params) => translate("en", key, params) });
 export const useLanguage = () => useContext(LanguageContext);
@@ -22,14 +12,14 @@ export function LanguageProvider({ children }) {
   const { user } = useAuth();
   const [language, setLanguage] = useState("en");
   useEffect(() => {
-    try { const saved = localStorage.getItem("demean-language"); if (words[saved]) setLanguage(saved); } catch { /* Device storage is optional. */ }
+    try { const saved = localStorage.getItem("demean-language"); if (isLanguage(saved)) setLanguage(saved); } catch { /* Device storage is optional. */ }
   }, []);
   useEffect(() => {
-    if (user?.preferred_language && words[user.preferred_language]) setLanguage(user.preferred_language);
+    if (user?.preferred_language && isLanguage(user.preferred_language)) setLanguage(user.preferred_language);
   }, [user?.id, user?.preferred_language]);
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   const selectLanguage = (value) => {
-    if (!words[value]) return;
+    if (!isLanguage(value)) return;
     setLanguage(value);
     try { localStorage.setItem("demean-language", value); } catch { /* Keep the preference for this visit. */ }
     if (user) base44.auth.updateMe({ preferred_language: value }).catch(() => toast.error("Language was changed on this device but could not be saved to your account."));

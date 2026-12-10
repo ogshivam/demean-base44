@@ -8,16 +8,26 @@ import { listReminderDrafts, resolveReminderDraft } from "@/lib/fns/reminder-dra
 import { saveReminder } from "@/lib/fns/reminders";
 import { forgetReminderRequest, reminderRequestId } from "@/lib/reminder-request-id";
 import { useLanguage } from "@/lib/language";
+import { speechLanguageTag } from "@/lib/languages";
 import QueryError from "@/components/common/QueryError";
 
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+// Native Intl, not a hand-rolled weekday-name table: it already knows the
+// Hindi and Marathi weekday names, and stays correct if a fourth language
+// joins without another translation key.
+const weekdayName = (language, weekday) =>
+  new Intl.DateTimeFormat(speechLanguageTag(language), { weekday: "long" }).format(
+    new Date(Date.UTC(2024, 0, 7 + (Number(weekday) || 0))), // 2024-01-07 is a Sunday
+  );
 
-function repeatWords(draft) {
-  if (draft.recurrence === "daily") return "Every day";
-  if (draft.recurrence === "weekly") return `Every ${WEEKDAYS[draft.weekday] || "week"}`;
-  if (draft.recurrence === "monthly") return `Every month on day ${draft.month_day || 1}`;
-  if (draft.recurrence === "custom") return `Every ${draft.interval_count} ${draft.interval_unit}`;
-  return draft.date ? `Once, on ${draft.date}` : "Once";
+const UNIT_KEY = { days: "unitDays", weeks: "unitWeeks", months: "unitMonths" };
+
+function repeatWords(draft, t, language) {
+  if (draft.recurrence === "daily") return t("everyDay");
+  if (draft.recurrence === "weekly") return t("repeatEveryWeekday", { weekday: weekdayName(language, draft.weekday) });
+  if (draft.recurrence === "monthly") return t("repeatEveryMonthDay", { day: draft.month_day || 1 });
+  if (draft.recurrence === "custom")
+    return t("repeatEveryInterval", { count: draft.interval_count, unit: t(UNIT_KEY[draft.interval_unit] || "unitDays") });
+  return draft.date ? t("repeatOnceOn", { date: draft.date }) : t("repeatOnce");
 }
 
 /**
@@ -27,7 +37,7 @@ function repeatWords(draft) {
  * request id, so a retry cannot create it twice.
  */
 export default function CompanionReminderDraftCard() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const queryClient = useQueryClient();
   const { data, isError, refetch } = useQuery({ queryKey: ["reminder-drafts"], queryFn: () => listReminderDrafts() });
   const draft = data?.items?.[0] || null;
@@ -79,7 +89,7 @@ export default function CompanionReminderDraftCard() {
       return saved;
     },
     onSuccess: refresh,
-    onError: (saveError) => setError(saveError?.message || "That reminder could not be saved."),
+    onError: (saveError) => setError(saveError?.message || t("reminderDraftSaveFailed")),
   });
 
   if (isError) return <QueryError retry={refetch} />;
@@ -123,7 +133,7 @@ export default function CompanionReminderDraftCard() {
 
         <div className="flex flex-wrap items-end gap-4">
           <div className="space-y-2">
-            <Label htmlFor="draft-time">At</Label>
+            <Label htmlFor="draft-time">{t("draftAtLabel")}</Label>
             <Input
               id="draft-time"
               type="time"
@@ -134,7 +144,7 @@ export default function CompanionReminderDraftCard() {
           </div>
           {draft.recurrence === "once" || draft.recurrence === "custom" ? (
             <div className="space-y-2">
-              <Label htmlFor="draft-date">On</Label>
+              <Label htmlFor="draft-date">{t("draftOnLabel")}</Label>
               <Input
                 id="draft-date"
                 type="date"
@@ -144,7 +154,7 @@ export default function CompanionReminderDraftCard() {
               />
             </div>
           ) : null}
-          <p className="pb-4 text-base text-muted-foreground">{repeatWords(draft)}</p>
+          <p className="pb-4 text-base text-muted-foreground">{repeatWords(draft, t, language)}</p>
         </div>
 
         {error ? (
@@ -160,7 +170,7 @@ export default function CompanionReminderDraftCard() {
             disabled={!ready || save.isPending}
             onClick={() => save.mutate()}
           >
-            {save.isPending ? "Saving…" : "Save this reminder"}
+            {save.isPending ? t("saving") : t("saveThisReminder")}
           </Button>
           <Button
             type="button"

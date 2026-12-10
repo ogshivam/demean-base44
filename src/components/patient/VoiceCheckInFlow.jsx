@@ -124,7 +124,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
       <section className="rounded-3xl border border-border bg-card px-6 py-8 text-center">
         <p className="font-display text-2xl text-foreground">{t("alreadyChattedToday")}</p>
         <p className="mt-2 text-lg leading-relaxed text-muted-foreground">
-          {setup.today?.transcript ? "What you said is saved below in your family's check-in page." : "Nothing more is needed today."}
+          {setup.today?.transcript ? t("vcWhatYouSaidSaved") : t("vcNothingMoreNeeded")}
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-3">
           <Button className="min-h-[3rem] rounded-2xl text-base" onClick={() => setStep("review")}>
@@ -143,7 +143,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
       <section className="space-y-6">
         <div className="rounded-3xl border border-accent/25 bg-accent/[0.05] px-6 py-7">
           <p className="font-display text-3xl leading-snug text-foreground">
-            Hello{name ? ` ${name}` : ""}. Would you like to have a short chat?
+            {name ? t("vcHelloNamed", { name }) : t("vcHelloAnon")}
           </p>
           <p className="mt-2 text-lg leading-relaxed text-muted-foreground">
             {t("threeEasyQuestions")}
@@ -263,7 +263,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
             disabled={busy}
           >
             {save.isPending ? <Loader2 className="mr-2 h-5 w-5 motion-safe:animate-spin" aria-hidden="true" /> : null}
-            Save this
+            {t("vcSaveThis")}
           </Button>
           <Button variant="outline" className="min-h-[3.5rem] rounded-2xl text-lg" onClick={reset} disabled={busy}>
             <Trash2 className="mr-2 h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
@@ -288,7 +288,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
   return (
     <section className="space-y-6">
       <p className="text-base font-medium uppercase tracking-brand text-muted-foreground">
-        Question {index + 1} of {questions.length}
+        {t("vcQuestionOf", { index: index + 1, total: questions.length })}
       </p>
       <h1 className="font-display text-3xl leading-snug text-foreground">{question}</h1>
 
@@ -304,7 +304,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
             ) : (
               <Mic className="mr-3 h-6 w-6" strokeWidth={2} aria-hidden="true" />
             )}
-            {speech.listening ? "I am listening — tap when you are done" : "Tap to speak"}
+            {speech.listening ? t("vcListeningTapWhenDone") : t("vcTapToSpeak")}
           </Button>
           {speech.interimText ? (
             <p className="rounded-2xl bg-secondary/60 px-4 py-3 text-lg leading-relaxed text-foreground">{speech.interimText}</p>
@@ -324,7 +324,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
 
       <div className="space-y-2">
         <label htmlFor="answer" className="text-base font-medium text-muted-foreground">
-          {mode === "speak" ? "What was heard — change it if you like" : "Your answer"}
+          {mode === "speak" ? t("vcWhatWasHeard") : t("vcYourAnswer")}
         </label>
         <Textarea
           id="answer"
@@ -347,7 +347,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
               setIndex((current) => current - 1);
             }}
           >
-            Back
+            {t("vcBack")}
           </Button>
         ) : null}
         <Button
@@ -358,7 +358,7 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
             else setIndex((current) => current + 1);
           }}
         >
-          {last ? "See what would be saved" : "Next"}
+          {last ? t("vcSeeWhatWouldBeSaved") : t("next")}
         </Button>
       </div>
       <Button

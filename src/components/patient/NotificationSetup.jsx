@@ -18,9 +18,9 @@ export default function NotificationSetup() {
     setTested("");
     try {
       const result = await sendTestPush();
-      setTested(result.sent ? "Sent. It should appear at the top of the screen." : result.reason || "It could not be sent.");
+      setTested(result.sent ? t("pushSentTop") : result.reason || t("pushCouldNotSend"));
     } catch (error) {
-      setTested(error?.message || "It could not be sent.");
+      setTested(error?.message || t("pushCouldNotSend"));
     } finally {
       setTesting(false);
     }
@@ -40,7 +40,7 @@ export default function NotificationSetup() {
           disabled={testing}
         >
           {testing ? <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" aria-hidden="true" /> : null}
-          Send a test
+          {t("sendATest")}
         </Button>
         {tested ? (
           <p role="status" className="mt-2 text-base leading-relaxed text-muted-foreground">
@@ -61,8 +61,8 @@ export default function NotificationSetup() {
       </p>
       <p className="mt-2 text-base leading-relaxed text-muted-foreground">
         {needsInstall
-          ? "On iPhone, first add Demean to your Home Screen: tap Share, then Add to Home Screen. Open Demean from there, then turn notifications on."
-          : reason || "When your family adds something for today, this phone can tell you."}
+          ? t("iosAddToHomeScreen")
+          : reason || t("notifFamilyCanTell")}
       </p>
 
       {canEnable ? (
@@ -76,7 +76,7 @@ export default function NotificationSetup() {
           ) : (
             <Bell className="mr-2 h-5 w-5" strokeWidth={2} />
           )}
-          Turn on notifications
+          {t("turnOnNotifications")}
         </Button>
       ) : null}
 

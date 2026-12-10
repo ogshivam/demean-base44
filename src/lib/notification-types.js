@@ -1,12 +1,13 @@
-/** The kinds of notification a person can choose between. */
+/** The kinds of notification a person can choose between. `labelKey` is a
+ * translate() key — see NotificationPreferences.jsx, the only renderer. */
 export const NOTIFICATION_TYPES = [
-  { key: "routine", label: "Routines and reminders" },
-  { key: "now_prompt", label: "A gentle nudge about today" },
-  { key: "memory_prompt", label: "A memory for you" },
-  { key: "followup", label: "When someone asks for help" },
-  { key: "story_review", label: "A family story waiting to be read" },
-  { key: "invitation", label: "An invitation to a care space" },
-  { key: "companion_invite", label: "An invitation to talk" },
+  { key: "routine", labelKey: "notifTypeRoutine" },
+  { key: "now_prompt", labelKey: "notifTypeNowPrompt" },
+  { key: "memory_prompt", labelKey: "notifTypeMemoryPrompt" },
+  { key: "followup", labelKey: "notifTypeFollowup" },
+  { key: "story_review", labelKey: "notifTypeStoryReview" },
+  { key: "invitation", labelKey: "notifTypeInvitation" },
+  { key: "companion_invite", labelKey: "notifTypeCompanionInvite" },
 ];
 
 /** The keys, for a validator. Derived, so a new kind cannot be half-added. */

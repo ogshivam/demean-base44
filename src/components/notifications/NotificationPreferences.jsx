@@ -36,9 +36,9 @@ export default function NotificationPreferences({ className = "" }) {
     mutationFn: () => saveNotificationPreferences({ data: form }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notification-preferences"] });
-      toast.success("Your notification choices are saved");
+      toast.success(t("notificationChoicesSaved"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be saved."),
+    onError: (error) => toast.error(error?.message || t("saveError")),
   });
 
   const toggleType = (key) =>
@@ -83,7 +83,7 @@ export default function NotificationPreferences({ className = "" }) {
               checked={form.types.includes(type.key)}
               onChange={() => toggleType(type.key)}
             />
-            {type.label}
+            {t(type.labelKey)}
           </label>
         ))}
       </fieldset>
@@ -117,7 +117,7 @@ export default function NotificationPreferences({ className = "" }) {
         disabled={save.isPending}
       >
         {save.isPending ? <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" aria-hidden="true" /> : null}
-        Save these choices
+        {t("saveTheseChoices")}
       </Button>
     </section>
   );
