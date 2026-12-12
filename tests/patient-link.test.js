@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { patientUserId } from "../src/lib/server/patient.server.js";
 
 /**
@@ -77,4 +78,16 @@ test("a backfill that fails still delivers", async () => {
 
 test("no care space, nobody", async () => {
   assert.equal(await patientUserId(fakeDb([]), null), "");
+});
+
+// A pre-bound patient seat used to activate only for an account with no
+// memberships at all, so anyone who already helped in one care space could
+// never become the person cared for in their own. The seat stayed pending and
+// the owner had no way to finish the setup.
+test("a pending patient seat activates even when the account belongs elsewhere", () => {
+  const source = readFileSync(new URL("../src/lib/server/access.server.js", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /if \(!memberships\.length && user\.email\)/);
+  assert.match(source, /const held = new Set\(memberships\.map/);
+  assert.match(source, /\.filter\(\(row\) => !held\.has\(row\.care_space_id\)\)/);
+  assert.match(source, /memberships = \[activated, \.\.\.memberships\]/);
 });

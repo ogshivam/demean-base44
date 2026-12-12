@@ -21,11 +21,16 @@ export async function loadAccess(base44, user) {
   let memberships = await readMemberships();
 
   // A patient seat is pre-bound to an email by the owner; it activates the
-  // first time that verified account signs in.
-  if (!memberships.length && user.email) {
-    const seats = await db.Member.filter({ email: String(user.email).toLowerCase(), status: "pending", role: "patient" });
+  // first time that verified account signs in. Belonging to another care space
+  // is no bar: a relative who helps in one family can be the person cared for
+  // in their own. Only a space they are already a member of is skipped, so a
+  // seat can never shadow or duplicate a membership they already hold.
+  if (user.email) {
+    const held = new Set(memberships.map((item) => item.care_space_id));
+    const seats = (await db.Member.filter({ email: String(user.email).toLowerCase(), status: "pending", role: "patient" }))
+      .filter((row) => !held.has(row.care_space_id));
     const preferred = String(user.active_care_space_id || "");
-    const seat = preferred ? seats.find((row) => row.care_space_id === preferred) : seats.length === 1 ? seats[0] : null;
+    const seat = seats.find((row) => row.care_space_id === preferred) || (seats.length === 1 ? seats[0] : null);
     if (seat) {
       const activated = await db.Member.update(seat.id, {
         user_id: user.id,
@@ -49,7 +54,7 @@ export async function loadAccess(base44, user) {
         resource_id: activated.id,
         summary: "Patient signed in and activated their seat",
       });
-      memberships = [activated];
+      memberships = [activated, ...memberships];
     }
   }
 
