@@ -199,7 +199,7 @@ function PriorityPage() {
           {data.items.some((item) => item.status === "done") ? (
             <section className="rounded-3xl border border-border/70 bg-secondary/25 p-4">
               <div className="flex items-center justify-between px-1">
-                <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Completed</h2>
+                <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{t("completed")}</h2>
                 <span className="text-[11px] tabular-nums text-muted-foreground">
                   {data.items.filter((item) => item.status === "done").length}
                 </span>

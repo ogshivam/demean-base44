@@ -13,11 +13,25 @@ const memories = read("src/lib/fns/memories.js");
 const suggestions = read("src/lib/fns/suggestions.js");
 const access = read("src/lib/fns/access.js");
 
-test("both caregiver briefings are closed to a patient", () => {
+test("every caregiver-facing handler in insights.js is closed to a patient", () => {
   // A patient holds memories.view and checkins.view, so without a role gate
   // these answered with a model's summary of caregiver-only memories.
-  const gates = insights.match(/if \(!canOpenCaregiverDashboard\(access\.role\)\) throw fail\(403/g) || [];
-  assert.equal(gates.length, 2, "getCaregiverBriefing and getRoutineAdvice each need the gate");
+  //
+  // Counting gates was the first version of this test, and it would have
+  // stayed green while the app broke: add a third ungated handler and the
+  // count of gates is still 2. So each exported handler is checked for its
+  // own gate, and a new one arrives untested-but-failing rather than
+  // silently covered by someone else's.
+  const handlers = [...insights.matchAll(/export const (\w+) = createServerFn/g)].map((m) => m[1]);
+  assert.ok(handlers.length >= 2, "expected to find the exported handlers");
+
+  const ungated = handlers.filter((name) => {
+    const start = insights.indexOf(`export const ${name} = createServerFn`);
+    const next = insights.indexOf("export const ", start + 1);
+    const body = insights.slice(start, next === -1 ? insights.length : next);
+    return !/canOpenCaregiverDashboard\(access\.role\)/.test(body);
+  });
+  assert.deepEqual(ungated, [], "these handlers read care-space data with no caregiver gate");
   assert.match(insights, /import \{ canOpenCaregiverDashboard \} from "@\/lib\/permissions"/);
 });
 

@@ -46,7 +46,7 @@ in `docs/PRD-COMPANION-AGENT.md`.
 | Outbound telephone check-ins | Design only, no provider, no consent policy | `docs/TELEPHONY.md` |
 | Relative voice cloning | Deliberately not built | Consent & cloning policy |
 | Retained audio of check-ins | Only the transcript is kept | Retention policy |
-| Spoken companion's tool set | The app has no MCP server, and no public API creates one. Without it the platform cannot fetch a tool list, and naming the profile killed the call outright. Now gated behind `COMPANION_MCP_PROFILE_ID`. | A Base44 builder action, then a publish |
+| ~~Spoken companion's tool set~~ **Done 2026-12-10** | The MCP server is set up in the builder and the four tools work. `companion_mark_done` was driven end to end by speech - the audit log recorded `reminder.acknowledged` 29 seconds into a call and the family were notified; the other three were exercised against the live endpoints. The row's old claim that naming the profile "killed the call outright" was wrong: the tool-list `424` is non-fatal and the session survives it. | Nothing |
 
 ## C. The plan
 
@@ -78,7 +78,7 @@ how hard the code is.
 | Area | Files / platform | Why it breaks if an agent changes it |
 |---|---|---|
 | Entity schemas and access rules | `base44/entities/*.jsonc` | The schema is the live database's shape and its row-level rules. A wrong rule silently locks real families out of their own memories, or opens them to any signed-in user. There is no error to catch in review. |
-| In-app agent + live-voice profile | `base44/agents/*.jsonc`, `base44/mcp/config.json` | Platform configuration with stable ids and permission grants. A changed profile id points the app's voice code at nothing. |
+| In-app agent + live-voice profile | `base44/mcp/config.json` (there is no `base44/agents/` directory; this row named one for months) | Platform configuration with stable ids and permission grants. A changed profile id points the app's voice code at nothing. |
 | Secrets and credentials | VAPID keys, dispatch secret, any new provider key | Never in the repo. Set through the platform, read only in server code. |
 | Scheduled jobs / workflows | Reminder dispatch, check-in prompts, invitation and moment pushes | Platform-owned scheduling, plan-gated. Not creatable from the repository. |
 | Authentication, users, publishing, domains | Login providers, MFA, invites, roles, publish, custom domain | Platform settings. Changing them from code is not possible and from chat it is a dashboard action. |
@@ -108,7 +108,7 @@ how hard the code is.
 
 ### D4. Hard guardrails for the coding agent (paste into its instructions)
 
-1. Never edit `base44/entities/`, `base44/agents/`, `base44/mcp/`, `base44/workflows/`.
+1. Treat `base44/mcp/` and `base44/workflows/` as platform configuration: read them, change them only deliberately. `base44/entities/` is editable and deploys from this repo - a `narration` value was added to `AIJob.job_type` on 2026-12-10 - but a field other code reads is not a safe thing to rename. (`base44/agents/` does not exist.)
 2. Never edit `vite.config.js`, `package.json`, `src/routeTree.gen.ts`, `src/start.js`, `src/routes/__root.jsx` structure, or the auth routes.
 3. No new npm packages, no UI library other than the existing shadcn set, no new fonts.
 4. Styling through the tokens in `src/index.css` and the mapped Tailwind classes only — no hex values, no inline colours.

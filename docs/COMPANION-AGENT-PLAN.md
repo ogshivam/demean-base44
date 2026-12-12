@@ -1,7 +1,7 @@
 # Companion agent — what it can do, and the plan to improve it
 
 Status: **built — S1 to S5 plus the capability sweep in §10 are in the tree,
-144 tests pass, lint and build clean. Deployed to the app's build; production is
+180 tests pass, lint and build clean. Deployed to the app's build; production is
 published from the Base44 builder, so the live app serves it only after the owner
 publishes.** · Companion to `docs/PRD-COMPANION-AGENT.md` (the spec) and
 `docs/SYSTEM-DESIGN-REVIEW.md` (the tenant boundary)
@@ -500,7 +500,7 @@ that file's `profiles[0].tools` can keep the two in step from the CLI.
 | Found | Where it was | Fixed |
 |---|---|---|
 | The text door answered "I will note this in your record" to "please mark my evening tablets as done", and wrote nothing. It has no tools; it is one call that returns text | live app, reproduced | Yes — `promptFor` now forbids claiming or promising any action. `AGENT_INSTRUCTIONS` already carried the matching rule for the spoken door, which has real tools |
-| A tool-less session carried on talking. A companion who cannot reach the care space answers "I don't know that one" about the person's own life, in a confident voice | `useCompanionCall` treated the event as a generic hiccup | Yes — `toolsUnavailable()` in `transcript-turns.js`, tested against the exact observed event; the hook now stops the call and says someone in the family should be told |
+| A tool-less session carried on talking. A companion who cannot reach the care space answers "I don't know that one" about the person's own life, in a confident voice | `useCompanionCall` treated the event as a generic hiccup | Reversed later, deliberately: `toolsUnavailable()` ends nothing now, because the call carries the care space's records in its opening message and a tool-less companion still knows the person. Ending the call instead handed them an error where a conversation worked. See the correction above `transcript-turns.js`, tested against the exact observed event; the hook now stops the call and says someone in the family should be told |
 | `notifyPerson` returns the **push** result. With no device registered, `sent: 0` — although the notice was written and is waiting in the app | `notify.server.js` | Yes — it now also returns `notice`, so a caller can tell "nothing happened" from "no phone to buzz" |
 | The invitation rolled its daily claim back on `sent === 0`, so with no push device it would have written a *new* notice on every tick: three invitations per fifteen-minute window, every day. Introduced by this plan's own rollback fix | `talk-invite.server.js` | Yes — the claim now stands when either a device was reached or a notice was written |
 | The settings screen accepted an invitation at 00:20 against quiet hours of 21:00–07:00 and confirmed "They will be invited to talk at 00:20". Nothing can ever arrive then: the invitation does not bypass quiet hours, by design | `CompanionVoiceCard` | Yes — `inviteInQuietHours()`, and the card now says so in red |
@@ -649,10 +649,27 @@ responses_validation_failed
   "Error retrieving tool list from MCP server: 'app'. Http status code: 424"
 ```
 
-So the profile did not give the companion tools; it stopped the companion
-talking at all. The id now sits behind the `COMPANION_MCP_PROFILE_ID` secret.
-Unset, the call carries no tools and **works**. Set, the tools return with no
-code change:
+**This paragraph was wrong, in both directions, and is corrected here rather
+than deleted.**
+
+Naming the profile did not stop the companion talking. The tool-list failure is
+a `424` on the session's second event and the session survives it: the model
+greets the person and talks normally, tool-less. That was measured, and §11's
+own Marathi transcript below shows it.
+
+Nor does the id sit behind the secret in the sense this claimed. `voice.server.js`
+falls back to `DEFAULT_PROFILE_ID`, which is the same id as `profiles[0].id` in
+`base44/mcp/config.json`, so the profile is **always** sent. It has to be: the
+SDK includes `mcp_profile_id` unconditionally, so an undefined one reaches the
+backend as a missing required field and the session is refused in about 300 ms.
+The secret is an override for when the builder issues a different id, not a gate.
+
+Since 2026-12-10 the app's MCP server is set up in the builder and the tools
+**work**. `companion_mark_done` was driven end to end by speech: the audit log
+recorded `reminder.acknowledged — Morning tablets marked as done` 29 seconds
+into a call, and the family were notified. `companion_context`,
+`companion_reminder_draft` and `companion_tell_family` were each exercised
+against the live endpoints. If the builder ever issues a new profile id:
 
 ```
 npx base44 secrets set COMPANION_MCP_PROFILE_ID 7b3c9e41a2d84f60b1c5e9d2

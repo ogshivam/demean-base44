@@ -198,7 +198,7 @@ function PatientTodayPage() {
       )}
       <header>
         <p className="text-lg font-medium text-muted-foreground">{formatDateLong(new Date(), data.timezone, language)}</p>
-        <h1 className="mt-2 font-display text-4xl leading-tight text-foreground sm:text-5xl">
+        <h1 className="mt-2 font-display text-3xl leading-tight text-foreground sm:text-4xl">
           {t(data.greeting_key)}, {data.patient.preferred_name || t("friendFallback")}.
         </h1>
         {data.patient.daily_note ? (
@@ -280,23 +280,10 @@ function PatientTodayPage() {
         </section>
       ) : null}
 
+      {/* Memories and People live in the bottom navigation on every screen, so
+          the tiles for them were a second door to the same two rooms. The two
+          that remain are the only route to them from here. */}
       <section className="grid gap-4 sm:grid-cols-2">
-        <Link
-          to="/patient/memories"
-          className="flex min-h-[5.5rem] items-center gap-4 rounded-3xl border border-border bg-card px-6 py-5 text-xl font-medium text-foreground transition-colors hover:border-primary/30"
-        >
-          <Images className="h-7 w-7 text-primary" strokeWidth={1.6} />
-          {t("memories")}
-          <span className="ml-auto text-lg text-muted-foreground">{data.counts.memories}</span>
-        </Link>
-        <Link
-          to="/patient/people"
-          className="flex min-h-[5.5rem] items-center gap-4 rounded-3xl border border-border bg-card px-6 py-5 text-xl font-medium text-foreground transition-colors hover:border-primary/30"
-        >
-          <Heart className="h-7 w-7 text-accent" strokeWidth={1.6} />
-          {t("people")}
-          <span className="ml-auto text-lg text-muted-foreground">{data.counts.people}</span>
-        </Link>
         <Link
           to="/patient/companion"
           className="flex min-h-[5.5rem] items-center gap-4 rounded-3xl border border-border bg-card px-6 py-5 text-xl font-medium text-foreground transition-colors hover:border-primary/30 sm:col-span-2"

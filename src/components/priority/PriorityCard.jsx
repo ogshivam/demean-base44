@@ -19,11 +19,13 @@ const QUADRANT_STYLE = {
   neither: "bg-secondary text-muted-foreground",
 };
 
-const QUADRANT_LABEL = {
-  "urgent-important": "Urgent & important",
-  important: "Important",
-  urgent: "Urgent",
-  neither: "Neither",
+// Locale keys, not English. These badges sit on every card on the board and
+// were the last untranslated text on it, alongside the column headings.
+const QUADRANT_LABEL_KEY = {
+  "urgent-important": "urgentImportant",
+  important: "important",
+  urgent: "urgentShort",
+  neither: "neitherShort",
 };
 
 /**
@@ -87,7 +89,7 @@ export default function PriorityCard({
 
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
             <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", QUADRANT_STYLE[quadrant.key])}>
-              {QUADRANT_LABEL[quadrant.key]}
+              {t(QUADRANT_LABEL_KEY[quadrant.key])}
             </span>
             {item.due_date ? (
               <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] text-muted-foreground">

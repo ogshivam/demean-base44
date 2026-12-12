@@ -30,11 +30,10 @@ export function bucketDay(items, minutes) {
   return { now, next, later };
 }
 
-const SECTIONS = [
-  { key: "now", label: "Now" },
-  { key: "next", label: "Next" },
-  { key: "later", label: "Later today" },
-];
+// Keys only. The `label` field held English that nothing rendered - the
+// headings come from t(section.key) - so it was a translated string waiting to
+// be reintroduced by anyone who trusted it.
+const SECTIONS = [{ key: "now" }, { key: "next" }, { key: "later" }];
 
 function DayItem({ item, url, busy, minutes, onDone, onSnooze, onHelp }) {
   const { t } = useLanguage();
@@ -147,7 +146,10 @@ export default function DayTimeline({ items, minutes, urls = {}, busy = false, o
         if (!entries.length) return null;
         return (
           <section key={section.key} aria-label={t(section.key)}>
-            <h3 className="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            {/* "Now", "Next", "Later today". This was text-sm, uppercase, wide
+                tracked and muted - the quietest text on the screen a confused
+                person reads first. It is the heading it always was. */}
+            <h3 className="text-2xl font-semibold text-foreground">
               {t(section.key)}
             </h3>
             <ul className="mt-3 space-y-4">

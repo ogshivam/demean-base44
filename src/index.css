@@ -32,7 +32,12 @@
     --warm: 30 88% 69%;
     --warm-foreground: 25 60% 18%;
 
-    --support: 258 92% 76%;
+    /* 92% 76% measured 2.72:1 against a white card, and this colour carries
+       the care-note icon on the patient's health screen - a meaning-bearing
+       mark that has to reach 3:1. At 70% 62% it measures 4.63:1, which clears
+       AA for body text too. Used only as an icon colour, an 8% tint and a
+       border, so nothing else shifts. */
+    --support: 258 70% 62%;
     --support-foreground: 260 45% 22%;
 
     --success: 145 64% 30%;
@@ -177,7 +182,7 @@
   --accent-foreground: 0 0% 100%;
   --warm: 30 92% 62%;
   --warm-foreground: 25 70% 14%;
-  --support: 258 70% 62%;
+  --support: 258 75% 48%;
   --support-foreground: 260 50% 14%;
   --success: 145 70% 22%;
   --success-foreground: 0 0% 100%;
