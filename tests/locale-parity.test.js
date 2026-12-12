@@ -114,3 +114,30 @@ test("no two keys hold the same English", () => {
     seen.set(value, key);
   }
 });
+
+test("Hindi does not borrow Marathi words, and Marathi does not borrow Hindi ones", () => {
+  // Found on the live app: the patient's own "save my memory" button read
+  // "मेरी आठवण सहेजिए" in Hindi. आठवण is the Marathi word for a memory; Hindi
+  // is याद. Both are feminine, so the sentence around it read correctly and
+  // nothing flagged it - a Hindi speaker simply met a Marathi noun on the
+  // screen where they write about their own life.
+  //
+  // Whole words only. A substring check fails here: याद is Hindi for a memory,
+  // but यादी is ordinary Marathi for a list, and "याद" sits inside it. These
+  // two languages share most of their vocabulary, so the lists stay short and
+  // hold only words that are plainly wrong in the other language.
+  const marathiOnly = ["आठवण", "आठवणी", "आहे", "नाही", "तुमच्या", "माझ्या", "त्यांना"];
+  const hindiOnly = ["याद", "यादें", "नहीं", "आपके", "मेरे", "उन्हें"];
+
+  // Devanagari has no \\b in JavaScript regexes, so tokenise on everything that
+  // is not a Devanagari letter or vowel sign.
+  const words = (value) => String(value).split(/[^\u0900-\u097F]+/).filter(Boolean);
+
+  const offenders = (dictionary, banned, label) =>
+    Object.entries(dictionary)
+      .filter(([, value]) => words(value).some((word) => banned.includes(word)))
+      .map(([key, value]) => `${label} ${key}: ${String(value).slice(0, 48)}`);
+
+  assert.deepEqual(offenders(load("hi.json"), marathiOnly, "hi"), [], "Marathi words in the Hindi file");
+  assert.deepEqual(offenders(load("mr.json"), hindiOnly, "mr"), [], "Hindi words in the Marathi file");
+});

@@ -51,7 +51,7 @@ const shape = (record, spaceName) => ({
 });
 
 async function countContents(db, spaceId) {
-  const [memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts, health] =
+  const [memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts, health, reminderRequests] =
     await Promise.all([
     db.Memory.count({ care_space_id: spaceId }),
     db.MemoryAsset.count({ care_space_id: spaceId }),
@@ -72,8 +72,11 @@ async function countContents(db, spaceId) {
     db.AIJob.count({ care_space_id: spaceId }),
     db.TrustedContact.count({ care_space_id: spaceId }),
     db.HealthInfo.count({ care_space_id: spaceId }),
+    // The patient's own words asking to be reminded of something. Absent from
+    // this list, the completion check could not see them survive.
+    db.ReminderRequest.count({ care_space_id: spaceId }),
   ]);
-  return { memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts, health };
+  return { memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts, health, reminderRequests };
 }
 
 const listOf = (counts) =>
@@ -249,14 +252,31 @@ async function eraseCareSpace(base44, request) {
   deleted.notificationPreferences = await wipe(db.NotificationPreference, { care_space_id: spaceId });
   deleted.observations = await wipe(db.EngagementObservation, { care_space_id: spaceId });
   deleted.aiJobs = await wipe(db.AIJob, { care_space_id: spaceId });
+  // The patient's own words, asking their family to remind them of something.
+  // This was missing from both the wipe and the count, so a space with any
+  // request ever filed reported "the checked record categories are empty"
+  // while ReminderRequest.wording stayed readable.
+  deleted.reminderRequests = await wipe(db.ReminderRequest, { care_space_id: spaceId });
 
   // The history is erased with everything else, except the erasure trail
   // itself: the record that this happened, and why, is kept.
-  const history = await db.AuditLog.filter({ care_space_id: spaceId }, { limit: 1000 });
-  const removable = (history.items || [])
-    .filter((row) => !String(row.action || "").startsWith("erasure."))
-    .map((row) => row.id);
-  if (removable.length) await wipe(db.AuditLog, { id: { $in: removable } });
+  //
+  // Paged until exhausted. This read one page of 1000 and stopped, so a space
+  // with more audit rows than that kept the oldest ones - and those summaries
+  // carry memory titles, reminder titles and member names. The page is the
+  // newest first, so a single pass deleted precisely the wrong end.
+  deleted.auditEntries = 0;
+  for (let pass = 0; pass < 200; pass += 1) {
+    const history = await db.AuditLog.filter({ care_space_id: spaceId }, { limit: 500 });
+    const rows = history.items || [];
+    const removable = rows
+      .filter((row) => !String(row.action || "").startsWith("erasure."))
+      .map((row) => row.id);
+    if (!removable.length) break;
+    deleted.auditEntries += await wipe(db.AuditLog, { id: { $in: removable } });
+    // Only the kept erasure trail came back, so there is nothing left to take.
+    if (rows.length < 500) break;
+  }
 
   await wipe(db.PermissionGrant, { care_space_id: spaceId });
   deleted.members = await wipe(db.Member, { care_space_id: spaceId });

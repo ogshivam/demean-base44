@@ -76,7 +76,15 @@ export const askForHelp = createServerFn({ method: "POST" })
 
     // Shared with the spoken companion, so both reach the same people the same
     // way and leave the same audit trail.
-    await tellFamily(base44, access, { label: data.label, kind: data.kind || "routine" });
+    //
+    // The count is passed back, not thrown away. tellFamily returns
+    // { ok: told > 0, told } precisely because a care space whose only other
+    // member was invited and never signed in has nobody to tell. This handler
+    // used to return { ok: true } regardless, so the patient pressing "ask for
+    // help" was told their family had been asked when nobody had been
+    // notified. On the screen a person reaches when they are stuck, that is
+    // the worst lie this app can tell.
+    const result = await tellFamily(base44, access, { label: data.label, kind: data.kind || "routine" });
 
-    return { ok: true };
+    return { ok: result.ok === true, told: result.told || 0 };
   });

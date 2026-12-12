@@ -18,9 +18,11 @@ export default function NotificationSetup() {
     setTested("");
     try {
       const result = await sendTestPush();
-      setTested(result.sent ? t("pushSentTop") : result.reason || t("pushCouldNotSend"));
+      // result.reason is English server copy ("Quiet hours.", "Nobody to
+      // notify."), so it is not shown; the translated sentence stands.
+      setTested(result.sent ? t("pushSentTop") : t("pushCouldNotSend"));
     } catch (error) {
-      setTested(error?.message || t("pushCouldNotSend"));
+      setTested(t("pushCouldNotSend"));
     } finally {
       setTesting(false);
     }

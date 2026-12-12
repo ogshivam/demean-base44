@@ -141,6 +141,27 @@ export async function buildExport(base44, access) {
 
   const zip = createZip();
   const warnings = [];
+
+  // A page limit that is reached is a truncated archive, and this is a data
+  // portability promise: the README used to state the page size as the total,
+  // so a space with 600 memories received 500 and was told that was all of
+  // them. Say so instead, in the archive itself, where the person reading it
+  // will see it.
+  const truncation = [
+    { what: "memories", got: memories.length, cap: 500 },
+    { what: "photographs and recordings", got: (assetPage.items || []).length, cap: 800 },
+    { what: "reminders", got: reminders.length, cap: 500 },
+    { what: "routines", got: routines.length, cap: 200 },
+    { what: "priority board items", got: priority.length, cap: 300 },
+    { what: "activity history rows", got: activity.length, cap: 1000 },
+  ].filter((row) => row.got >= row.cap);
+  for (const row of truncation) {
+    warnings.push({
+      memory: "",
+      name: `All ${row.what}`,
+      reason: `this archive holds the first ${row.cap}; there are more in the app, and another export will not reach them`,
+    });
+  }
   const generatedAt = new Date().toISOString();
   let mediaFiles = 0;
   let mediaBytes = 0;

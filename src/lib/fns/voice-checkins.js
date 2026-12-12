@@ -160,8 +160,13 @@ export const saveVoiceCheckIn = createServerFn({ method: "POST" })
       summary_approved: false,
     };
 
+    // Excludes a conversation kept from a spoken call. Those are written with
+    // source "live_call" and share the same care space, member and date, so
+    // without this the next answered check-in matched one and overwrote its
+    // transcript - the person's kept conversation replaced by three form
+    // answers, with nothing said about it.
     const rows = await db.VoiceCheckIn.filter(
-      { care_space_id: access.space.id, member_id: access.member.id, on_date: today },
+      { care_space_id: access.space.id, member_id: access.member.id, on_date: today, source: { $ne: "live_call" } },
       { limit: 1 },
     );
     const existing = rows.items?.[0];
@@ -198,8 +203,13 @@ export const skipVoiceCheckIn = createServerFn({ method: "POST" })
     const db = base44.asServiceRole.entities;
     const today = zonedNow(access.space.timezone || "UTC").date;
 
+    // Excludes a conversation kept from a spoken call. Those are written with
+    // source "live_call" and share the same care space, member and date, so
+    // without this the next answered check-in matched one and overwrote its
+    // transcript - the person's kept conversation replaced by three form
+    // answers, with nothing said about it.
     const rows = await db.VoiceCheckIn.filter(
-      { care_space_id: access.space.id, member_id: access.member.id, on_date: today },
+      { care_space_id: access.space.id, member_id: access.member.id, on_date: today, source: { $ne: "live_call" } },
       { limit: 1 },
     );
     const record = {
@@ -213,6 +223,16 @@ export const skipVoiceCheckIn = createServerFn({ method: "POST" })
       transcript: "",
     };
     const existing = rows.items?.[0];
+
+    // "Not today" must never erase a chat they already had. This wrote
+    // status: "skipped" over a completed row, so a person who answered in the
+    // morning and pressed "not today" in the afternoon lost the record of
+    // having answered - their caregiver then saw a skipped day, and the
+    // answers were still in the row underneath, contradicting it.
+    if (existing && existing.status !== "skipped") {
+      return { id: existing.id, status: existing.status, already_answered: true };
+    }
+
     const saved = existing
       ? await db.VoiceCheckIn.update(existing.id, { status: "skipped" })
       : await db.VoiceCheckIn.create(record);

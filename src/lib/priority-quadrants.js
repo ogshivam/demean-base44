@@ -2,11 +2,14 @@
  * The board's four permanent columns. Urgency and importance are the caregiver's
  * own judgement — the board never scores or interprets them.
  */
+// titleKey, not title: these four headings were the last untranslated text on
+// the caregiver's board, and the locale keys for three of them already existed
+// and were orphaned because the English lived here.
 export const QUADRANTS = [
-  { key: "urgent-important", title: "Urgent & important", urgent: true, important: true },
-  { key: "important", title: "Important, not urgent", urgent: false, important: true },
-  { key: "urgent", title: "Urgent, not important", urgent: true, important: false },
-  { key: "neither", title: "Neither urgent nor important", urgent: false, important: false },
+  { key: "urgent-important", titleKey: "urgentImportant", urgent: true, important: true },
+  { key: "important", titleKey: "importantNotUrgent", urgent: false, important: true },
+  { key: "urgent", titleKey: "urgentNotImportant", urgent: true, important: false },
+  { key: "neither", titleKey: "neither", urgent: false, important: false },
 ];
 
 export function quadrantFor(item) {

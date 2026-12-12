@@ -7,6 +7,7 @@ import { createReminderOnce } from "@/lib/server/reminder-creation.server";
 import { claimReminderRequest, completeReminderRequest } from "@/lib/server/reminder-request-claim.server";
 import { isDateString, isSnoozed, reminderState } from "@/lib/recurrence";
 import { markReminderDone } from "@/lib/server/acknowledge.server";
+import { patientUserId } from "@/lib/server/patient.server";
 
 const reminderSchema = z.object({
   id: z.string().max(80).optional(),
@@ -204,10 +205,14 @@ export const saveReminder = createServerFn({ method: "POST" })
           resource_id: reminder.id,
           summary: `Reminder created: ${data.title}`,
         });
+        // The same lookup the dispatcher uses. `space.patient_user_id` is only
+        // written on the patient's own first sign-in, so a caregiver adding a
+        // reminder before that happens was addressing an empty id - and
+        // notifyPerson answers "Nobody to notify" rather than failing.
         const delivery = await notifyPerson(base44, {
           careSpaceId: access.space.id,
           timeZone: access.space.timezone || "UTC",
-          userId: access.space.patient_user_id,
+          userId: await patientUserId(db, access.space),
           kind: "routine",
           title: "Demean",
           body: "A reminder has been added. Open Demean to see it.",
@@ -215,7 +220,15 @@ export const saveReminder = createServerFn({ method: "POST" })
           url: "/patient/today",
           deduplicate: true,
         });
-        if (delivery.failed > 0) throw new Error("Reminder notification delivery failed.");
+        // `delivery.failed` does not exist on the quiet paths - no recipient,
+        // notifications paused, quiet hours, that kind switched off - so
+        // `delivery.failed > 0` was `undefined > 0`, which is false. The notice
+        // was marked settled and the recovery sweep never looked at it again,
+        // so the patient was simply never told and the caregiver saw success.
+        // A notice counts as delivered when it reached a device or landed in
+        // the app; anything else is left pending for the sweep to retry.
+        const landed = (delivery.sent || 0) > 0 || (delivery.notice || 0) > 0;
+        if (!landed) throw new Error(delivery.reason || "Reminder notification delivery failed.");
       },
     });
 

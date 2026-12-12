@@ -1,3 +1,4 @@
+import { useState } from "react";
 import QueryError from "@/components/common/QueryError";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -22,9 +23,16 @@ function PatientVoiceCheckInPage() {
     queryFn: () => getVoiceCheckInSetup(),
   });
 
+  const [optOutError, setOptOutError] = useState("");
   const optOut = useMutation({
     mutationFn: (opted_out) => setVoiceCheckInOptOut({ data: { opted_out } }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["voice-checkin-setup"] }),
+    onSuccess: () => {
+      setOptOutError("");
+      queryClient.invalidateQueries({ queryKey: ["voice-checkin-setup"] });
+    },
+    // Without this the toggle silently stayed where it was: the person pressed
+    // "stop asking me about chats", nothing changed, and nothing said why.
+    onError: () => setOptOutError(t("chatCouldNotBeChanged")),
   });
 
   if (isError) return <QueryError retry={refetch} />;
@@ -62,6 +70,7 @@ function PatientVoiceCheckInPage() {
             {optOut.isPending ? <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" aria-hidden="true" /> : null}
             {t("turnThemBackOn")}
           </Button>
+          {optOutError ? <p role="alert" className="mt-3 text-base text-destructive">{optOutError}</p> : null}
         </section>
       ) : !data.can_check_in ? (
         <section className="rounded-3xl border border-border bg-card px-6 py-8">
@@ -90,6 +99,7 @@ function PatientVoiceCheckInPage() {
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
             {t("turnsThemOffForYou")}
           </p>
+          {optOutError ? <p role="alert" className="mt-2 text-base text-destructive">{optOutError}</p> : null}
         </div>
       ) : null}
     </div>

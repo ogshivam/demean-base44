@@ -60,7 +60,9 @@ export default function MemoryNarrator({ memoryId, title }) {
         speakOnDevice(result.script);
       }
     },
-    onError: (error) => setMessage(error?.message || t("memoryCouldNotBeReadAloud")),
+    // Never the server's own words here: they are English, and this is a
+    // screen a Hindi or Marathi speaker reads about their own life.
+    onError: () => setMessage(t("memoryCouldNotBeReadAloud")),
   });
 
   const start = () => {

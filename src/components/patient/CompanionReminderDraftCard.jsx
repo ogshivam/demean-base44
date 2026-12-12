@@ -64,6 +64,9 @@ export default function CompanionReminderDraftCard() {
   const resolve = useMutation({
     mutationFn: (payload) => resolveReminderDraft({ data: payload }),
     onSuccess: refresh,
+    // "Not now" used to fail silently: the card stayed on screen with no word
+    // about why, so the person pressed it again and again.
+    onError: () => setError(t("reminderDraftSaveFailed")),
   });
 
   const save = useMutation({
@@ -89,7 +92,7 @@ export default function CompanionReminderDraftCard() {
       return saved;
     },
     onSuccess: refresh,
-    onError: (saveError) => setError(saveError?.message || t("reminderDraftSaveFailed")),
+    onError: () => setError(t("reminderDraftSaveFailed")),
   });
 
   if (isError) return <QueryError retry={refetch} />;

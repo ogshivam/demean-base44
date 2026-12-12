@@ -81,7 +81,8 @@ function PatientNewMemoryPage() {
     },
     onError: (saveError) => {
       setNote("");
-      setError(saveError?.message || t("memoryNotSaved"));
+      // English server copy has no place on the patient's own screen.
+      setError(t("memoryNotSaved"));
     },
   });
 

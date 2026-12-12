@@ -44,7 +44,9 @@ export default function CheckInCard() {
       setStatus(t(shared ? "savedFamily" : "savedPrivate"));
       toast.success(t("save"));
     },
-    onError: (error) => toast.error(error?.message || t("saveError")),
+    // Never the server's own words here: they are English, and this is a
+    // screen a Hindi or Marathi speaker reads about their own life.
+    onError: () => toast.error(t("saveError")),
   });
 
   if (isError) return <QueryError retry={refetch} />;

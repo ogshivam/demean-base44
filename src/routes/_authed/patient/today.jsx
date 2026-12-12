@@ -111,7 +111,10 @@ function PatientTodayPage() {
 
   const help = useMutation({
     mutationFn: (item) => askForHelp({ data: { label: item.title, kind: item.kind } }),
-    onSuccess: () => setNote(t("helpAsked")),
+    // A 200 is not the same as somebody having been told. When the care space
+    // has nobody reachable, say so plainly instead of leaving them waiting for
+    // help that is not coming.
+    onSuccess: (result) => setNote(result?.ok ? t("helpAsked") : t("helpNobodyToTell")),
     onError: () => setNote(t("helpFailed")),
   });
 

@@ -1,5 +1,6 @@
 import PriorityCard from "@/components/priority/PriorityCard";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 /**
  * One column of the board. It is a drop target only for people who may edit the
@@ -16,11 +17,12 @@ export default function QuadrantColumn({
   onDrop,
   cardProps,
 }) {
+  const { t } = useLanguage();
   const droppable = data.can_edit;
 
   return (
     <section
-      aria-label={quadrant.title}
+      aria-label={t(quadrant.titleKey)}
       onDragOver={(event) => {
         if (!droppable) return;
         event.preventDefault();
@@ -42,7 +44,7 @@ export default function QuadrantColumn({
       )}
     >
       <div className="flex items-center justify-between px-1">
-        <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{quadrant.title}</h2>
+        <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{t(quadrant.titleKey)}</h2>
         <span className="text-[11px] tabular-nums text-muted-foreground">{items.length}</span>
       </div>
 

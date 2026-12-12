@@ -92,7 +92,7 @@ function PriorityPage() {
       );
     },
     onSuccess: (_result, { item, quadrant }) => {
-      toast.success(`Moved “${item.title}” to ${quadrant.title}.`);
+      toast.success(t("movedItemToQuadrant", { item: item.title, quadrant: t(quadrant.titleKey) }));
     },
     onSettled: refresh,
   });
