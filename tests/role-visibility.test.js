@@ -63,3 +63,20 @@ test("the rule these four share", () => {
   assert.equal(visible("caregiver", "caregiver"), true);
   assert.equal(visible("owner", "caregiver"), true);
 });
+
+// A contributor who also helps care for a second relative was trapped: the
+// contributor shell had no space switcher, and "/" routes by role, so every
+// way out led back to /contribute.
+const contributorShell = read("src/components/contributor/ContributorShell.jsx");
+const contributeRoute = read("src/routes/_authed/contribute.jsx");
+
+test("a contributor can reach their other care spaces", () => {
+  assert.match(contributorShell, /PatientSpaceSwitcher spaces=\{spaces\}/);
+  assert.match(contributeRoute, /spaces=\{data\.spaces \|\| \[\]\}/);
+});
+
+test("no care-space switcher prints an untranslated 'for'", () => {
+  for (const path of ["src/components/app/SpaceSwitcher.jsx", "src/components/patient/PatientSpaceSwitcher.jsx"]) {
+    assert.doesNotMatch(read(path), />for \{/, path);
+  }
+});

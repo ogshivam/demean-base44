@@ -1089,5 +1089,6 @@
   "carryOutErasureButton": "Carry out erasure",
   "recordThisStepButton": "Record this step",
   "closedLabel": "Closed",
-  "authorityLabel": "Authority"
+  "authorityLabel": "Authority",
+  "forPerson": "for {name}"
 }

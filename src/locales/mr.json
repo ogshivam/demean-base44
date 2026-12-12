@@ -1089,5 +1089,6 @@
   "carryOutErasureButton": "पुसणे पूर्ण करा",
   "recordThisStepButton": "हा टप्पा नोंदवा",
   "closedLabel": "बंद झालेल्या",
-  "authorityLabel": "अधिकार"
+  "authorityLabel": "अधिकार",
+  "forPerson": "{name} साठी"
 }

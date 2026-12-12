@@ -15,9 +15,9 @@ import { useLanguage } from "@/lib/language";
  * one care space. Large touch targets, plain words, no technical detail — and
  * it stays out of the way entirely for the ordinary single-space patient.
  */
-export default function PatientSpaceSwitcher({ spaces = [] }) {
+export default function PatientSpaceSwitcher({ spaces = [], to = "/patient/today" }) {
   const { t } = useLanguage();
-  const switchTo = useSwitchCareSpace("/patient/today");
+  const switchTo = useSwitchCareSpace(to);
   if (spaces.length <= 1) return null;
 
   const current = spaces.find((space) => space.active) || spaces[0];
@@ -50,7 +50,7 @@ export default function PatientSpaceSwitcher({ spaces = [] }) {
             <span className="min-w-0 flex-1">
               <span className="block truncate">{space.name}</span>
               {space.patient_name ? (
-                <span className="block truncate text-sm text-muted-foreground">for {space.patient_name}</span>
+                <span className="block truncate text-sm text-muted-foreground">{t("forPerson", { name: space.patient_name })}</span>
               ) : null}
             </span>
           </DropdownMenuItem>

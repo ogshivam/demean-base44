@@ -34,7 +34,7 @@ export default function SpaceSwitcher({ membership, spaces = [] }) {
     <>
       <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{t("space")}</p>
       <p className="mt-1.5 truncate font-display text-lg leading-tight text-foreground">{name}</p>
-      {patientName ? <p className="mt-0.5 truncate text-xs text-muted-foreground">for {patientName}</p> : null}
+      {patientName ? <p className="mt-0.5 truncate text-xs text-muted-foreground">{t("forPerson", { name: patientName })}</p> : null}
     </>
   );
 

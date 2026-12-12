@@ -1089,5 +1089,6 @@
   "carryOutErasureButton": "मिटाना पूरा करें",
   "recordThisStepButton": "यह चरण दर्ज करें",
   "closedLabel": "बंद किए गए",
-  "authorityLabel": "अधिकार"
+  "authorityLabel": "अधिकार",
+  "forPerson": "{name} के लिए"
 }

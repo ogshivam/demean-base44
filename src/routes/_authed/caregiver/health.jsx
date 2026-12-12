@@ -64,7 +64,11 @@ function CaregiverHealthPage() {
         }
       />
 
-      {isLoading ? (
+      {data && data.allowed === false ? (
+        <div role="status" className="rounded-2xl border border-border bg-card px-5 py-6">
+          <p className="text-sm text-foreground">{t("youDoNotHavePermissionTo")}</p>
+        </div>
+      ) : isLoading ? (
         <div className="space-y-3" aria-busy="true">
           <Skeleton className="h-20 rounded-2xl" />
           <Skeleton className="h-20 rounded-2xl" />

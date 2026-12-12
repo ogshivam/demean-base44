@@ -30,7 +30,7 @@ function ContributorLayout() {
   }
 
   return (
-    <ContributorShell membership={data.membership} user={data.user}>
+    <ContributorShell membership={data.membership} user={data.user} spaces={data.spaces || []}>
       <Outlet />
     </ContributorShell>
   );
