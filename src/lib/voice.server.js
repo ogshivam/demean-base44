@@ -1,6 +1,5 @@
 import { AGENT_INSTRUCTIONS, VOICE_INSTRUCTIONS } from "@/lib/companion-persona";
 import { answerInLanguage, understandAnyLanguage } from "@/lib/languages";
-import { readSecret } from "@/lib/server/secrets.server";
 
 // The voice session runs on the platform: audio goes straight between the
 // browser and the voice model, the agent behind it answers through the profile
@@ -26,13 +25,11 @@ const COMPANION_VOICE = "sage";
  * a missing required field and the session is refused in about 300ms. Measured
  * on the live app on 2026-12-09, recorded as a failed AgentSession.
  *
- * So the id always goes. A secret may override it, for a workspace whose
- * profile id differs:
- *
- *   npx base44 secrets set COMPANION_MCP_PROFILE_ID <id>
+ * So the id always goes. It is this app's own profile identifier, not a
+ * credential: the profile carries the tool list, not a key, and every call it
+ * makes is still bounded by the signed-in person's own access rules.
  */
-const DEFAULT_PROFILE_ID = "7b3c9e41a2d84f60b1c5e9d2";
-const mcpProfileId = () => readSecret("COMPANION_MCP_PROFILE_ID").trim() || DEFAULT_PROFILE_ID;
+const MCP_PROFILE_ID = "7b3c9e41a2d84f60b1c5e9d2";
 
 const unavailable = () =>
   Object.assign(new Error("The voice companion is not available right now."), {
@@ -83,7 +80,7 @@ export async function startVoiceSession(base44, { sdp, openingContext, language 
 function createVoiceSession(voice, { sdp, openingContext, language, openingQuestion }) {
   return voice.createSession({
     sdp,
-    mcpProfileId: mcpProfileId(),
+    mcpProfileId: MCP_PROFILE_ID,
     voice: COMPANION_VOICE,
     voiceInstructions: [...VOICE_INSTRUCTIONS, answerInLanguage(language), understandAnyLanguage()].join("\n"),
     agentInstructions: AGENT_INSTRUCTIONS.join("\n"),
