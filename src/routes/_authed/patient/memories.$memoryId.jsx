@@ -53,7 +53,13 @@ function PatientMemoryPage() {
       {first ? (
         <figure className="overflow-hidden rounded-3xl border border-border bg-secondary">
           {urls[first.id] ? (
-            <Image src={urls[first.id]} alt={first.caption || data.memory.title} className="max-h-[70vh] w-full object-contain" fittingType="fit" />
+            <Image
+              src={urls[first.id]}
+              alt={first.caption || data.memory.title}
+              className="h-full max-h-[70vh] w-full object-contain"
+              fittingType="fit"
+              aspectRatio="4 / 3"
+            />
           ) : (
             <div className="aspect-[4/3] w-full" />
           )}

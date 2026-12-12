@@ -100,7 +100,8 @@ function MemoryDetailPage() {
                   <Image
                     src={urls[asset.id]}
                     alt={asset.caption || memory.title}
-                    className={index === 0 ? "w-full object-cover" : "w-full object-cover"}
+                    className="h-full w-full object-cover"
+                    aspectRatio="4 / 3"
                   />
                 ) : (
                   <div className="aspect-[4/3] w-full" />
