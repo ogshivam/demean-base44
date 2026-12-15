@@ -54,8 +54,10 @@ function PatientTodayPage() {
     queryKey: ["today"],
     queryFn: () => getToday(),
     // A resting reminder has to come back on its own: this screen is often
-    // left open all day and the patient will not think to reload it.
-    refetchInterval: 60_000,
+    // left open all day and the patient will not think to reload it. Five
+    // minutes, not one: every tick re-runs the whole screen's reads, and a
+    // minute's worth of them was enough to trip the request limit.
+    refetchInterval: 300_000,
   });
   // The saved copy belongs to one account in one care space; until both are
   // known it is neither read nor written.

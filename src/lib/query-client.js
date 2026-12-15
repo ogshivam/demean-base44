@@ -19,7 +19,16 @@ export const createQueryClient = () => {
     queryCache: new QueryCache({ onError }),
     mutationCache: new MutationCache({ onError }),
     defaultOptions: {
-      queries: { staleTime: 30_000, refetchOnWindowFocus: false },
+      queries: {
+        staleTime: 30_000,
+        refetchOnWindowFocus: false,
+        // A refused request is refused again. Retrying a 4xx - a rate limit, a
+        // permission, a record that is gone - only multiplies the load that
+        // tripped it, and every retry re-runs the server function's own reads.
+        // Only a connection or server failure is worth trying again.
+        retry: (failureCount, error) =>
+          error?.status >= 400 && error?.status < 500 ? false : failureCount < 3,
+      },
     },
   });
   return client;

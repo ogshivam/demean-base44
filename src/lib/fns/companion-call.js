@@ -59,6 +59,11 @@ async function openingBrief(access, db) {
 // under no obligation to finish a request once the page is going away.
 const CALL_MAX_MINUTES = 30;
 
+// The longest a real conversation can be. A larger number means nobody closed
+// the call, so it is capped when it is stored rather than refused: rejecting it
+// left the session "in_progress" for good.
+const CALL_MAX_SECONDS = 7200;
+
 /**
  * Close this user's calls that can no longer be running, before anything counts
  * them. Best effort and self-healing: a row that cannot be updated is simply
@@ -335,7 +340,7 @@ export const endCompanionCall = createServerFn({ method: "POST" })
     z.object({
       session_row_id: z.string().min(1),
       session_id: z.string().optional(),
-      duration_seconds: z.number().min(0).max(7200).optional(),
+      duration_seconds: z.number().min(0).optional(),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -349,7 +354,10 @@ export const endCompanionCall = createServerFn({ method: "POST" })
     }
 
     const started = row.started_at ? new Date(row.started_at).getTime() : Date.now();
-    const duration = data.duration_seconds ?? Math.max(0, Math.round((Date.now() - started) / 1000));
+    const duration = Math.min(
+      data.duration_seconds ?? Math.max(0, Math.round((Date.now() - started) / 1000)),
+      CALL_MAX_SECONDS,
+    );
 
     await db.AgentSession.update(row.id, {
       status: "completed",
