@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { ImagePlus, Music4, Send } from "lucide-react";
+import { ImagePlus, Mic, Music4, Send, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,18 +8,63 @@ import { Textarea } from "@/components/ui/textarea";
 import { base44 } from "@/api/base44Client";
 import { useLanguage } from "@/lib/language";
 
+/** A short, genuine voice message recorded in the browser, with no file picker. */
+function useVoiceRecorder(onRecorded) {
+  const recorderRef = useRef(null);
+  const chunksRef = useRef([]);
+  const [recording, setRecording] = useState(false);
+  const [error, setError] = useState("");
+
+  const start = async () => {
+    setError("");
+    if (typeof window === "undefined" || !window.MediaRecorder) {
+      setError("This browser cannot record audio.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const preferred = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((type) =>
+        window.MediaRecorder.isTypeSupported?.(type),
+      );
+      const recorder = new MediaRecorder(stream, preferred ? { mimeType: preferred } : undefined);
+      chunksRef.current = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data.size) chunksRef.current.push(event.data);
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        const extension = blob.type.includes("mp4") ? "m4a" : "webm";
+        onRecorded(new File([blob], `voice-message.${extension}`, { type: blob.type }));
+        setRecording(false);
+      };
+      recorder.start();
+      recorderRef.current = recorder;
+      setRecording(true);
+    } catch {
+      setError("Demean could not reach the microphone. Allow microphone access and try again.");
+      setRecording(false);
+    }
+  };
+
+  const stop = () => recorderRef.current?.state !== "inactive" && recorderRef.current?.stop();
+
+  return { recording, start, stop, error };
+}
+
 /**
  * A relative's story. Photographs and recordings are uploaded privately and only
  * the file reference travels to the server; a caregiver reads the story before
  * anything is shown to the patient.
  */
-export default function StoryForm({ onSubmit, busy = false }) {
+export default function StoryForm({ onSubmit, busy = false, defaultTitle = "", requestId = "" }) {
   const { t } = useLanguage();
-  const [form, setForm] = useState({ title: "", body: "", memory_date: "", people: "", place: "" });
+  const [form, setForm] = useState({ title: defaultTitle, body: "", memory_date: "", people: "", place: "" });
   const [photos, setPhotos] = useState([]);
   const [audio, setAudio] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const voice = useVoiceRecorder(setAudio);
 
   const set = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
   const working = busy || uploading;
@@ -53,6 +98,7 @@ export default function StoryForm({ onSubmit, busy = false }) {
           .filter(Boolean),
         place: form.place.trim(),
         assets,
+        ...(requestId ? { request_id: requestId } : {}),
       });
 
       setForm({ title: "", body: "", memory_date: "", people: "", place: "" });
@@ -117,17 +163,29 @@ export default function StoryForm({ onSubmit, busy = false }) {
           />
         </label>
 
-        <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground hover:border-primary/50">
-          <Music4 className="h-4 w-4" strokeWidth={1.8} />
-          <span className="min-w-0 flex-1 truncate">{audio ? audio.name : "Add a voice recording"}</span>
-          <input
-            type="file"
-            accept="audio/*"
-            className="sr-only"
-            onChange={(event) => setAudio(event.target.files?.[0] || null)}
-          />
-        </label>
+        <div className="flex items-center gap-2 rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
+          {audio ? (
+            <>
+              <Music4 className="h-4 w-4 shrink-0" strokeWidth={1.8} />
+              <span className="min-w-0 flex-1 truncate">{audio.name}</span>
+              <Button type="button" variant="ghost" size="sm" className="rounded-full" onClick={() => setAudio(null)}>
+                Clear
+              </Button>
+            </>
+          ) : voice.recording ? (
+            <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={voice.stop}>
+              <Square className="mr-1.5 h-3.5 w-3.5 animate-pulse text-destructive" strokeWidth={2} />
+              Stop recording
+            </Button>
+          ) : (
+            <Button type="button" variant="ghost" size="sm" className="rounded-full" onClick={voice.start}>
+              <Mic className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.8} />
+              Record a voice message
+            </Button>
+          )}
+        </div>
       </div>
+      {voice.error ? <p className="text-xs text-destructive">{voice.error}</p> : null}
 
       <p className="text-xs leading-relaxed text-muted-foreground">
         Photographs and recordings are stored privately, with the rest of this care space. A caregiver reads your story

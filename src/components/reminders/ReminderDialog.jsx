@@ -85,12 +85,15 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
           priority: form.priority,
           requires_ack: form.requires_ack,
           active: form.active,
+          ...(!reminder && defaults?.source_priority_id ? { source_priority_id: defaults.source_priority_id } : {}),
         },
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["reminders"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["today"] });
+      // The priority board shows the link on its own card once this lands.
+      queryClient.invalidateQueries({ queryKey: ["priority"] });
       toast.success(reminder ? "Reminder updated" : "Reminder added");
       onOpenChange(false);
     },

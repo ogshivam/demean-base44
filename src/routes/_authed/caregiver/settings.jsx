@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { LogOut, ShieldAlert } from "lucide-react";
+import { LogOut, Mail, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import ConsentSection from "@/components/access/ConsentSection";
 import PatientLoginCard from "@/components/access/PatientLoginCard";
@@ -10,6 +11,7 @@ import CareSpaceSettings from "@/components/settings/CareSpaceSettings";
 import CompanionVoiceCard from "@/components/settings/CompanionVoiceCard";
 import { Button } from "@/components/ui/button";
 import { leaveCareSpace } from "@/lib/fns/access";
+import { sendWeeklyFamilyUpdate } from "@/lib/fns/family-update";
 import { useSignOut } from "@/lib/useSignOut";
 import { useCareSpace } from "@/lib/useCareSpace";
 import { LanguageSelect, useLanguage } from "@/lib/language";
@@ -25,6 +27,17 @@ function SettingsPage() {
   const signOut = useSignOut();
   const queryClient = useQueryClient();
   const membership = data?.membership;
+  const [updateResults, setUpdateResults] = useState(null);
+
+  const sendUpdate = useMutation({
+    mutationFn: () => sendWeeklyFamilyUpdate(),
+    onSuccess: (result) => {
+      setUpdateResults(result.results);
+      const landed = result.results.filter((row) => row.sent).length;
+      toast.success(`Sent to ${landed} of ${result.results.length} family member${result.results.length === 1 ? "" : "s"}.`);
+    },
+    onError: (error) => toast.error(error?.message || "That could not be sent."),
+  });
 
   const leave = useMutation({
     mutationFn: () => leaveCareSpace(),
@@ -65,6 +78,33 @@ function SettingsPage() {
           <CareSpaceSettings membership={membership} />
           <PatientLoginCard currentEmail={membership.space.patient_email || ""} />
           <ConsentSection patientName={membership.patient?.preferred_name || ""} />
+
+          <section className="rounded-3xl border border-border bg-card p-6">
+            <h2 className="font-display text-xl">Weekly family update</h2>
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              Sends each family member their own slice of the week — only what their own permissions let
+              them see. Someone whose permissions cover nothing new this week is skipped, not told "nothing
+              happened".
+            </p>
+            <Button
+              className="mt-4 rounded-full"
+              onClick={() => sendUpdate.mutate()}
+              disabled={sendUpdate.isPending}
+            >
+              <Mail className="mr-2 h-4 w-4" strokeWidth={1.8} />
+              {sendUpdate.isPending ? "Sending…" : "Send this week's update"}
+            </Button>
+            {updateResults ? (
+              <ul className="mt-4 space-y-1.5 text-sm">
+                {updateResults.map((row) => (
+                  <li key={row.member_id} className="flex items-center justify-between gap-2 text-muted-foreground">
+                    <span className="text-foreground">{row.name}</span>
+                    <span>{row.sent ? "Delivered" : row.reason}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
         </>
       ) : (
         <>

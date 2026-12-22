@@ -59,6 +59,13 @@ function CaregiverProfilePage() {
               : "This profile has not been checked yet. Nothing here reaches the patient until you save it."}
           </p>
 
+          {data.needs_review ? (
+            <p className="rounded-2xl border border-warm/40 bg-warm/10 px-4 py-3 text-sm text-warm-foreground">
+              It has been over six months since this was last checked. Interests, triggers and the daily
+              routine can drift — worth a look before relying on it.
+            </p>
+          ) : null}
+
           <CareProfileForm profile={data.profile} canEdit={!!data.can_edit} onSaved={refresh} />
 
           <div className="space-y-4">

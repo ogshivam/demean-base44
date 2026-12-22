@@ -1,4 +1,4 @@
-import { BellPlus, Check, MoveRight, Pencil, Trash2, User } from "lucide-react";
+import { Bell, BellPlus, Check, MoveRight, Pencil, Trash2, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -100,6 +100,12 @@ export default function PriorityCard({
               <span className="flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[10px] text-muted-foreground">
                 <User className="h-2.5 w-2.5" strokeWidth={2} />
                 {item.owner_name}
+              </span>
+            ) : null}
+            {item.related_reminder_id ? (
+              <span className="flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[10px] text-muted-foreground">
+                <Bell className="h-2.5 w-2.5" strokeWidth={2} />
+                Reminder linked
               </span>
             ) : null}
           </div>

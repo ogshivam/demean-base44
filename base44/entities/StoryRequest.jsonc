@@ -1,0 +1,72 @@
+{
+  "name": "StoryRequest",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "story",
+        "photograph",
+        "voice_message"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple"
+      ],
+      "default": "story"
+    },
+    "requested_by_member_id": {
+      "type": "string"
+    },
+    "requested_by_name": {
+      "type": "string"
+    },
+    "target_member_id": {
+      "type": "string"
+    },
+    "target_name": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "fulfilled",
+        "declined"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "red"
+      ],
+      "default": "open"
+    },
+    "fulfilled_story_id": {
+      "type": "string"
+    },
+    "decline_note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "care_space_id",
+    "title",
+    "target_member_id"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

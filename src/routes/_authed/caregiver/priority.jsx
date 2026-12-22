@@ -235,7 +235,12 @@ function PriorityPage() {
         onOpenChange={(open) => !open && setReminderFor(null)}
         defaults={
           reminderFor
-            ? { title: reminderFor.title, note: reminderFor.detail, priority: reminderFor.is_urgent ? "high" : "normal" }
+            ? {
+                title: reminderFor.title,
+                note: reminderFor.detail,
+                priority: reminderFor.is_urgent ? "high" : "normal",
+                source_priority_id: reminderFor.id,
+              }
             : null
         }
       />
