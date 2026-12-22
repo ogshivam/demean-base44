@@ -144,7 +144,11 @@ export async function retrieveMemories(memoryEntity, query, question, { limit = 
   const nameKeys = queryNameKeys(question);
   const scanned = [];
   let count = 0;
-  for await (const row of entityPages(memoryEntity, query, PAGE_SIZE)) {
+  // Newest first, so a cap that truncates the scan still favours the most
+  // recently written memories over an arbitrary platform default order —
+  // and so the "no question" fallback below is backed by a real DB sort
+  // rather than only the JS sort over whatever page happened to be scanned.
+  for await (const row of entityPages(memoryEntity, query, PAGE_SIZE, { sort: "-created_date" })) {
     scanned.push(row);
     count += 1;
     if (count >= scanCap) break;

@@ -4,8 +4,10 @@ import { requireUser } from "@/lib/auth-middleware";
 import { audit, escapeRegex, fail, requireMember } from "@/lib/server/access.server";
 import { overAiLimit, recordAiJob } from "@/lib/server/ai-job.server";
 import { LANGUAGES, answerInLanguage, understandAnyLanguage } from "@/lib/languages";
-import { sanitizePersonLinks, confirmedLinks } from "@/lib/person-links";
+import { sanitizePersonLinks } from "@/lib/person-links";
 import { buildTimeline } from "@/lib/memory-date";
+import { rankRelatedMemories } from "@/lib/related-memories";
+import { entityPages } from "@/lib/entity-pages";
 
 const assetSchema = z.object({
   file_uri: z.string().min(1).max(800),
@@ -794,35 +796,17 @@ export const getRelatedMemories = createServerFn({ method: "POST" })
       throw fail(404, "That memory could not be found.");
     }
 
-    const confirmedMemberIds = new Set(confirmedLinks(memory.person_links).map((link) => link.member_id));
-    const tags = new Set(memory.tags || []);
-
     const filter = { care_space_id: access.space.id, archived: { $ne: true }, id: { $ne: memory.id } };
     if (access.role === "patient") filter.visibility = { $ne: "caregiver" };
     const page = await db.Memory.filter(filter, { sort: "-created_date", limit: 300 });
 
-    const scored = (page.items || []).map((row) => {
-      let score = 0;
-      const rowConfirmed = confirmedLinks(row.person_links).map((link) => link.member_id);
-      if (rowConfirmed.some((id) => confirmedMemberIds.has(id))) score += 6;
-      if (memory.place && row.place && memory.place.toLowerCase() === row.place.toLowerCase()) score += 3;
-      if (memory.memory_date && row.memory_date && memory.memory_date === row.memory_date) score += 3;
-      const sharedTags = (row.tags || []).filter((tag) => tags.has(tag));
-      score += sharedTags.length;
-      return { row, score };
-    });
-
-    const related = scored
-      .filter((item) => item.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 8)
-      .map((item) => ({
-        id: item.row.id,
-        title: item.row.title,
-        place: item.row.place || "",
-        memory_date: item.row.memory_date || "",
-        score: item.score,
-      }));
+    const related = rankRelatedMemories(memory, page.items || [], 8).map((row) => ({
+      id: row.id,
+      title: row.title,
+      place: row.place || "",
+      memory_date: row.memory_date || "",
+      score: row.score,
+    }));
 
     return { items: related };
   });
@@ -842,9 +826,13 @@ export const getMemoryTimeline = createServerFn({ method: "POST" })
 
     const filter = { care_space_id: access.space.id, archived: { $ne: true } };
     if (access.role === "patient") filter.visibility = { $ne: "caregiver" };
-    const page = await db.Memory.filter(filter, { limit: 1000 });
+    // Every memory, not a single capped page — a care space's book can
+    // outgrow one page, and a silently truncated timeline would quietly
+    // drop its oldest years.
+    const rows = [];
+    for await (const row of entityPages(db.Memory, filter, 200)) rows.push(row);
 
-    const { years, undated } = buildTimeline(page.items || []);
+    const { years, undated } = buildTimeline(rows);
     return {
       years: years.map((group) => ({
         year: group.year,
