@@ -8,7 +8,94 @@
  * place changes both, which is the whole point of this module.
  */
 
+import { routeQuestion } from "./companion-facts.js";
+
 export const COMPANION_NAME = "Ada";
+
+/**
+ * Why a conversation is happening, for Ada - not six buttons the person taps.
+ *
+ * `AgentSession.purpose` stores one of these so a later screen (or a later
+ * call, through `opening_note`) can tell what kind of conversation it was.
+ * Nothing here is ever surfaced to the person as a mode: it only shapes the
+ * opening line and which facts the companion leans on first.
+ */
+export const CALL_PURPOSES = ["chat", "morning", "memory", "wellbeing", "activity", "caregiver_help"];
+
+/**
+ * A question asking for something to do together, not a fact.
+ *
+ * Devanagari alternatives are matched without `\b`: a word boundary needs a
+ * `\w` character on one side, and JS regex treats every Devanagari character
+ * as a non-word character, so `\bखेळ\b` between two spaces never matches at
+ * all. `companion-facts.js` already keeps its Hindi/Marathi patterns separate
+ * from the English ones for exactly this reason.
+ */
+const ACTIVITY_PATTERN = /\b(game|play|sing|song|puzzle|activity|dance|draw|exercise)\b/i;
+const ACTIVITY_PATTERN_INDIAN = /खेळ|गाणे|गाणी|गाना|कविता|व्यायाम/;
+
+/** Someone asking after family, or asking to be helped or heard. */
+const CAREGIVER_HELP_PATTERN = /\b(help|someone|lonely|talk to (?:my|the) family|call (?:my|the) family|worried)\b/i;
+const CAREGIVER_HELP_PATTERN_INDIAN = /मदत|मदद|एकटा|एकटी|अकेला/;
+
+/**
+ * One internal guess at why this conversation is starting.
+ *
+ * With no question yet - the very start of a call, before the person has
+ * said anything - a call opened in the early part of the day reads as a
+ * morning check-in; any other time reads as ordinary chat. Once there is a
+ * question, it is routed the same way the written companion routes one
+ * (`topicsForQuestion`), so the two doors cannot disagree about what a
+ * question is about.
+ *
+ * This is a guess, not a classification the app relies on for anything
+ * safety-critical: a wrong guess only changes Ada's opening line, never what
+ * records she is allowed to read or which tools she may call.
+ */
+export function inferCallPurpose({ openingQuestion = "", hour } = {}) {
+  const text = String(openingQuestion || "").trim();
+  if (!text) {
+    return typeof hour === "number" && hour >= 4 && hour < 11 ? "morning" : "chat";
+  }
+
+  // Checked before the question router on purpose: an unplaced question
+  // falls back to `["memories"]` so the written companion still has
+  // something to answer from (see `routeQuestion`'s own comment), and that
+  // fallback must not be read here as "a question about memories" - a
+  // request for a game, placed nowhere else, would otherwise be guessed as
+  // memory exploration.
+  if (CAREGIVER_HELP_PATTERN.test(text) || CAREGIVER_HELP_PATTERN_INDIAN.test(text)) return "caregiver_help";
+  if (ACTIVITY_PATTERN.test(text) || ACTIVITY_PATTERN_INDIAN.test(text)) return "activity";
+
+  // `matched` is required here, unlike the written companion's own routing:
+  // an unplaced question falling back to `["memories"]` is the right thing
+  // for retrieval (something is better than nothing to answer from), but
+  // reading that same fallback as a *signal* that this call is about memory
+  // exploration would call "hm" a request to explore a memory.
+  const route = routeQuestion(text);
+  if (route.matched && route.topics.includes("memories")) return "memory";
+  if (route.matched && route.topics.includes("health")) return "wellbeing";
+  return "chat";
+}
+
+/**
+ * One sentence added to the call's opening context for each purpose. Facts
+ * only, in the same voice as the rest of `AGENT_INSTRUCTIONS` - never an
+ * instruction built from what the person said, and never shown to them.
+ */
+export const PURPOSE_CONTEXT = {
+  chat: "",
+  morning: "This looks like the start of their day. Open warmly, help them get their bearings gently, and do not list facts unless they ask for them.",
+  memory: "They seem to want to talk about a memory. Let them lead; your part is to listen and gently invite more, not to recite what you know.",
+  wellbeing: "This may be about how they are feeling. Stay gentle, never diagnose, and keep your focus on how they feel rather than on medical detail.",
+  activity: "They may want something to do together. If they are open to it, you may suggest one short, simple activity, never more than one at a time.",
+  caregiver_help: "They may want their family involved. Listen first, and offer to pass on a message only if that is what they want.",
+};
+
+/** The one line this purpose adds to the opening context, or nothing for an ordinary chat. */
+export function purposeContextLine(purpose) {
+  return PURPOSE_CONTEXT[purpose] || "";
+}
 
 /** Rules the written answer is built with. Untrusted family notes never override them. */
 export const COMPANION_TRUTH_RULES = [
