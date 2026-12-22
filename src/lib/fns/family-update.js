@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireUser } from "@/lib/auth-middleware";
-import { audit, requireActiveMember, requireOwner } from "@/lib/server/access.server";
+import { audit, requireOwner } from "@/lib/server/access.server";
 import { notifyPerson } from "@/lib/server/notify.server";
 import { canDo } from "@/lib/permissions";
 
@@ -52,19 +52,6 @@ function summarize(sections) {
   if (!sections.length) return "Nothing new that your permissions cover this week.";
   return sections.map((section) => `${section.label}: ${section.lines.slice(0, 3).join(", ")}`).join(". ");
 }
-
-/** The caller's own preview of what this week's update would say for them. Nothing is sent. */
-export const previewWeeklyFamilyUpdate = createServerFn({ method: "POST" })
-  .middleware([requireUser])
-  .handler(async ({ context }) => {
-    const base44 = context.getBase44();
-    const access = await requireActiveMember(base44, context.user);
-    const db = base44.asServiceRole.entities;
-    const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-    const member = { ...access.member, grants: access.grants };
-    const sections = await buildSections(db, access, member, since);
-    return { sections, summary: summarize(sections) };
-  });
 
 /**
  * Sent once, on demand, by the owner. Each active member is built their own

@@ -58,23 +58,31 @@ export const listResponsibilities = createServerFn({ method: "POST" })
     const db = base44.asServiceRole.entities;
 
     const canViewAll = access.can("responsibilities", "view");
+    const canAssign = access.can("responsibilities", "create");
     const query = canViewAll
       ? { care_space_id: access.space.id, archived: { $ne: true } }
       : { care_space_id: access.space.id, assigned_member_id: access.member.id, archived: { $ne: true } };
 
-    const [page, members] = await Promise.all([
-      db.Responsibility.filter(query, { sort: "-created_date", limit: 200 }),
-      db.Member.filter({ care_space_id: access.space.id, status: "active" }, { limit: 50 }),
-    ]);
+    const page = await db.Responsibility.filter(query, { sort: "-created_date", limit: 200 });
+    const items = (page.items || []).map(shape);
+
+    // The roster is only ever needed to assign something, or to hand off
+    // something already accepted - never just to see one's own list. A
+    // contributor whose only grant is `stories` never reaches this read, so
+    // their own care space's other names and emails stay out of their response.
+    const needsRoster = canAssign || items.some((item) => item.assigned_member_id === access.member.id && item.status === "accepted");
+    const members = needsRoster
+      ? (await db.Member.filter({ care_space_id: access.space.id, status: "active" }, { limit: 50 })).items || []
+      : [];
 
     return {
-      can_assign: access.can("responsibilities", "create"),
+      can_assign: canAssign,
       mine_only: !canViewAll,
       my_member_id: access.member.id,
-      members: (members.items || [])
+      members: members
         .filter((member) => member.role !== "patient")
         .map((member) => ({ id: member.id, name: member.full_name || member.email || "A relative" })),
-      items: (page.items || []).map(shape),
+      items,
     };
   });
 
