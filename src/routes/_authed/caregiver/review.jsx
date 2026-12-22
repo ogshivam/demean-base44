@@ -102,15 +102,15 @@ function ReviewPage() {
 
       {requests?.items?.length ? (
         <section className="space-y-2">
-          <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Asked for</h2>
+          <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{t("askedFor")}</h2>
           <ul className="space-y-2">
             {requests.items.map((request) => (
               <li key={request.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/70 bg-card px-4 py-3 text-sm">
                 <span className="min-w-0 flex-1 truncate text-foreground">
-                  {request.title} <span className="text-muted-foreground">— asked of {request.target_name}</span>
+                  {request.title} <span className="text-muted-foreground">— {t("askedOf", { name: request.target_name })}</span>
                 </span>
                 <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-secondary-foreground">
-                  {request.status === "open" ? "Waiting" : request.status === "fulfilled" ? "Shared" : "Declined"}
+                  {request.status === "open" ? t("waiting") : request.status === "fulfilled" ? t("shared") : t("declined")}
                 </span>
               </li>
             ))}

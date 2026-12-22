@@ -217,7 +217,7 @@ function ReminderGroup({ title, reminders, data, onEdit, onDelete, onToggle, onS
               </p>
               {reminder.linked_priority_title ? (
                 <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                  From the priority board: {reminder.linked_priority_title}
+                  {t("fromThePriorityBoard", { title: reminder.linked_priority_title })}
                 </p>
               ) : null}
             </div>

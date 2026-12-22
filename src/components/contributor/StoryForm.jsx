@@ -8,7 +8,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { base44 } from "@/api/base44Client";
 import { useLanguage } from "@/lib/language";
 
-/** A short, genuine voice message recorded in the browser, with no file picker. */
+/**
+ * A short, genuine voice message recorded in the browser, with no file picker.
+ *
+ * `error` is a locale key, never English: the contributor page renders it with
+ * t(), so a relative recording in Hindi is not told in English why the
+ * microphone did not open.
+ */
 function useVoiceRecorder(onRecorded) {
   const recorderRef = useRef(null);
   const chunksRef = useRef([]);
@@ -18,7 +24,7 @@ function useVoiceRecorder(onRecorded) {
   const start = async () => {
     setError("");
     if (typeof window === "undefined" || !window.MediaRecorder) {
-      setError("This browser cannot record audio.");
+      setError("browserCannotRecordAudio");
       return;
     }
     try {
@@ -42,7 +48,7 @@ function useVoiceRecorder(onRecorded) {
       recorderRef.current = recorder;
       setRecording(true);
     } catch {
-      setError("Demean could not reach the microphone. Allow microphone access and try again.");
+      setError("couldNotReachMicrophone");
       setRecording(false);
     }
   };
@@ -169,23 +175,23 @@ export default function StoryForm({ onSubmit, busy = false, defaultTitle = "", r
               <Music4 className="h-4 w-4 shrink-0" strokeWidth={1.8} />
               <span className="min-w-0 flex-1 truncate">{audio.name}</span>
               <Button type="button" variant="ghost" size="sm" className="rounded-full" onClick={() => setAudio(null)}>
-                Clear
+                {t("clear")}
               </Button>
             </>
           ) : voice.recording ? (
             <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={voice.stop}>
               <Square className="mr-1.5 h-3.5 w-3.5 animate-pulse text-destructive" strokeWidth={2} />
-              Stop recording
+              {t("stopRecording")}
             </Button>
           ) : (
             <Button type="button" variant="ghost" size="sm" className="rounded-full" onClick={voice.start}>
               <Mic className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.8} />
-              Record a voice message
+              {t("recordAVoiceMessage")}
             </Button>
           )}
         </div>
       </div>
-      {voice.error ? <p className="text-xs text-destructive">{voice.error}</p> : null}
+      {voice.error ? <p className="text-xs text-destructive">{t(voice.error)}</p> : null}
 
       <p className="text-xs leading-relaxed text-muted-foreground">
         Photographs and recordings are stored privately, with the rest of this care space. A caregiver reads your story

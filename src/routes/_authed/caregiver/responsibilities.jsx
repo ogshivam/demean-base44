@@ -8,6 +8,7 @@ import EmptyState from "@/components/common/EmptyState";
 import QueryError from "@/components/common/QueryError";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLanguage } from "@/lib/language";
 import ResponsibilityCard from "@/components/responsibilities/ResponsibilityCard";
 import ResponsibilityDialog from "@/components/responsibilities/ResponsibilityDialog";
 import {
@@ -24,6 +25,7 @@ export const Route = createFileRoute("/_authed/caregiver/responsibilities")({
 });
 
 function ResponsibilitiesPage() {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
 
@@ -84,17 +86,17 @@ function ResponsibilitiesPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Responsibilities"
+        title={t("responsibilities")}
         description={
           data.mine_only
-            ? "What has been asked of you."
-            : "Caring tasks asked of family members, and where each one stands."
+            ? t("whatHasBeenAskedOfYou")
+            : t("caringTasksAndWhereTheyStand")
         }
         actions={
           data.can_assign ? (
             <Button className="rounded-full" onClick={() => setDialogOpen(true)}>
               <Plus className="mr-2 h-4 w-4" strokeWidth={1.9} />
-              Ask for help
+              {t("askHelp")}
             </Button>
           ) : null
         }
@@ -118,12 +120,12 @@ function ResponsibilitiesPage() {
       ) : (
         <EmptyState
           icon={HandHeart}
-          title="Nothing asked yet"
-          body={data.mine_only ? "When a family member asks for your help, it shows up here." : "Ask a relative for help and track it here."}
+          title={t("nothingAskedYet")}
+          body={data.mine_only ? t("askedOfYouShowsUpHere") : t("askARelativeAndTrackIt")}
           action={
             data.can_assign ? (
               <Button className="rounded-full" onClick={() => setDialogOpen(true)}>
-                Ask the first person
+                {t("askTheFirstPerson")}
               </Button>
             ) : null
           }

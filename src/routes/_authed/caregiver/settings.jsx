@@ -80,7 +80,7 @@ function SettingsPage() {
           <ConsentSection patientName={membership.patient?.preferred_name || ""} />
 
           <section className="rounded-3xl border border-border bg-card p-6">
-            <h2 className="font-display text-xl">Weekly family update</h2>
+            <h2 className="font-display text-xl">{t("weeklyFamilyUpdate")}</h2>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
               Sends each family member their own slice of the week — only what their own permissions let
               them see. Someone whose permissions cover nothing new this week is skipped, not told "nothing
@@ -92,14 +92,14 @@ function SettingsPage() {
               disabled={sendUpdate.isPending}
             >
               <Mail className="mr-2 h-4 w-4" strokeWidth={1.8} />
-              {sendUpdate.isPending ? "Sending…" : "Send this week's update"}
+              {sendUpdate.isPending ? t("sending") : t("sendThisWeeksUpdate")}
             </Button>
             {updateResults ? (
               <ul className="mt-4 space-y-1.5 text-sm">
                 {updateResults.map((row) => (
                   <li key={row.member_id} className="flex items-center justify-between gap-2 text-muted-foreground">
                     <span className="text-foreground">{row.name}</span>
-                    <span>{row.sent ? "Delivered" : row.reason}</span>
+                    <span>{row.sent ? t("delivered") : row.reason}</span>
                   </li>
                 ))}
               </ul>

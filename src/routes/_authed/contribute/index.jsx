@@ -81,23 +81,23 @@ function ContributePage() {
 
       {openRequests.length ? (
         <section className="space-y-3">
-          <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">A family member asked for</h2>
+          <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{t("aFamilyMemberAskedFor")}</h2>
           <ul className="space-y-2">
             {openRequests.map((request) => (
               <li key={request.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-foreground">{request.title}</p>
                   <p className="text-xs text-muted-foreground">
-                    Asked by {request.requested_by_name || "a family member"}
+                    {t("askedBy", { name: request.requested_by_name || t("aFamilyMember") })}
                     {request.note ? ` — ${request.note}` : ""}
                   </p>
                 </div>
                 <div className="flex gap-2">
                   <Button size="sm" className="rounded-full" onClick={() => setAnswering(request)}>
-                    I'll share this
+                    {t("illShareThis")}
                   </Button>
                   <Button size="sm" variant="ghost" className="rounded-full" onClick={() => decline.mutate(request.id)}>
-                    Can't help
+                    {t("cantHelp")}
                   </Button>
                 </div>
               </li>
@@ -108,7 +108,7 @@ function ContributePage() {
 
       {responsibilities?.items?.length ? (
         <section className="space-y-3">
-          <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Asked of you</h2>
+          <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{t("askedOfYou")}</h2>
           <div className="grid gap-3">
             {responsibilities.items.map((item) => (
               <ResponsibilityCard

@@ -61,8 +61,7 @@ function CaregiverProfilePage() {
 
           {data.needs_review ? (
             <p className="rounded-2xl border border-warm/40 bg-warm/10 px-4 py-3 text-sm text-warm-foreground">
-              It has been over six months since this was last checked. Interests, triggers and the daily
-              routine can drift — worth a look before relying on it.
+              {t("profileNeedsReReview")}
             </p>
           ) : null}
 

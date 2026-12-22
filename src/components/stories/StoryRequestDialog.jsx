@@ -13,12 +13,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { useLanguage } from "@/lib/language";
 
 const blank = { title: "", note: "", kind: "story", target_member_id: "" };
-const KIND_LABEL = { story: "A story", photograph: "A photograph", voice_message: "A voice message" };
+// Locale key names, not English: rendered with t() at the point of use.
+const KIND_LABEL = { story: "aStory", photograph: "aPhotograph", voice_message: "aVoiceMessage" };
 
 /** Asking one specific relative for a particular story, photograph or voice message. */
 export default function StoryRequestDialog({ open, onOpenChange, members = [], busy = false, onSubmit }) {
+  const { t } = useLanguage();
   const [form, setForm] = useState(blank);
   const [error, setError] = useState("");
 
@@ -31,8 +34,8 @@ export default function StoryRequestDialog({ open, onOpenChange, members = [], b
   const set = (key) => (value) => setForm((current) => ({ ...current, [key]: value }));
 
   const submit = async () => {
-    if (!form.title.trim()) return setError("Say what you'd love to have.");
-    if (!form.target_member_id) return setError("Choose who to ask.");
+    if (!form.title.trim()) return setError(t("sayWhatYoudLoveToHave"));
+    if (!form.target_member_id) return setError(t("chooseWhoToAsk"));
     setError("");
     await onSubmit({ ...form, title: form.title.trim(), note: form.note.trim() });
   };
@@ -41,30 +44,30 @@ export default function StoryRequestDialog({ open, onOpenChange, members = [], b
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="rounded-2xl sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">Ask for a story</DialogTitle>
+          <DialogTitle className="font-display text-2xl">{t("askForAStory")}</DialogTitle>
           <DialogDescription className="leading-relaxed">
-            They will see this as a request on their own page. Nothing they send reaches the patient until you review it.
+            {t("storyRequestReviewedFirst")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-5">
           <div className="space-y-2">
-            <Label htmlFor="req-title">What would you love to have?</Label>
+            <Label htmlFor="req-title">{t("whatWouldYouLoveToHave")}</Label>
             <Input
               id="req-title"
               value={form.title}
               onChange={(event) => set("title")(event.target.value)}
-              placeholder="The story about the fishing trip"
+              placeholder={t("storyRequestExample")}
               maxLength={140}
             />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>From whom</Label>
+              <Label>{t("fromWhom")}</Label>
               <Select value={form.target_member_id} onValueChange={set("target_member_id")}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Choose a family member" />
+                  <SelectValue placeholder={t("chooseAFamilyMember")} />
                 </SelectTrigger>
                 <SelectContent>
                   {members.map((member) => (
@@ -76,7 +79,7 @@ export default function StoryRequestDialog({ open, onOpenChange, members = [], b
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>What kind</Label>
+              <Label>{t("whatKind")}</Label>
               <Select value={form.kind} onValueChange={set("kind")}>
                 <SelectTrigger>
                   <SelectValue />
@@ -84,7 +87,7 @@ export default function StoryRequestDialog({ open, onOpenChange, members = [], b
                 <SelectContent>
                   {Object.entries(KIND_LABEL).map(([value, label]) => (
                     <SelectItem key={value} value={value}>
-                      {label}
+                      {t(label)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -93,7 +96,7 @@ export default function StoryRequestDialog({ open, onOpenChange, members = [], b
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="req-note">A note (optional)</Label>
+            <Label htmlFor="req-note">{t("aNoteOptional")}</Label>
             <Textarea id="req-note" value={form.note} onChange={(event) => set("note")(event.target.value)} maxLength={400} rows={3} />
           </div>
 
@@ -102,11 +105,11 @@ export default function StoryRequestDialog({ open, onOpenChange, members = [], b
 
         <DialogFooter className="mt-2 gap-2">
           <Button variant="ghost" className="rounded-full" onClick={() => onOpenChange(false)} disabled={busy}>
-            Cancel
+            {t("cancel")}
           </Button>
           <Button className="rounded-full px-6" onClick={submit} disabled={busy}>
             {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            Send the ask
+            {t("sendTheAsk")}
           </Button>
         </DialogFooter>
       </DialogContent>
