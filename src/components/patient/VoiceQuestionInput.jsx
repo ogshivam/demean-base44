@@ -120,8 +120,8 @@ export default function VoiceQuestionInput({ onChange, maxLength = 300, disabled
 
       {error ? (
         <div role="alert" className="mt-4 rounded-2xl border border-destructive/40 bg-destructive/[0.06] px-4 py-4">
-          <p className="text-lg font-medium text-foreground">{error.title}</p>
-          <p className="mt-1 text-base leading-relaxed text-muted-foreground">{error.body}</p>
+          <p className="text-lg font-medium text-foreground">{t(error.titleKey)}</p>
+          <p className="mt-1 text-base leading-relaxed text-muted-foreground">{t(error.bodyKey)}</p>
         </div>
       ) : null}
 

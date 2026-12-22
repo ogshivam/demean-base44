@@ -7,6 +7,7 @@ import { NOTE_LIMIT, safeOpeningNote } from "@/lib/transcript-turns";
 import { answerInLanguage } from "@/lib/languages";
 import { DEFAULT_TOPICS, briefFromFacts } from "@/lib/companion-facts";
 import { buildCompanionFacts } from "@/lib/server/companion-facts.server";
+import { inferCallPurpose, purposeContextLine } from "@/lib/companion-persona";
 import { overAiLimit, recordAiJob } from "@/lib/server/ai-job.server";
 
 // How many spoken calls one person may open in an hour. A call that ends
@@ -97,14 +98,34 @@ async function scheduleFor(base44, careSpaceId) {
  * open cold. Only a conversation the person chose to keep ever wrote one, so
  * reading it back cannot surface anything they declined. Best effort: no note
  * simply means no note.
+ *
+ * Continuity, not invention: this reads back only what the person themselves
+ * chose to keep a moment ago (`saveCompanionConversation`), through a session
+ * row they own. It never reads another person's session, and if the kept
+ * conversation behind a note has since been deleted - the one deletion path
+ * this app has for it, a caregiver using `convertVoiceCheckInToMemory` does
+ * not delete, but a future "remove this check-in" would - the note is no
+ * longer surfaced: the person must never be told about a conversation that no
+ * longer exists.
  */
-async function lastOpeningNote(db, { careSpaceId, userId }) {
+export async function lastOpeningNote(db, { careSpaceId, userId }) {
   const rows = await db.AgentSession.filter(
     { care_space_id: careSpaceId, user_id: userId, mode: "voice", status: "completed" },
     { sort: "-started_at", limit: 5 },
   ).catch(() => null);
-  const row = (rows?.items || []).find((item) => item.opening_note);
-  return row ? { note: String(row.opening_note).slice(0, 200), on: String(row.started_at || "").slice(0, 10) } : null;
+  for (const row of rows?.items || []) {
+    if (!row.opening_note) continue;
+    // The row that wrote this note links to the kept conversation it came
+    // from. No link at all is the shape every note written before this check
+    // existed, and is trusted as before; a link that no longer resolves means
+    // the conversation was withdrawn, and this note goes with it.
+    if (row.saved_check_in_id) {
+      const checkIn = await db.VoiceCheckIn.get(row.saved_check_in_id).catch(() => null);
+      if (!checkIn) continue;
+    }
+    return { note: String(row.opening_note).slice(0, 200), on: String(row.started_at || "").slice(0, 10) };
+  }
+  return null;
 }
 
 async function preferredName(base44, careSpaceId) {
@@ -258,6 +279,12 @@ export const startCompanionCall = createServerFn({ method: "POST" })
 
     const name = access.can("contacts", "view") ? await preferredName(base44, access.space.id) : "";
     const last = await lastOpeningNote(db, { careSpaceId: access.space.id, userId: context.user.id });
+    // An internal guess at why this call is happening - never a mode the
+    // person chooses from a menu. See `inferCallPurpose` for what it may be.
+    const purpose = inferCallPurpose({
+      openingQuestion: data.opening_question,
+      hour: Math.floor(zonedNow(timeZone).minutes / 60),
+    });
     const session = await db.AgentSession.create({
       care_space_id: access.space.id,
       member_id: access.member.id,
@@ -266,6 +293,7 @@ export const startCompanionCall = createServerFn({ method: "POST" })
       mode: "voice",
       status: "in_progress",
       started_at: new Date().toISOString(),
+      purpose,
     });
 
     // Facts the agent needs to open the conversation. Never built from request text.
@@ -289,6 +317,7 @@ export const startCompanionCall = createServerFn({ method: "POST" })
       // above, so for "this afternoon" or "tonight" it can supply the date
       // itself rather than asking a question it already knows the answer to.
       `When you write down a one-off reminder you must send its date as YYYY-MM-DD. If they say today, this morning, this afternoon or tonight, that date is ${zonedNow(timeZone).date}. Only ask which day when you genuinely cannot tell.`,
+      purposeContextLine(purpose),
     ]
       .filter(Boolean)
       .join(" ") + (await openingBrief(access, db));
