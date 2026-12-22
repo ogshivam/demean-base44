@@ -9,18 +9,24 @@
  * `export-build.server.js` both need this, and so does the plain-node test
  * suite, which cannot resolve that alias outside the app's own bundler.
  */
-export function describeFunctioning(activities, logs) {
+export function describeFunctioning(activities, logs, { from, to } = {}) {
   const byActivity = new Map();
   for (const log of logs) {
     const list = byActivity.get(log.activity_id) || [];
     list.push(log);
     byActivity.set(log.activity_id, list);
   }
+  const range = from && to ? ` between ${from} and ${to}` : "";
 
   return activities.map((activity) => {
     const recorded = (byActivity.get(activity.id) || []).filter((log) => log.status !== "not_observed");
     if (!recorded.length) {
-      return { activity_id: activity.id, name: activity.name, text: `No recorded observations for ${activity.name} in this range.`, records: [] };
+      return {
+        activity_id: activity.id,
+        name: activity.name,
+        text: `${activity.name}: no recorded observations${range}.`,
+        records: [],
+      };
     }
     const counts = { independent: 0, reminder: 0, assistance: 0 };
     for (const log of recorded) counts[log.status] = (counts[log.status] || 0) + 1;
@@ -28,7 +34,7 @@ export function describeFunctioning(activities, logs) {
     if (counts.independent) parts.push(`independent on ${counts.independent}`);
     if (counts.reminder) parts.push(`needed a reminder on ${counts.reminder}`);
     if (counts.assistance) parts.push(`needed assistance on ${counts.assistance}`);
-    const text = `${activity.name} was recorded ${recorded.length} of the days it was observed: ${parts.join(", ")}.`;
+    const text = `${activity.name}: ${recorded.length} observation${recorded.length === 1 ? "" : "s"} recorded${range} — ${parts.join(", ")}.`;
     return {
       activity_id: activity.id,
       name: activity.name,

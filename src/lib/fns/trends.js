@@ -30,8 +30,12 @@ export const getCareTrends = createServerFn({ method: "POST" })
     const access = await requireMember(base44, context.user, "checkins", "view");
     const db = base44.asServiceRole.entities;
     const today = zonedNow(access.space.timezone || "UTC").date;
-    const { bucketDays, bucketCount, totalDays } = windowBuckets(data.days);
-    const earliest = shift(today, -(totalDays - 1));
+    const { bucketDays, bucketCount } = windowBuckets(data.days);
+    // Buckets are whole weeks, so the oldest one can span a few days before
+    // the window the caregiver picked; the records fetched for it are not.
+    // "30 days" must mean 30 days of records, so the query is clipped to
+    // exactly what was asked for, even though the display bucket is wider.
+    const earliest = shift(today, -(data.days - 1));
 
     // One chart, four resources, four separate grants. Belonging to the care
     // space is not enough: a caregiver trusted with check-ins but not with the

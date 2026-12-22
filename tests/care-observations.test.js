@@ -29,6 +29,13 @@ test("trends still carries records behind every bucket's count, and says when so
   assert.match(trends, /records_truncated = week\.event_count > week\.records\.length/);
 });
 
+// A "30 days" window must fetch 30 days of records, not the 35 days the
+// weekly bucket display rounds up to.
+test("trends clips the fetched window to exactly the days requested, not the padded bucket total", () => {
+  assert.match(trends, /earliest = shift\(today, -\(data\.days - 1\)\)/);
+  assert.doesNotMatch(trends, /earliest = shift\(today, -\(totalDays/);
+});
+
 // C3/C4: caregiver-reported content must never be reachable by the patient
 // role, even though it is gated on the same `checkins` grant the patient has
 // view/create on for their own check-ins.
@@ -52,15 +59,15 @@ test("describeFunctioning counts only recorded observations, never silent days",
     { activity_id: "a1", on_date: "2026-01-02", status: "not_observed" },
     { activity_id: "a1", on_date: "2026-01-03", status: "assistance" },
   ];
-  const [result] = describeFunctioning(activities, logs);
+  const [result] = describeFunctioning(activities, logs, { from: "2026-01-01", to: "2026-01-03" });
   assert.equal(result.records.length, 2, "the not_observed day must not count as a record");
-  assert.match(result.text, /recorded 2 of the days it was observed/);
+  assert.match(result.text, /2 observations recorded between 2026-01-01 and 2026-01-03/);
   assert.doesNotMatch(result.text, /declin|wors|improv/i);
 });
 
 test("an activity with nothing recorded says so plainly, not as zero progress", () => {
-  const [result] = describeFunctioning([{ id: "a2", name: "Cooking" }], []);
-  assert.match(result.text, /No recorded observations/);
+  const [result] = describeFunctioning([{ id: "a2", name: "Cooking" }], [], { from: "2026-01-01", to: "2026-01-03" });
+  assert.match(result.text, /no recorded observations between 2026-01-01 and 2026-01-03/);
 });
 
 test("no scoring or prediction language appears in the functioning or care-observation modules", () => {
@@ -108,4 +115,14 @@ test("the consultation report's check-ins are the same shared-only query as list
 
 test("the consultation report never reads VoiceCheckIn", () => {
   assert.doesNotMatch(exportBuild.slice(exportBuild.indexOf("buildConsultationReport")), /VoiceCheckIn/);
+});
+
+// A caregiver who holds `export` but not `checkins` must not read caregiver
+// observations or functioning history through the report after being
+// refused them on the direct route (listCareObservations/listFunctioningLogs
+// both require `checkins`, `view`).
+test("the consultation report gates caregiver observations and functioning on the checkins grant, not just export", () => {
+  assert.match(exportBuild, /mayCheckins \? db\.CareObservation\.filter\(range/);
+  assert.match(exportBuild, /mayCheckins \? db\.FunctioningLog\.filter\(range/);
+  assert.match(exportBuild, /mayCheckins \? db\.FunctioningActivity\.filter\(/);
 });

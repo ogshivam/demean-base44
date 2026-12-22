@@ -492,12 +492,15 @@ export async function buildConsultationReport(base44, access, { from, to, questi
       mayRoutines ? db.RoutineLog.filter(range, { sort: "-on_date", limit: 1000 }) : { items: [] },
       mayRoutines ? db.Routine.filter({ care_space_id: spaceId, archived: { $ne: true } }, { limit: 200 }) : { items: [] },
       mayReminders ? db.Reminder.filter({ care_space_id: spaceId }, { limit: 500 }) : { items: [] },
-      // Caregiver concerns. Reading them here needs no separate check beyond
-      // what already gated the whole report — see `requireConsultationAccess`
-      // in exports.js, which already excludes the patient role.
-      db.CareObservation.filter(range, { sort: "-on_date", limit: 500 }),
-      db.FunctioningLog.filter(range, { sort: "-on_date", limit: 2000 }),
-      db.FunctioningActivity.filter({ care_space_id: spaceId, active: true }, { limit: 50 }),
+      // Caregiver concerns and functioning history are gated on `checkins`,
+      // the same grant `listCareObservations`/`listFunctioningLogs` require.
+      // Without this, a caregiver holding `export` but not `checkins` could
+      // read both through the report after being refused them directly —
+      // the `getConsultationReport` patient exclusion in exports.js is a
+      // separate, additional check, not a substitute for this one.
+      mayCheckins ? db.CareObservation.filter(range, { sort: "-on_date", limit: 500 }) : { items: [] },
+      mayCheckins ? db.FunctioningLog.filter(range, { sort: "-on_date", limit: 2000 }) : { items: [] },
+      mayCheckins ? db.FunctioningActivity.filter({ care_space_id: spaceId, active: true }, { limit: 50 }) : { items: [] },
       mayHealth ? db.HealthInfo.filter({ care_space_id: spaceId, archived: { $ne: true } }, { limit: 60 }) : { items: [] },
       db.PatientProfile.filter({ care_space_id: spaceId }, { limit: 1 }),
     ]);
@@ -548,16 +551,22 @@ export async function buildConsultationReport(base44, access, { from, to, questi
   );
 
   lines.push("\n## Daily functioning");
-  const functioning = describeFunctioning(functioningActivities, functioningLogs);
-  lines.push(
-    functioning.length
-      ? functioning.map((item) => `- ${item.text}`).join("\n")
-      : "No functioning activities have been set up for this care space.",
-  );
+  const functioning = mayCheckins ? describeFunctioning(functioningActivities, functioningLogs, { from, to }) : [];
+  if (mayCheckins) {
+    lines.push(
+      functioning.length
+        ? functioning.map((item) => `- ${item.text}`).join("\n")
+        : "No functioning activities have been set up for this care space.",
+    );
+  } else {
+    lines.push("Not available: this caregiver does not have permission to view check-ins.");
+  }
 
   lines.push("\n## Caregiver concerns");
   lines.push(
-    observations.length
+    !mayCheckins
+      ? "Not available: this caregiver does not have permission to view check-ins."
+      : observations.length
       ? observations
           .map((row) =>
             [
