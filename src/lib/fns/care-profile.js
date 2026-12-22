@@ -86,6 +86,16 @@ const shapeProfile = (row, isPatient) => ({
   reviewed_by_name: row.profile_reviewed_by_name || "",
 });
 
+const REVIEW_STALE_MS = 180 * 24 * 60 * 60 * 1000;
+
+/** A profile a caregiver has not looked at in six months is worth a nudge -
+ * someone's interests, triggers or routine drift, and a stale note left
+ * unquestioned is worse than no note at all. */
+function isStale(reviewedAt) {
+  if (!reviewedAt) return false;
+  return Date.now() - new Date(reviewedAt).getTime() > REVIEW_STALE_MS;
+}
+
 const shapeAddress = (row) => ({
   id: row.id,
   label: row.label || "",
@@ -124,6 +134,7 @@ export const getCareProfile = createServerFn({ method: "POST" })
       is_patient: isPatient,
       can_edit: access.can("contacts", "edit"),
       has_profile: !!profilePage.items?.[0] && (!isPatient || !!row.profile_reviewed_at),
+      needs_review: !isPatient && isStale(row.profile_reviewed_at),
       profile: shapeProfile(isPatient && !row.profile_reviewed_at ? {} : row, isPatient),
       home_address: isPatient && !row.address_reviewed_at ? "" : row.home_address || "",
       home_address_reviewed_at: row.address_reviewed_at || "",

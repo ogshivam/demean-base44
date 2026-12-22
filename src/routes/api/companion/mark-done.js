@@ -94,7 +94,7 @@ export const Route = createFileRoute("/api/companion/mark-done")({
         const result =
           match.kind === "reminder"
             ? await markReminderDone(base44, access, db, row)
-            : await markRoutineDone(base44, access, db, row);
+            : await markRoutineDone(base44, access, db, row, { completion_source: "companion" });
 
         return Response.json({ status: result.status, title: match.title, kind: match.kind });
       },

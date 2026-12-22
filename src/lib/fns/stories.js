@@ -93,6 +93,147 @@ export const updateStory = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Everyone asked for something sees their own asks; a reviewer sees them all. */
+export const listStoryRequests = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    const base44 = context.getBase44();
+    const access = await requireActiveMember(base44, context.user);
+    const db = base44.asServiceRole.entities;
+
+    const canReview = access.can("stories", "review");
+    const query = canReview
+      ? { care_space_id: access.space.id }
+      : { care_space_id: access.space.id, target_member_id: access.member.id };
+
+    const [rows, members] = await Promise.all([
+      db.StoryRequest.filter(query, { sort: "-created_date", limit: 100 }).then((page) => page.items || []),
+      canReview ? db.Member.filter({ care_space_id: access.space.id, status: "active" }, { limit: 50 }) : Promise.resolve({ items: [] }),
+    ]);
+    return {
+      can_request: access.can("stories", "request"),
+      members: (members.items || [])
+        .filter((member) => member.role !== "patient")
+        .map((member) => ({ id: member.id, name: member.full_name || member.email || "A relative" })),
+      items: rows.map((row) => ({
+        id: row.id,
+        title: row.title,
+        note: row.note || "",
+        kind: row.kind || "story",
+        status: row.status || "open",
+        target_name: row.target_name || "",
+        requested_by_name: row.requested_by_name || "",
+        decline_note: row.decline_note || "",
+        fulfilled_story_id: row.fulfilled_story_id || "",
+      })),
+    };
+  });
+
+/** A caregiver asking one specific relative for a story, photograph or voice message. */
+export const createStoryRequest = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      title: z.string().trim().min(1).max(140),
+      note: z.string().trim().max(400).optional(),
+      kind: z.enum(["story", "photograph", "voice_message"]),
+      target_member_id: z.string().min(1).max(80),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "stories", "request");
+    const db = base44.asServiceRole.entities;
+
+    const target = await db.Member.get(data.target_member_id).catch(() => null);
+    if (!target || target.care_space_id !== access.space.id || target.status !== "active") {
+      throw fail(404, "That family member could not be found.");
+    }
+
+    const row = await db.StoryRequest.create({
+      care_space_id: access.space.id,
+      title: data.title,
+      note: data.note || "",
+      kind: data.kind,
+      requested_by_member_id: access.member.id,
+      requested_by_name: access.member.full_name || access.member.email || "",
+      target_member_id: target.id,
+      target_name: target.full_name || target.email || "A relative",
+      status: "open",
+    });
+
+    await audit(base44, access, {
+      action: "story_request.created",
+      resource_type: "story_request",
+      resource_id: row.id,
+      summary: `Asked ${row.target_name} for ${row.kind === "story" ? "a story" : row.kind === "photograph" ? "a photograph" : "a voice message"}: ${row.title}`,
+    });
+
+    let delivery = { landed: false, reason: "" };
+    if (target.user_id) {
+      const sent = await notifyPerson(base44, {
+        careSpaceId: access.space.id,
+        timeZone: access.space.timezone || "UTC",
+        userId: target.user_id,
+        kind: "general",
+        title: "A family member asked for your help",
+        body: `${row.requested_by_name || "Someone"} would love ${row.kind === "story" ? "a story" : row.kind === "photograph" ? "a photograph" : "a voice message"} about "${row.title}".`,
+        relatedId: row.id,
+        url: "/contribute",
+      });
+      delivery.landed = (sent.sent || 0) > 0 || (sent.notice || 0) > 0;
+      delivery.reason = sent.reason || "";
+    } else {
+      delivery.reason = "Not signed in yet.";
+    }
+
+    return { id: row.id, notified: delivery.landed, notify_reason: delivery.landed ? "" : delivery.reason };
+  });
+
+/** Only the person asked may decline it; fulfilling it happens by sharing the story (see createStory). */
+export const declineStoryRequest = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ id: z.string().min(1).max(80), note: z.string().trim().max(400).optional() }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireActiveMember(base44, context.user);
+    const db = base44.asServiceRole.entities;
+
+    const row = await db.StoryRequest.get(data.id).catch(() => null);
+    if (!row || row.care_space_id !== access.space.id) throw fail(404, "That request could not be found.");
+    if (row.target_member_id !== access.member.id) throw fail(403, "This was not asked of you.");
+    if (row.status !== "open") throw fail(400, "This request has already been answered.");
+
+    await db.StoryRequest.update(row.id, { status: "declined", decline_note: data.note || "" });
+    await audit(base44, access, {
+      action: "story_request.declined",
+      resource_type: "story_request",
+      resource_id: row.id,
+      summary: `${access.member.full_name || access.member.email || "A relative"} could not help with "${row.title}"`,
+    });
+
+    let delivery = { landed: false, reason: "" };
+    const requester = row.requested_by_member_id ? await db.Member.get(row.requested_by_member_id).catch(() => null) : null;
+    if (requester?.user_id) {
+      const sent = await notifyPerson(base44, {
+        careSpaceId: access.space.id,
+        timeZone: access.space.timezone || "UTC",
+        userId: requester.user_id,
+        kind: "general",
+        title: "They could not help with that request",
+        body: `${access.member.full_name || access.member.email || "A relative"} could not help with "${row.title}" this time.`,
+        relatedId: row.id,
+        url: "/caregiver/review",
+      });
+      delivery.landed = (sent.sent || 0) > 0 || (sent.notice || 0) > 0;
+      delivery.reason = sent.reason || "";
+    } else {
+      delivery.reason = "Not signed in yet.";
+    }
+
+    return { ok: true, notified: delivery.landed, notify_reason: delivery.landed ? "" : delivery.reason };
+  });
+
 export const createStory = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(
@@ -103,6 +244,7 @@ export const createStory = createServerFn({ method: "POST" })
       people: z.array(z.string().max(60)).max(12).optional(),
       place: z.string().max(120).optional(),
       assets: z.array(AssetInput).max(8).optional(),
+      request_id: z.string().max(80).optional(),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -171,6 +313,13 @@ export const createStory = createServerFn({ method: "POST" })
       kind: "general",
       related_id: story.id,
     });
+
+    if (data.request_id) {
+      const request = await db.StoryRequest.get(data.request_id).catch(() => null);
+      if (request && request.care_space_id === access.space.id && request.target_member_id === access.member.id && request.status === "open") {
+        await db.StoryRequest.update(request.id, { status: "fulfilled", fulfilled_story_id: story.id });
+      }
+    }
 
     return { id: story.id };
   });

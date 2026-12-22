@@ -3,6 +3,33 @@ import { notifyPerson } from "@/lib/server/notify.server";
 import { entityPages } from "@/lib/entity-pages";
 import { inviteDue } from "@/lib/invite-due";
 import { patientUserId } from "@/lib/server/patient.server";
+import { translate } from "@/lib/translate";
+import { normaliseLanguage } from "@/lib/languages";
+
+/**
+ * The patient's own language, read from their account, never from the care
+ * space or the caregiver who is reading this code. `User.preferred_language`
+ * is what `src/lib/language.jsx` writes on the browser's own language picker;
+ * nothing server-side had ever read it back, so this notification - the only
+ * text a patient sees before they have opened the app at all - was English
+ * regardless of what they had chosen. Best effort: a lookup that fails or
+ * finds nothing simply falls back to English, never to a thrown error that
+ * would cost this person their one invitation of the day.
+ */
+async function patientLanguage(base44, userId) {
+  if (!userId) return "en";
+  // Wrapped around the whole lookup, not just `.catch()` on the call: if
+  // `User.get` is not a function, or throws synchronously before returning a
+  // promise, `.catch()` never runs and this would abort the caller instead of
+  // falling back - costing this person their one invitation of the day,
+  // every day it recurs, with the claim already written and never given back.
+  try {
+    const user = await base44.asServiceRole.entities.User.get(userId);
+    return normaliseLanguage(user?.preferred_language);
+  } catch {
+    return "en";
+  }
+}
 
 /**
  * "Ada would like to say hello for a minute."
@@ -48,13 +75,14 @@ export async function sendTalkInvitations(base44) {
     ).catch(() => null);
     if (!claim?.updated) continue;
 
+    const language = await patientLanguage(base44, patient);
     const result = await notifyPerson(base44, {
       careSpaceId: space.id,
       timeZone: space.timezone || "UTC",
       userId: patient,
       kind: "companion_invite",
-      title: "A minute to talk?",
-      body: "Ada would like to say hello.",
+      title: translate(language, "companionInviteTitle"),
+      body: translate(language, "companionInviteBody"),
       // Straight into the conversation, not onto a screen where they have to
       // find the button again. The consent step still runs inside the dialog:
       // the tap opens it, it does not start listening.

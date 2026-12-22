@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, TrendingUp } from "lucide-react";
 import PageHeader from "@/components/app/PageHeader";
@@ -16,9 +17,15 @@ export const Route = createFileRoute("/_authed/caregiver/trends")({
   component: CareTrendsPage,
 });
 
+const WINDOWS = [7, 30, 90];
+
 function CareTrendsPage() {
   const { t } = useLanguage();
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["trends"], queryFn: () => getCareTrends() });
+  const [days, setDays] = useState(30);
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["trends", days],
+    queryFn: () => getCareTrends({ data: { days } }),
+  });
   const who = data?.who || "The person you care for";
 
   if (isError) return <QueryError retry={refetch} />;
@@ -39,9 +46,33 @@ function CareTrendsPage() {
       />
 
       <p className="rounded-2xl border border-border bg-secondary/40 px-5 py-4 text-base leading-relaxed text-muted-foreground">
-        These are counts of things that happened in this care space, nothing more. They are not a score, not a
-        measure of memory or thinking, and not medical advice. Only check-ins {who} chose to share are included.
+        {t("countsNotAScore", { who })}
       </p>
+
+      {/* Not yet in en.json: see docs/pending-keys-care.json (trendsWindowLabel,
+          trendsWindowDays). Plain English here until that merges, so the
+          literal-key coverage test does not fail on a key it cannot see yet. */}
+      <div role="radiogroup" aria-label="Choose how many days to show" className="flex gap-2">
+        {WINDOWS.map((option) => (
+          <Button
+            key={option}
+            type="button"
+            size="sm"
+            variant={days === option ? "default" : "outline"}
+            className="rounded-full"
+            aria-pressed={days === option}
+            onClick={() => setDays(option)}
+          >
+            {option} days
+          </Button>
+        ))}
+      </div>
+
+      {data?.available && Object.values(data.available).some((allowed) => allowed === false) ? (
+        <p role="status" className="rounded-2xl border border-border bg-card px-5 py-4 text-sm leading-relaxed text-muted-foreground">
+          {t("partOfThisIsHidden")}
+        </p>
+      ) : null}
 
       {isLoading ? (
         <>

@@ -72,6 +72,26 @@
     "opening_note": {
       "type": "string",
       "description": "One short sentence so the next conversation does not open cold. Written only from a conversation the person chose to keep, never from one they declined."
+    },
+    "purpose": {
+      "type": "string",
+      "enum": [
+        "chat",
+        "morning",
+        "memory",
+        "wellbeing",
+        "activity",
+        "caregiver_help"
+      ],
+      "enumColors": [
+        "blue",
+        "orange",
+        "purple",
+        "pink",
+        "green",
+        "red"
+      ],
+      "description": "Why this conversation opened: not six buttons the person sees, but an internal guess (see inferCallPurpose in companion-persona.js) that shapes the opening line and which facts the companion leans on. Optional and backward compatible - a session with no purpose is read exactly as before."
     }
   },
   "required": [

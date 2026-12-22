@@ -316,7 +316,11 @@ export default function VoiceCheckInFlow({ setup, onSaved }) {
           ) : null}
           {speech.error ? (
             <p role="status" className="text-base leading-relaxed text-muted-foreground">
-              {speech.error}
+              {/* speech.error is { titleKey, bodyKey }, not a string: rendering the
+                  object itself printed nothing and left the person with a dead
+                  microphone and no explanation. */}
+              <span className="font-medium text-foreground">{t(speech.error.titleKey)}</span>{" "}
+              {t(speech.error.bodyKey)}
             </p>
           ) : null}
         </div>

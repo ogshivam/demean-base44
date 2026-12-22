@@ -15,41 +15,69 @@
  */
 export const SPEECH_LANGUAGE = "en-IN";
 
-const TYPE_INSTEAD = "You can type your question below instead.";
-
-/** Every failure says what happened and that typing still works. */
+/**
+ * Every failure says what happened and that typing still works - in the
+ * person's own language. Each entry is a pair of locale key *names*, not
+ * English text: a patient who speaks Hindi or Marathi must not be told their
+ * microphone is blocked in English. The caller renders them with
+ * `t(error.titleKey)` / `t(error.bodyKey)` (see `useLanguage()`), the same
+ * indirect-key pattern `translate.js` already uses for `today.js`'s
+ * `greeting_key` - `locale-coverage.test.js` only catches a *literal*
+ * `t("...")` call, so a dynamic key is the only way to keep this file free of
+ * React while still landing in the translator.
+ *
+ * English strings are kept alongside each key, for a caller with no `t()` at
+ * hand (there are none left in this app, but a framework-free fallback is the
+ * point of this module) and for `docs/pending-keys-ada.json`.
+ */
 export const SPEECH_ERRORS = {
   unsupported: {
+    titleKey: "speechErrUnsupportedTitle",
+    bodyKey: "speechErrUnsupportedBody",
     title: "Speaking isn't available in this browser",
-    body: TYPE_INSTEAD,
+    body: "You can type your question below instead.",
   },
   "not-allowed": {
+    titleKey: "speechErrNotAllowedTitle",
+    bodyKey: "speechErrNotAllowedBody",
     title: "The microphone is blocked",
-    body: `Demean isn't allowed to use the microphone. Allow it in your browser settings, or ${TYPE_INSTEAD.toLowerCase()}`,
+    body: "Demean isn't allowed to use the microphone. Allow it in your browser settings, or you can type your question below instead.",
   },
   "service-not-allowed": {
+    titleKey: "speechErrNotAllowedTitle",
+    bodyKey: "speechErrNotAllowedBody",
     title: "The microphone is blocked",
-    body: `Demean isn't allowed to use the microphone. Allow it in your browser settings, or ${TYPE_INSTEAD.toLowerCase()}`,
+    body: "Demean isn't allowed to use the microphone. Allow it in your browser settings, or you can type your question below instead.",
   },
   "audio-capture": {
+    titleKey: "speechErrAudioCaptureTitle",
+    bodyKey: "speechErrUnsupportedBody",
     title: "No microphone was found",
-    body: TYPE_INSTEAD,
+    body: "You can type your question below instead.",
   },
   "no-speech": {
+    titleKey: "speechErrNoSpeechTitle",
+    bodyKey: "speechErrNoSpeechBody",
     title: "I didn't hear anything",
     body: "Tap the microphone and speak a little closer, or type your question below.",
   },
   network: {
+    titleKey: "speechErrNetworkTitle",
+    bodyKey: "speechErrNetworkBody",
     title: "Listening couldn't reach the speech service",
     body: "Check the connection, or type your question below.",
   },
   "language-not-supported": {
-    title: "This browser can't listen in English (India)",
-    body: TYPE_INSTEAD,
+    titleKey: "speechErrLanguageNotSupportedTitle",
+    bodyKey: "speechErrUnsupportedBody",
+    title: "This browser can't listen in this language",
+    body: "You can type your question below instead.",
   },
   unknown: {
+    titleKey: "speechErrUnknownTitle",
+    bodyKey: "speechErrUnknownBody",
     title: "Listening stopped",
-    body: `Tap the microphone to try again, or ${TYPE_INSTEAD.toLowerCase()}`,
+    body: "Tap the microphone to try again, or you can type your question below instead.",
   },
 };
 

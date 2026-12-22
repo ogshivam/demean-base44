@@ -19,7 +19,7 @@ export const RESOURCES = {
   stories: {
     label: "Family stories",
     description: "Stories relatives share, before a caregiver reviews them",
-    actions: { view: "View", create: "Share", review: "Review" },
+    actions: { view: "View", create: "Share", review: "Review", request: "Ask for a story" },
   },
   reminders: {
     label: "Reminders",
@@ -40,6 +40,29 @@ export const RESOURCES = {
     label: "Priority board",
     description: "What needs a caregiver's attention next",
     actions: { view: "View", create: "Add", edit: "Edit", delete: "Remove" },
+  },
+  /**
+   * What a relative has written down about how the person is doing — memory,
+   * mood, sleep, appetite, mobility, how much help a day needed. Its own
+   * resource for the same reason as the address and the medicines: notes about
+   * someone's decline are a different kind of trust from a shared mood, and
+   * the person they are about never sees them. Never granted by default.
+   */
+  observations: {
+    label: "Caregiver observations",
+    description: "Dated notes the family keeps about how the person is doing, and the help a day needed",
+    actions: { view: "View", create: "Add", edit: "Edit", delete: "Remove" },
+  },
+  /**
+   * Caring tasks assigned to a named family member. Assigning one is a grant
+   * action; accepting, declining, completing or handing one off is never
+   * gated by a grant - it is always open to whoever the task is assigned to,
+   * the same way acknowledging a reminder is open to the patient it is for.
+   */
+  responsibilities: {
+    label: "Responsibilities",
+    description: "Caring tasks assigned to family members, and their progress",
+    actions: { view: "View", create: "Assign", edit: "Edit", delete: "Remove" },
   },
   /**
    * The home address and trusted phone numbers. Its own resource on purpose:
@@ -65,6 +88,17 @@ export const RESOURCES = {
     label: "Recent activity",
     description: "A short, readable feed of what has changed",
     actions: { view: "View" },
+  },
+  /**
+   * The five cognitive engagement activities — photos, objects, story recall,
+   * sequencing, matching. Participation is participation: nothing here is ever
+   * a score or a measure of progression, so the only actions are offering the
+   * activities and taking part in them.
+   */
+  activities: {
+    label: "Activities",
+    description: "Short, unhurried activities for the patient — never scored, never timed",
+    actions: { view: "View", create: "Take part" },
   },
   audit: {
     label: "Audit history",
@@ -109,6 +143,7 @@ const PATIENT_ACTIONS = {
   checkins: ["view", "create"],
   contacts: ["view"],
   health: ["view"],
+  activities: ["view", "create"],
 };
 
 /**
@@ -124,10 +159,12 @@ const CONTRIBUTOR_ACTIONS = {
 export const DEFAULT_CAREGIVER_GRANTS = [
   { resource_type: "memories", allowed_actions: ["view"] },
   { resource_type: "reminders", allowed_actions: ["view"] },
-  { resource_type: "stories", allowed_actions: ["view", "review"] },
+  { resource_type: "stories", allowed_actions: ["view", "review", "request"] },
   { resource_type: "checkins", allowed_actions: ["view"] },
   { resource_type: "contacts", allowed_actions: ["view"] },
   { resource_type: "health", allowed_actions: ["view"] },
+  { resource_type: "activities", allowed_actions: ["view"] },
+  { resource_type: "responsibilities", allowed_actions: ["view"] },
 ];
 
 /** The only access a contributor ever gets, whatever an invitation says. */

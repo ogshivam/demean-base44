@@ -13,6 +13,7 @@ const routineSchema = z.object({
   days_of_week: z.array(z.number().int().min(0).max(6)).max(7),
   steps: z.array(z.string().max(120)).max(12),
   memory_id: z.string().max(80).optional(),
+  guided: z.boolean().optional(),
   active: z.boolean(),
 });
 
@@ -24,6 +25,7 @@ const shape = (routine) => ({
   days_of_week: routine.days_of_week || [],
   steps: (routine.steps || []).map((step) => step.label).filter(Boolean),
   memory_id: routine.memory_id || "",
+  guided: routine.guided === true,
   active: routine.active !== false,
   created_by_name: routine.created_by_name || "",
 });
@@ -63,6 +65,7 @@ export const saveRoutine = createServerFn({ method: "POST" })
       days_of_week: data.days_of_week,
       steps: data.steps.filter(Boolean).map((label) => ({ label })),
       memory_id: data.memory_id || "",
+      guided: data.guided === true,
       active: data.active,
     };
 

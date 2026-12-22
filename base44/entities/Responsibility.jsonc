@@ -1,0 +1,94 @@
+{
+  "name": "Responsibility",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "detail": {
+      "type": "string"
+    },
+    "due_date": {
+      "type": "string"
+    },
+    "assigned_member_id": {
+      "type": "string"
+    },
+    "assigned_name": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "requested",
+        "accepted",
+        "declined",
+        "done"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "red",
+        "green"
+      ],
+      "default": "requested"
+    },
+    "requested_by_member_id": {
+      "type": "string"
+    },
+    "requested_by_name": {
+      "type": "string"
+    },
+    "responded_at": {
+      "type": "string"
+    },
+    "response_note": {
+      "type": "string"
+    },
+    "completed_at": {
+      "type": "string"
+    },
+    "completed_by_name": {
+      "type": "string"
+    },
+    "completion_note": {
+      "type": "string"
+    },
+    "handed_off_to_member_id": {
+      "type": "string"
+    },
+    "handed_off_to_name": {
+      "type": "string"
+    },
+    "handoff_note": {
+      "type": "string"
+    },
+    "handoff_at": {
+      "type": "string"
+    },
+    "created_by_name": {
+      "type": "string"
+    },
+    "archived": {
+      "type": "boolean",
+      "default": false
+    },
+    "archived_at": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "care_space_id",
+    "title",
+    "assigned_member_id"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

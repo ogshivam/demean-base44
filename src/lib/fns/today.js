@@ -1,10 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireUser } from "@/lib/auth-middleware";
+import { isScheduledOn } from "@/lib/scheduled-today";
 import { fail, requireActiveMember, zonedNow } from "@/lib/server/access.server";
 import { occursOn } from "@/lib/recurrence";
 import { pickRoutineLog } from "@/lib/routine-log-pick";
 import { reminderDeliveryUnconfirmed } from "@/lib/reminder-due";
 import { canOpenCaregiverDashboard, canOpenPatientToday } from "@/lib/permissions";
+import { isMomentEligible } from "@/lib/moment-eligibility";
 
 // Returns a dictionary key, not words. The patient's own language lives in the
 // browser, so the server has no business picking the wording; it only decides
@@ -98,10 +100,13 @@ export const getToday = createServerFn({ method: "POST" })
     );
 
     const memories = memoryPage.items || [];
-    // Chosen from the page already loaded, the same way the caregiver dashboard
-    // chooses its own memory of the day. Asking the database a second time for
-    // one row was a read this screen does not need.
-    const ofDay = memories.length ? memories[dayHash(now.date) % memories.length] : null;
+    // The routine cue below reads every memory in `memories`, including one a
+    // caregiver has kept out of Moments — a routine's own attached cue photo
+    // is not "automatic retrieval". The automatic memory-of-the-day pick is:
+    // the same exclusion Moments applies (T08), so a memory kept off one
+    // screen cannot still surface unasked on the other.
+    const eligibleForOfDay = memories.filter(isMomentEligible);
+    const ofDay = eligibleForOfDay.length ? eligibleForOfDay[dayHash(now.date) % eligibleForOfDay.length] : null;
     const profile = profiles[0] || null;
 
     return {
@@ -141,7 +146,7 @@ export const getToday = createServerFn({ method: "POST" })
           }
         : null,
       routines: (routinePage.items || [])
-        .filter((routine) => !routine.days_of_week?.length || routine.days_of_week.includes(now.weekday))
+        .filter((routine) => isScheduledOn(routine, now.weekday))
         .map((routine) => {
           // Same deterministic winner the write path uses, so a duplicate row
           // from a double tap cannot make "done" flip between reloads.
@@ -156,6 +161,10 @@ export const getToday = createServerFn({ method: "POST" })
             done_today: log?.status === "done",
             snoozed_until: log?.status === "snoozed" ? log.snoozed_until || "" : "",
             cue: cue ? { id: cue.id, title: cue.title, cover_asset_id: coverFor(cue.id, grouped) } : null,
+            // Guided mode is optional per routine, off by default, and changes
+            // nothing about `done_today`'s meaning — see guided-steps.js.
+            guided: routine.guided === true,
+            current_step: Number.isFinite(log?.current_step) ? log.current_step : 0,
           };
         }),
       counts: {

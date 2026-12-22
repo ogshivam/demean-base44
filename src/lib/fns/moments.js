@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, fail, requireMember, zonedNow } from "@/lib/server/access.server";
+import { isMomentEligible } from "@/lib/moment-eligibility";
 
 const MAX_MOMENTS = 12;
 const dayHash = (value) => [...value].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) % 100000, 0);
@@ -36,7 +37,9 @@ export const getMoments = createServerFn({ method: "POST" })
       db.PatientProfile.filter({ care_space_id: access.space.id }, { limit: 1 }),
     ]);
 
-    const memories = memoryPage.items || [];
+    // The one predicate for "excluded from automatic retrieval", shared with
+    // Today's memory-of-the-day pick — see src/lib/moment-eligibility.js.
+    const memories = (memoryPage.items || []).filter(isMomentEligible);
     const profile = profilePage.items?.[0] || {};
     const ids = memories.map((memory) => memory.id);
 
@@ -55,6 +58,18 @@ export const getMoments = createServerFn({ method: "POST" })
       if (!held || (asset.position ?? 0) < (held.position ?? 0)) cover.set(asset.memory_id, asset);
     }
 
+    // A family's own "comforting topics" and "interests" — the same fields
+    // the companion already reads — give a memory priority in the rotation
+    // without needing a caregiver to pin it by hand.
+    const comfortingTerms = [...(profile.comforting_topics || []), ...(profile.interests || [])]
+      .map((term) => String(term || "").trim().toLowerCase())
+      .filter(Boolean);
+    const isComforting = (memory) => {
+      if (!comfortingTerms.length) return false;
+      const haystack = `${memory.title} ${memory.place} ${(memory.tags || []).join(" ")}`.toLowerCase();
+      return comfortingTerms.some((term) => haystack.includes(term));
+    };
+
     const ordered = memories
       .map((memory) => ({
         id: memory.id,
@@ -66,17 +81,32 @@ export const getMoments = createServerFn({ method: "POST" })
         cover_asset_id: cover.get(memory.id)?.id || null,
         pinned: memory.moment_pinned === true,
         on_this_day: onThisDay(memory.memory_date, today),
+        comforting: isComforting(memory),
       }))
       .sort((a, b) => {
-        const group = (item) => (item.pinned ? 0 : item.on_this_day ? 1 : 2);
+        const group = (item) => (item.pinned ? 0 : item.on_this_day ? 1 : item.comforting ? 2 : 3);
         const byGroup = group(a) - group(b);
         if (byGroup !== 0) return byGroup;
         return String(b.memory_date || "").localeCompare(String(a.memory_date || ""));
       });
-    const featured = ordered.filter((item) => item.pinned || item.on_this_day);
-    const rotating = ordered.filter((item) => !item.pinned && !item.on_this_day);
-    const start = rotating.length ? dayHash(today) % rotating.length : 0;
-    const items = [...featured, ...rotating.slice(start), ...rotating.slice(0, start)].slice(0, MAX_MOMENTS);
+
+    // Pinned and on-this-day memories come first, but uncapped they used to
+    // starve the rotation entirely — a dozen pinned memories meant the other
+    // 190 never had a turn. Overflow past the cap still shows, just alongside
+    // the comforting memories rather than ahead of them permanently.
+    const MAX_FEATURED = Math.max(1, MAX_MOMENTS - 4);
+    const featuredAll = ordered.filter((item) => item.pinned || item.on_this_day);
+    const featured = featuredAll.slice(0, MAX_FEATURED);
+    const overflowFeatured = featuredAll.slice(MAX_FEATURED);
+
+    // Comforting memories are placed right after what is featured, every
+    // time — only the plain "rest" is rotated day to day.
+    const comfortingPool = [...overflowFeatured, ...ordered.filter((item) => !item.pinned && !item.on_this_day && item.comforting)];
+    const restPool = ordered.filter((item) => !item.pinned && !item.on_this_day && !item.comforting);
+    const start = restPool.length ? dayHash(today) % restPool.length : 0;
+    const rotatedRest = [...restPool.slice(start), ...restPool.slice(0, start)];
+
+    const items = [...featured, ...comfortingPool, ...rotatedRest].slice(0, MAX_MOMENTS);
 
     return {
       items,

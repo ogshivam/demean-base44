@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, fail, requireActiveMember, requireMember, signFile } from "@/lib/server/access.server";
-import { buildExport } from "@/lib/server/export-build.server";
+import { buildConsultationReport, buildExport } from "@/lib/server/export-build.server";
 
 /**
  * Exporting is a permission of its own (`export`), never implied by being able
@@ -178,4 +178,45 @@ export const getExportDownload = createServerFn({ method: "POST" })
     // Short-lived by design: the archive stays private, and each download asks
     // for a fresh link rather than leaving a permanent public address.
     return { url };
+  });
+
+const dateField = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/**
+ * C6. Carries the family's full export permission (`export`, `create`) and,
+ * on top of it, excludes the patient role: the report is built in part from
+ * `CareObservation`, which is caregiver-only content, so generating it must
+ * be too.
+ */
+export const getConsultationReport = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      from: dateField,
+      to: dateField,
+      questions: z.array(z.string().max(300)).max(20).optional(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "export", "create");
+    if (access.role === "patient") {
+      throw fail(403, "This report is prepared by caregivers for an appointment, not by the person it is about.");
+    }
+    if (data.to < data.from) throw fail(400, "The end of the date range must not be before its start.");
+
+    const result = await buildConsultationReport(base44, access, {
+      from: data.from,
+      to: data.to,
+      questions: (data.questions || []).map((question) => question.trim()).filter(Boolean),
+    });
+
+    await audit(base44, access, {
+      action: "consultation_report.generated",
+      resource_type: "consultation_report",
+      resource_id: `${data.from}:${data.to}`,
+      summary: "A consultation report was prepared",
+    });
+
+    return result;
   });

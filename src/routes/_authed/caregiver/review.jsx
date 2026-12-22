@@ -9,9 +9,11 @@ import EmptyState from "@/components/common/EmptyState";
 import EditStoryDialog from "@/components/stories/EditStoryDialog";
 import ReturnStoryDialog from "@/components/stories/ReturnStoryDialog";
 import ReviewCard from "@/components/stories/ReviewCard";
+import StoryRequestDialog from "@/components/stories/StoryRequestDialog";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDateTime } from "@/lib/datetime";
-import { listStories, reviewStory } from "@/lib/fns/stories";
+import { createStoryRequest, listStories, listStoryRequests, reviewStory } from "@/lib/fns/stories";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/language";
 
@@ -30,7 +32,19 @@ function ReviewPage() {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(null);
   const [returning, setReturning] = useState(null);
+  const [requesting, setRequesting] = useState(false);
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ["stories"], queryFn: () => listStories() });
+  const { data: requests } = useQuery({ queryKey: ["story-requests"], queryFn: () => listStoryRequests() });
+
+  const askFor = useMutation({
+    mutationFn: (payload) => createStoryRequest({ data: payload }),
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ["story-requests"] });
+      setRequesting(false);
+      toast.success(result.notified ? "Asked, and they were notified." : "Asked — they'll see it next time they open Demean.");
+    },
+    onError: (mutationError) => toast.error(mutationError?.message || "That could not be sent."),
+  });
 
   const review = useMutation({
     mutationFn: (payload) => reviewStory({ data: payload }),
@@ -77,7 +91,32 @@ function ReviewPage() {
       <PageHeader
         title={t("stories")}
         description={t("whatRelativesHaveSharedNothingHere")}
+        actions={
+          requests?.can_request ? (
+            <Button className="rounded-full" onClick={() => setRequesting(true)}>
+              Ask for a story
+            </Button>
+          ) : null
+        }
       />
+
+      {requests?.items?.length ? (
+        <section className="space-y-2">
+          <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{t("askedFor")}</h2>
+          <ul className="space-y-2">
+            {requests.items.map((request) => (
+              <li key={request.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/70 bg-card px-4 py-3 text-sm">
+                <span className="min-w-0 flex-1 truncate text-foreground">
+                  {request.title} <span className="text-muted-foreground">— {t("askedOf", { name: request.target_name })}</span>
+                </span>
+                <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-secondary-foreground">
+                  {request.status === "open" ? t("waiting") : request.status === "fulfilled" ? t("shared") : t("declined")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {waiting.length ? (
         <div className="space-y-4">
@@ -138,6 +177,14 @@ function ReviewPage() {
         onApprove={(story, edits) =>
           review.mutate({ id: story.id, action: "approve", edits }, { onSuccess: () => setEditing(null) })
         }
+      />
+
+      <StoryRequestDialog
+        open={requesting}
+        onOpenChange={setRequesting}
+        members={requests?.members || []}
+        busy={askFor.isPending}
+        onSubmit={(payload) => askFor.mutateAsync(payload)}
       />
 
       <ReturnStoryDialog
