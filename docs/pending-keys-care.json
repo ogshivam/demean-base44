@@ -1,0 +1,14 @@
+{
+  "trendsWindowLabel": "Choose how many days to show",
+  "trendsWindowDays": "{count} days",
+  "recordsHiddenThisWindow": "Some records in this window are not listed below; the counts above still include them.",
+  "careObservations": "Caregiver observations",
+  "careObservationsDescription": "What a caregiver noticed, recorded day by day. Never the person's own words.",
+  "functioningHistory": "Daily functioning",
+  "functioningIndependent": "Independent",
+  "functioningReminder": "Needed a reminder",
+  "functioningAssistance": "Needed assistance",
+  "functioningNotObserved": "Not observed",
+  "consultationReport": "Consultation report",
+  "consultationReportDescription": "A dated summary for an appointment — what was recorded, with its source and date. No scores, no diagnosis."
+}

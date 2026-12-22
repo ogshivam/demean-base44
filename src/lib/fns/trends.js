@@ -1,12 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { entityPages } from "@/lib/entity-pages";
 import { requireMember, zonedNow } from "@/lib/server/access.server";
+import { windowBuckets } from "@/lib/trend-window";
 
 const DAY = 24 * 60 * 60 * 1000;
-// Eight, because that is the window docs/PRD-COMPANION-AGENT.md specifies and
-// its acceptance criterion checks. Six was a transcription slip.
-const WEEK_COUNT = 8;
 const RECORDS_PER_WEEK = 24;
 
 const iso = (time) => new Date(time).toISOString().slice(0, 10);
@@ -19,18 +18,24 @@ function chartLabel(date) {
 }
 
 /**
- * Eight weeks of plain counts for one care space, each with the records behind
- * them so a caregiver can check the number rather than trust it. Nothing is
- * scored, rated or compared with anyone else.
+ * Plain counts for one care space over a selectable window, each bucket with
+ * the records behind it so a caregiver can check the number rather than
+ * trust it. Nothing is scored, rated or compared with anyone else.
  */
 export const getCareTrends = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .handler(async ({ context }) => {
+  .validator(z.object({ days: z.union([z.literal(7), z.literal(30), z.literal(90)]).default(30) }))
+  .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const access = await requireMember(base44, context.user, "checkins", "view");
     const db = base44.asServiceRole.entities;
     const today = zonedNow(access.space.timezone || "UTC").date;
-    const earliest = shift(today, -(WEEK_COUNT * 7 - 1));
+    const { bucketDays, bucketCount } = windowBuckets(data.days);
+    // Buckets are whole weeks, so the oldest one can span a few days before
+    // the window the caregiver picked; the records fetched for it are not.
+    // "30 days" must mean 30 days of records, so the query is clipped to
+    // exactly what was asked for, even though the display bucket is wider.
+    const earliest = shift(today, -(data.days - 1));
 
     // One chart, four resources, four separate grants. Belonging to the care
     // space is not enough: a caregiver trusted with check-ins but not with the
@@ -59,9 +64,9 @@ export const getCareTrends = createServerFn({ method: "POST" })
     const routineNames = new Map(routines.map((routine) => [routine.id, routine.name]));
     const profile = profilePage.items?.[0] || {};
 
-    const weeks = Array.from({ length: WEEK_COUNT }, (_, index) => {
-      const end = shift(today, -index * 7);
-      const start = shift(end, -6);
+    const weeks = Array.from({ length: bucketCount }, (_, index) => {
+      const end = shift(today, -index * bucketDays);
+      const start = shift(end, -(bucketDays - 1));
       return {
         start,
         end,
@@ -71,6 +76,7 @@ export const getCareTrends = createServerFn({ method: "POST" })
         checkins: 0,
         chats: 0,
         memories: 0,
+        event_count: 0,
         records: [],
       };
     });
@@ -80,6 +86,11 @@ export const getCareTrends = createServerFn({ method: "POST" })
       const week = weekFor(date);
       if (!week) return;
       week[kind] += 1;
+      week.event_count += 1;
+      // The count above is never capped; only how many records are kept to
+      // show the caregiver behind it. `records_truncated` says when there are
+      // more than that, so the screen can say so instead of implying this is
+      // everything.
       if (week.records.length < RECORDS_PER_WEEK) week.records.push({ date, kind, label });
     };
 
@@ -100,7 +111,10 @@ export const getCareTrends = createServerFn({ method: "POST" })
       if (date && date >= earliest) add(date, "memories", memory.title || "A memory");
     }
 
-    for (const week of weeks) week.records.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    for (const week of weeks) {
+      week.records.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      week.records_truncated = week.event_count > week.records.length;
+    }
 
     const totals = weeks.reduce(
       (sum, week) => ({
@@ -114,6 +128,7 @@ export const getCareTrends = createServerFn({ method: "POST" })
 
     return {
       today,
+      days: data.days,
       who: (profile.preferred_name || profile.full_name || "").trim(),
       active_routines: routines.filter((routine) => routine.active !== false).length,
       weeks,

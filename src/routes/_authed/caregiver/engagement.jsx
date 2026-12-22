@@ -31,12 +31,19 @@ function CareEngagementPage() {
         title={t("engagement")}
         description={t("plainCountsOfWhatHappenedCompared")}
         actions={
-          <Button asChild variant="outline" className="rounded-full">
-            <Link to="/caregiver/voice-checkins">
-              <Mic className="mr-2 h-4 w-4" aria-hidden="true" />
-              {t("chats")}
-            </Link>
-          </Button>
+          <>
+            <Button asChild variant="outline" className="rounded-full">
+              <Link to="/caregiver/voice-checkins">
+                <Mic className="mr-2 h-4 w-4" aria-hidden="true" />
+                {t("chats")}
+              </Link>
+            </Button>
+            {/* Caregiver-reported observations, daily functioning and the
+                consultation report — never the patient's own check-ins. */}
+            <Button asChild variant="outline" className="rounded-full">
+              <Link to="/caregiver/care-observations">Observations</Link>
+            </Button>
+          </>
         }
       />
 
