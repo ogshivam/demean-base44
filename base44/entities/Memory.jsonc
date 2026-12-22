@@ -23,6 +23,17 @@
         "type": "string"
       }
     },
+    "person_links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "member_id": { "type": "string" },
+          "confirmed": { "type": "boolean", "default": false }
+        }
+      }
+    },
     "place": {
       "type": "string"
     },

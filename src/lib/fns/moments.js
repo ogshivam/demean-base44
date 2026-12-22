@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, fail, requireMember, zonedNow } from "@/lib/server/access.server";
+import { isMomentEligible } from "@/lib/moment-eligibility";
 
 const MAX_MOMENTS = 12;
 const dayHash = (value) => [...value].reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) % 100000, 0);
@@ -29,14 +30,13 @@ export const getMoments = createServerFn({ method: "POST" })
     const today = zonedNow(access.space.timezone || "UTC").date;
 
     const [memoryPage, profilePage] = await Promise.all([
-      db.Memory.filter(
-        { care_space_id: access.space.id, archived: { $ne: true }, visibility: { $ne: "caregiver" }, moment_excluded: { $ne: true } },
-        { limit: 200 },
-      ),
+      db.Memory.filter({ care_space_id: access.space.id, archived: { $ne: true } }, { limit: 200 }),
       db.PatientProfile.filter({ care_space_id: access.space.id }, { limit: 1 }),
     ]);
 
-    const memories = memoryPage.items || [];
+    // The one predicate for "excluded from automatic retrieval", shared with
+    // Today's memory-of-the-day pick — see src/lib/moment-eligibility.js.
+    const memories = (memoryPage.items || []).filter(isMomentEligible);
     const profile = profilePage.items?.[0] || {};
     const ids = memories.map((memory) => memory.id);
 

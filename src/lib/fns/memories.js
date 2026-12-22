@@ -4,11 +4,19 @@ import { requireUser } from "@/lib/auth-middleware";
 import { audit, escapeRegex, fail, requireMember } from "@/lib/server/access.server";
 import { overAiLimit, recordAiJob } from "@/lib/server/ai-job.server";
 import { LANGUAGES, answerInLanguage, understandAnyLanguage } from "@/lib/languages";
+import { sanitizePersonLinks, confirmedLinks } from "@/lib/person-links";
+import { buildTimeline } from "@/lib/memory-date";
 
 const assetSchema = z.object({
   file_uri: z.string().min(1).max(800),
   caption: z.string().max(200).optional(),
   kind: z.enum(["image", "audio"]).optional(),
+});
+
+const personLinkSchema = z.object({
+  name: z.string().max(60).optional(),
+  member_id: z.string().max(80).optional(),
+  confirmed: z.boolean().optional(),
 });
 
 const memorySchema = z.object({
@@ -18,6 +26,11 @@ const memorySchema = z.object({
   era: z.string().max(40).optional(),
   place: z.string().max(120).optional(),
   people: z.array(z.string().max(60)).max(20).optional(),
+  // Confirmed links to an existing Member record, for the names in `people`
+  // that turn out to belong to someone with a seat here. Every relative named
+  // in a memory still works with no link at all — this is additive, never
+  // required.
+  person_links: z.array(personLinkSchema).max(20).optional(),
   tags: z.array(z.string().max(40)).max(20).optional(),
   visibility: z.enum(["patient", "caregiver"]).optional(),
   assets: z.array(assetSchema).max(12).optional(),
@@ -148,6 +161,7 @@ export const getMemory = createServerFn({ method: "POST" })
         place: memory.place || "",
         visibility: memory.visibility || "patient",
         people: memory.people || [],
+        person_links: memory.person_links || [],
         tags: memory.tags || [],
         ai_generated: !!memory.ai_generated,
         created_by_name: memory.created_by_name || "",
@@ -181,6 +195,7 @@ export const createMemory = createServerFn({ method: "POST" })
       place: data.place || "",
       visibility: data.visibility === "caregiver" ? "caregiver" : "patient",
       people: data.people || [],
+      person_links: sanitizePersonLinks(data.person_links),
       tags: data.tags || [],
       cover_file_uri: assets[0]?.file_uri || "",
       ai_generated: false,
@@ -222,6 +237,7 @@ export const updateMemory = createServerFn({ method: "POST" })
       era: z.string().max(40).optional(),
       place: z.string().max(120).optional(),
       people: z.array(z.string().max(60)).max(20).optional(),
+      person_links: z.array(personLinkSchema).max(20).optional(),
       tags: z.array(z.string().max(40)).max(20).optional(),
       visibility: z.enum(["patient", "caregiver"]).optional(),
       assets: z.array(assetSchema).max(12).optional(),
@@ -275,6 +291,9 @@ export const updateMemory = createServerFn({ method: "POST" })
       place: data.place || "",
       visibility: data.visibility === "caregiver" ? "caregiver" : "patient",
       people: data.people || [],
+      // A form that does not know about links yet must never wipe ones a
+      // caregiver already confirmed.
+      person_links: data.person_links !== undefined ? sanitizePersonLinks(data.person_links) : memory.person_links || [],
       tags: data.tags || [],
     });
 
@@ -705,4 +724,138 @@ export const saveOwnTranscript = createServerFn({ method: "POST" })
       summary: "Words were kept for a recording",
     });
     return { ok: true };
+  });
+
+/**
+ * Confirms, or withdraws confirmation of, a memory's link from a named
+ * reference to an existing Member record. Review, not authorship: this never
+ * creates a link on its own and never requires every person a memory names to
+ * hold an account — it only lets a caregiver say "yes, that is who this is"
+ * about a link someone (a caregiver, or a future suggestion) already proposed.
+ */
+export const confirmPersonLink = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      memory_id: z.string().min(1).max(80),
+      member_id: z.string().min(1).max(80),
+      name: z.string().max(60).optional(),
+      confirmed: z.boolean(),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "memories", "edit");
+    const db = base44.asServiceRole.entities;
+
+    const memory = await db.Memory.get(data.memory_id).catch(() => null);
+    if (!memory || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
+
+    // The member being linked must be a real seat in this same care space —
+    // never a client-supplied id from another family's space.
+    const member = await db.Member.get(data.member_id).catch(() => null);
+    if (!member || member.care_space_id !== access.space.id) throw fail(404, "That person could not be found.");
+
+    const existing = memory.person_links || [];
+    const withoutThis = existing.filter((link) => link.member_id !== data.member_id);
+    const nextLinks = sanitizePersonLinks([
+      ...withoutThis,
+      { name: data.name || existing.find((link) => link.member_id === data.member_id)?.name || member.full_name || "", member_id: data.member_id, confirmed: data.confirmed },
+    ]);
+
+    await db.Memory.update(memory.id, { person_links: nextLinks });
+    await audit(base44, access, {
+      action: data.confirmed ? "memory.person_confirmed" : "memory.person_unconfirmed",
+      resource_type: "memory",
+      resource_id: memory.id,
+      summary: data.confirmed ? `A person link was confirmed on: ${memory.title}` : `A person link was withdrawn on: ${memory.title}`,
+    });
+
+    return { person_links: nextLinks };
+  });
+
+/**
+ * Other memories related to this one by confirmed people, by place, by tag,
+ * or by the same recorded date — in that order of relevance. Only *confirmed*
+ * person links count: an unconfirmed guess at who someone is must never widen
+ * what gets surfaced as related.
+ */
+export const getRelatedMemories = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ memory_id: z.string().min(1).max(80) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "memories", "view");
+    const db = base44.asServiceRole.entities;
+
+    const memory = await db.Memory.get(data.memory_id).catch(() => null);
+    if (!memory || memory.care_space_id !== access.space.id) throw fail(404, "That memory could not be found.");
+    if (access.role === "patient" && memory.visibility === "caregiver") {
+      throw fail(404, "That memory could not be found.");
+    }
+
+    const confirmedMemberIds = new Set(confirmedLinks(memory.person_links).map((link) => link.member_id));
+    const tags = new Set(memory.tags || []);
+
+    const filter = { care_space_id: access.space.id, archived: { $ne: true }, id: { $ne: memory.id } };
+    if (access.role === "patient") filter.visibility = { $ne: "caregiver" };
+    const page = await db.Memory.filter(filter, { sort: "-created_date", limit: 300 });
+
+    const scored = (page.items || []).map((row) => {
+      let score = 0;
+      const rowConfirmed = confirmedLinks(row.person_links).map((link) => link.member_id);
+      if (rowConfirmed.some((id) => confirmedMemberIds.has(id))) score += 6;
+      if (memory.place && row.place && memory.place.toLowerCase() === row.place.toLowerCase()) score += 3;
+      if (memory.memory_date && row.memory_date && memory.memory_date === row.memory_date) score += 3;
+      const sharedTags = (row.tags || []).filter((tag) => tags.has(tag));
+      score += sharedTags.length;
+      return { row, score };
+    });
+
+    const related = scored
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 8)
+      .map((item) => ({
+        id: item.row.id,
+        title: item.row.title,
+        place: item.row.place || "",
+        memory_date: item.row.memory_date || "",
+        score: item.score,
+      }));
+
+    return { items: related };
+  });
+
+/**
+ * A timeline of this care space's memories, grouped by year, built only from
+ * dates a family actually recorded. A memory whose date is unknown stays
+ * unknown rather than being inferred a place in the order — see
+ * `src/lib/memory-date.js`.
+ */
+export const getMemoryTimeline = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "memories", "view");
+    const db = base44.asServiceRole.entities;
+
+    const filter = { care_space_id: access.space.id, archived: { $ne: true } };
+    if (access.role === "patient") filter.visibility = { $ne: "caregiver" };
+    const page = await db.Memory.filter(filter, { limit: 1000 });
+
+    const { years, undated } = buildTimeline(page.items || []);
+    return {
+      years: years.map((group) => ({
+        year: group.year,
+        items: group.items.map((memory) => ({
+          id: memory.id,
+          title: memory.title,
+          place: memory.place || "",
+          memory_date: memory.memory_date || "",
+          timeline_kind: memory.timeline_kind,
+        })),
+      })),
+      undated_count: undated.length,
+    };
   });

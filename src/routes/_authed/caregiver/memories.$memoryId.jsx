@@ -2,7 +2,7 @@ import QueryError from "@/components/common/QueryError";
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, MapPin, Mic, Pencil, Trash2, Users } from "lucide-react";
+import { ArrowLeft, BadgeCheck, MapPin, Mic, Pencil, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import MemoryFormDialog from "@/components/memories/MemoryFormDialog";
@@ -172,7 +172,29 @@ function MemoryDetailPage() {
                 <Users className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.7} />
                 <div>
                   <dt className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">People</dt>
-                  <dd className="mt-0.5 text-foreground">{memory.people.join(", ")}</dd>
+                  <dd className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-foreground">
+                    {memory.people.map((name, index) => {
+                      // A confirmed link to a real Member is marked; a plain
+                      // named reference (the common case) renders exactly as
+                      // it always has — a name needs no account to be here.
+                      const confirmed = (memory.person_links || []).some(
+                        (link) => link.confirmed && link.member_id && link.name?.toLowerCase() === name.toLowerCase(),
+                      );
+                      return (
+                        <span key={`${name}-${index}`} className="inline-flex items-center gap-1">
+                          {name}
+                          {confirmed ? (
+                            <BadgeCheck
+                              className="h-3.5 w-3.5 text-primary"
+                              strokeWidth={1.8}
+                              aria-label="Confirmed to a family member's account"
+                            />
+                          ) : null}
+                          {index < memory.people.length - 1 ? "," : ""}
+                        </span>
+                      );
+                    })}
+                  </dd>
                 </div>
               </div>
             ) : null}
