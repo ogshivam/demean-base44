@@ -66,6 +66,17 @@ export const RESOURCES = {
     description: "A short, readable feed of what has changed",
     actions: { view: "View" },
   },
+  /**
+   * The five cognitive engagement activities — photos, objects, story recall,
+   * sequencing, matching. Participation is participation: nothing here is ever
+   * a score or a measure of progression, so the only actions are offering the
+   * activities and taking part in them.
+   */
+  activities: {
+    label: "Activities",
+    description: "Short, unhurried activities for the patient — never scored, never timed",
+    actions: { view: "View", create: "Take part" },
+  },
   audit: {
     label: "Audit history",
     description: "The complete recorded history of this care space",
@@ -109,6 +120,7 @@ const PATIENT_ACTIONS = {
   checkins: ["view", "create"],
   contacts: ["view"],
   health: ["view"],
+  activities: ["view", "create"],
 };
 
 /**
@@ -128,6 +140,7 @@ export const DEFAULT_CAREGIVER_GRANTS = [
   { resource_type: "checkins", allowed_actions: ["view"] },
   { resource_type: "contacts", allowed_actions: ["view"] },
   { resource_type: "health", allowed_actions: ["view"] },
+  { resource_type: "activities", allowed_actions: ["view"] },
 ];
 
 /** The only access a contributor ever gets, whatever an invitation says. */

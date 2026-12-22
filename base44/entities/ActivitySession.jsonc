@@ -1,0 +1,104 @@
+{
+  "name": "ActivitySession",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "member_id": {
+      "type": "string"
+    },
+    "activity_key": {
+      "type": "string",
+      "enum": [
+        "photo_discussion",
+        "object_description",
+        "story_recall",
+        "routine_sequencing",
+        "matching"
+      ]
+    },
+    "activity_label": {
+      "type": "string"
+    },
+    "difficulty": {
+      "type": "string",
+      "enum": [
+        "easier",
+        "usual",
+        "more"
+      ],
+      "default": "usual"
+    },
+    "response_mode": {
+      "type": "string",
+      "enum": [
+        "voice",
+        "touch",
+        "mixed"
+      ]
+    },
+    "participated": {
+      "type": "boolean",
+      "default": true
+    },
+    "completed": {
+      "type": "boolean",
+      "default": false
+    },
+    "stopped_early": {
+      "type": "boolean",
+      "default": false
+    },
+    "hint_offered": {
+      "type": "boolean",
+      "default": false
+    },
+    "assistance_given": {
+      "type": "string",
+      "enum": [
+        "none",
+        "prompted",
+        "guided",
+        "full"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "yellow",
+        "gray"
+      ],
+      "default": "none"
+    },
+    "responses": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "consent_id": {
+      "type": "string"
+    },
+    "started_at": {
+      "type": "string"
+    },
+    "ended_at": {
+      "type": "string"
+    },
+    "created_by_name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "care_space_id",
+    "activity_key",
+    "difficulty",
+    "response_mode"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}
