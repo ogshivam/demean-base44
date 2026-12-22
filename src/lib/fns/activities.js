@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
-import { audit, fail, requireMember } from "@/lib/server/access.server";
+import { audit, fail, requireActiveMember, requireMember } from "@/lib/server/access.server";
 import { ACTIVITIES_CONSENT_SCOPE, ACTIVITY_TYPES, getActivityType } from "@/lib/activities";
 
 const ACTIVITY_KEYS = ACTIVITY_TYPES.map((item) => item.key);
@@ -24,12 +24,18 @@ async function activeConsent(db, careSpaceId) {
   return rows.find((row) => row.granted !== false && !row.supersedes_id && !withdrawnIds.has(row.id)) || null;
 }
 
-/** The catalogue, and whether this person may take part right now. */
+/**
+ * The catalogue, and whether this person may take part right now. Any active
+ * member may see what activities exist — the hub shows a calm "ask your
+ * family" message rather than a hard error when `can_participate` is false,
+ * so an existing caregiver who has not yet been granted the new `activities`
+ * permission still gets a useful screen instead of a 403.
+ */
 export const getActivityOptions = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
     const base44 = context.getBase44();
-    const access = await requireMember(base44, context.user, "activities", "view");
+    const access = await requireActiveMember(base44, context.user);
     const db = base44.asServiceRole.entities;
     const consent = await activeConsent(db, access.space.id);
     return {

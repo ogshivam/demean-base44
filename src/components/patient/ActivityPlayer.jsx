@@ -244,11 +244,15 @@ export default function ActivityPlayer({ activityKey, difficulty }) {
 
   const hint = useMutation({ mutationFn: () => recordActivityHint({ data: { session_id: sessionId } }) });
   const respond = useMutation({ mutationFn: (response) => addActivityResponse({ data: { session_id: sessionId, response } }) });
+  // Reaching an end (finished, or Stop) only changes what this screen shows.
+  // The one write to the server happens once, below, when the person has
+  // answered the "how much help" question — so a game that completes itself
+  // (matching, sequencing) never writes the session twice.
   const finish = useMutation({
     mutationFn: ({ outcome, assistance_given }) =>
       finishActivitySession({ data: { session_id: sessionId, outcome, assistance_given: assistance_given || "none" } }),
-    onSuccess: (_, variables) => setEnded(variables.outcome),
   });
+  const reachEnd = (outcome) => setEnded(outcome);
 
   const photoSet = useQuery({
     queryKey: ["activity-photos"],
@@ -266,7 +270,7 @@ export default function ActivityPlayer({ activityKey, difficulty }) {
   }, [photoSet.data]);
   const photoUrls = useMediaUrls(photo ? [photo.cover_asset_id] : []);
   const objects = useMemo(() => objectSetFor(difficulty), [difficulty]);
-  const object = objects[0];
+  const object = useMemo(() => objects[Math.floor(Math.random() * objects.length)], [objects]);
   const prompts = useMemo(() => promptsFor(difficulty), [difficulty]);
 
   if (!activity) {
@@ -334,7 +338,7 @@ export default function ActivityPlayer({ activityKey, difficulty }) {
     );
   }
 
-  const stop = () => finish.mutate({ outcome: "stopped" });
+  const stop = () => reachEnd("stopped");
   const hintText = (HINTS[activityKey] || [])[0] || "";
 
   if (activityKey === "photo_discussion") {
@@ -375,7 +379,7 @@ export default function ActivityPlayer({ activityKey, difficulty }) {
           submitting={respond.isPending}
           onSubmit={(text) => respond.mutate(text)}
         />
-        <Button className="min-h-[3rem] w-full rounded-2xl text-base font-semibold" onClick={() => finish.mutate({ outcome: "completed" })}>
+        <Button className="min-h-[3rem] w-full rounded-2xl text-base font-semibold" onClick={() => reachEnd("completed")}>
           {t("activityDoneWithThis")}
         </Button>
       </PlayerChrome>
@@ -390,7 +394,7 @@ export default function ActivityPlayer({ activityKey, difficulty }) {
         <Button asChild className="min-h-[3.5rem] w-full rounded-2xl text-lg font-semibold">
           <Link to="/patient/companion">{t("activityOpenCompanion")}</Link>
         </Button>
-        <Button className="min-h-[3rem] w-full rounded-2xl text-base font-semibold" onClick={() => finish.mutate({ outcome: "completed" })}>
+        <Button className="min-h-[3rem] w-full rounded-2xl text-base font-semibold" onClick={() => reachEnd("completed")}>
           {t("activityDoneWithThis")}
         </Button>
       </PlayerChrome>
@@ -403,7 +407,7 @@ export default function ActivityPlayer({ activityKey, difficulty }) {
     return (
       <PlayerChrome t={t} hintText={hintText} onHint={() => hint.mutate()} onStop={stop}>
         <SequencingGame t={t} routine={routineSet.data.routine} />
-        <Button className="min-h-[3rem] w-full rounded-2xl text-base font-semibold" onClick={() => finish.mutate({ outcome: "completed" })}>
+        <Button className="min-h-[3rem] w-full rounded-2xl text-base font-semibold" onClick={() => reachEnd("completed")}>
           {t("activityDoneWithThis")}
         </Button>
       </PlayerChrome>
@@ -412,7 +416,7 @@ export default function ActivityPlayer({ activityKey, difficulty }) {
 
   return (
     <PlayerChrome t={t} hintText={hintText} onHint={() => hint.mutate()} onStop={stop}>
-      <MatchingGame t={t} difficulty={difficulty} onAllMatched={() => finish.mutate({ outcome: "completed" })} />
+      <MatchingGame t={t} difficulty={difficulty} onAllMatched={() => reachEnd("completed")} />
     </PlayerChrome>
   );
 }
