@@ -108,7 +108,7 @@ async function scheduleFor(base44, careSpaceId) {
  * longer surfaced: the person must never be told about a conversation that no
  * longer exists.
  */
-export async function lastOpeningNote(db, { careSpaceId, userId }) {
+async function lastOpeningNote(db, { careSpaceId, userId }) {
   const rows = await db.AgentSession.filter(
     { care_space_id: careSpaceId, user_id: userId, mode: "voice", status: "completed" },
     { sort: "-started_at", limit: 5 },

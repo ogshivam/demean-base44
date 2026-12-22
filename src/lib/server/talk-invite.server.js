@@ -18,8 +18,17 @@ import { normaliseLanguage } from "@/lib/languages";
  */
 async function patientLanguage(base44, userId) {
   if (!userId) return "en";
-  const user = await base44.asServiceRole.entities.User.get(userId).catch(() => null);
-  return normaliseLanguage(user?.preferred_language);
+  // Wrapped around the whole lookup, not just `.catch()` on the call: if
+  // `User.get` is not a function, or throws synchronously before returning a
+  // promise, `.catch()` never runs and this would abort the caller instead of
+  // falling back - costing this person their one invitation of the day,
+  // every day it recurs, with the claim already written and never given back.
+  try {
+    const user = await base44.asServiceRole.entities.User.get(userId);
+    return normaliseLanguage(user?.preferred_language);
+  } catch {
+    return "en";
+  }
 }
 
 /**
