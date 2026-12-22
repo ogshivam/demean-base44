@@ -161,6 +161,10 @@ export const getToday = createServerFn({ method: "POST" })
             done_today: log?.status === "done",
             snoozed_until: log?.status === "snoozed" ? log.snoozed_until || "" : "",
             cue: cue ? { id: cue.id, title: cue.title, cover_asset_id: coverFor(cue.id, grouped) } : null,
+            // Guided mode is optional per routine, off by default, and changes
+            // nothing about `done_today`'s meaning — see guided-steps.js.
+            guided: routine.guided === true,
+            current_step: Number.isFinite(log?.current_step) ? log.current_step : 0,
           };
         }),
       counts: {

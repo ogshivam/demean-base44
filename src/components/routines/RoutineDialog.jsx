@@ -28,6 +28,7 @@ const blank = {
   days_of_week: [],
   steps: [],
   memory_id: "",
+  guided: false,
   active: true,
 };
 
@@ -52,6 +53,7 @@ export default function RoutineDialog({ open, onOpenChange, routine = null }) {
             days_of_week: routine.days_of_week || [],
             steps: routine.steps || [],
             memory_id: routine.memory_id || "",
+            guided: routine.guided === true,
             active: routine.active !== false,
           }
         : blank,
@@ -93,6 +95,7 @@ export default function RoutineDialog({ open, onOpenChange, routine = null }) {
           days_of_week: form.days_of_week,
           steps: form.steps,
           memory_id: form.memory_id || "",
+          guided: form.guided,
           active: form.active,
         },
       }),
@@ -241,6 +244,16 @@ export default function RoutineDialog({ open, onOpenChange, routine = null }) {
               </Button>
             </div>
           </div>
+
+          <label className="flex items-center gap-2.5 rounded-xl bg-secondary/60 px-3 py-2.5 text-sm">
+            <input
+              type="checkbox"
+              checked={form.guided}
+              onChange={(event) => set("guided")(event.target.checked)}
+              className="h-4 w-4"
+            />
+            {t("guidedModeToggle")}
+          </label>
 
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
         </div>

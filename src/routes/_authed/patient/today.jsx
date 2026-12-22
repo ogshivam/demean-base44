@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Heart, Images, MessageCircle, Mic } from "lucide-react";
+import { Heart, Images, MessageCircle, Mic, MonitorSmartphone } from "lucide-react";
 import CheckInCard from "@/components/patient/CheckInCard";
 import CompanionCallCard from "@/components/patient/CompanionCallCard";
 import CompanionReminderDraftCard from "@/components/patient/CompanionReminderDraftCard";
@@ -16,7 +16,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/AuthContext";
 import { formatDateLong } from "@/lib/datetime";
 import { acknowledgeReminder, snoozeReminder } from "@/lib/fns/reminders";
-import { askForHelp, completeRoutine, snoozeRoutine } from "@/lib/fns/routine-log";
+import GuidedRoutineView from "@/components/patient/routines/GuidedRoutineView";
+import { askForHelp, completeRoutine, saveGuidedStep, snoozeRoutine } from "@/lib/fns/routine-log";
 import { getToday } from "@/lib/fns/today";
 import { useCareSpace } from "@/lib/useCareSpace";
 import { useMediaUrls } from "@/lib/useMediaUrls";
@@ -74,6 +75,7 @@ function PatientTodayPage() {
 
   const [note, setNote] = useState("");
   const [failed, setFailed] = useState(null);
+  const [guidedRoutine, setGuidedRoutine] = useState(null);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["today"] });
 
@@ -118,6 +120,21 @@ function PatientTodayPage() {
     // help that is not coming.
     onSuccess: (result) => setNote(result?.ok ? t("helpAsked") : t("helpNobodyToTell")),
     onError: () => setNote(t("helpFailed")),
+  });
+
+  const saveStep = useMutation({
+    mutationFn: ({ routine_id, step }) => saveGuidedStep({ data: { routine_id, step } }),
+  });
+
+  const completeGuided = useMutation({
+    mutationFn: ({ routine_id, assistance_level }) =>
+      completeRoutine({ data: { routine_id, assistance_level, completion_source: "guided" } }),
+    onSuccess: (_result, variables) => {
+      setGuidedRoutine(null);
+      setNote(`${variables.title} — ${t("markedDone")}`);
+      refresh();
+    },
+    onError: () => setNote(t("notSaved")),
   });
 
   if (isLoading && !data) {
@@ -179,6 +196,8 @@ function PatientTodayPage() {
       snoozed_until: routine.snoozed_until || "",
       steps: routine.steps,
       cue: routine.cue,
+      guided: routine.guided === true,
+      current_step: routine.current_step || 0,
     })),
   ]
     // A snoozed item used to be dropped from the list entirely, so "remind me
@@ -220,6 +239,7 @@ function PatientTodayPage() {
           onDone={(item) => done.mutate(item)}
           onSnooze={(item) => snooze.mutate(item)}
           onHelp={(item) => help.mutate(item)}
+          onGuided={(item) => { help.reset(); setGuidedRoutine(item); }}
         />
 
         {failed ? (
@@ -240,6 +260,33 @@ function PatientTodayPage() {
 
         <LiveStatus>{note}</LiveStatus>
       </section>
+
+      {guidedRoutine ? (
+        <GuidedRoutineView
+          open={!!guidedRoutine}
+          onOpenChange={(value) => { if (!value) setGuidedRoutine(null); }}
+          routine={{ id: guidedRoutine.id, name: guidedRoutine.title, steps: guidedRoutine.steps, cue: guidedRoutine.cue }}
+          url={guidedRoutine.cue?.cover_asset_id ? urls[guidedRoutine.cue.cover_asset_id] : ""}
+          initialStep={guidedRoutine.current_step}
+          busy={saveStep.isPending || help.isPending || completeGuided.isPending}
+          helpStatus={
+            help.isPending
+              ? t("helpAsking")
+              : help.isSuccess
+                ? help.data?.ok
+                  ? t("helpAsked")
+                  : t("helpNobodyToTell")
+                : help.isError
+                  ? t("helpFailed")
+                  : ""
+          }
+          onSaveStep={(step) => saveStep.mutate({ routine_id: guidedRoutine.id, step })}
+          onHelp={() => help.mutate(guidedRoutine)}
+          onComplete={(assistance_level) =>
+            completeGuided.mutate({ routine_id: guidedRoutine.id, assistance_level, title: guidedRoutine.title })
+          }
+        />
+      ) : null}
 
       <CompanionCallCard autoStart={call} />
 
@@ -299,6 +346,13 @@ function PatientTodayPage() {
         >
           <Mic className="h-7 w-7 text-accent" strokeWidth={1.6} />
           {t("shortChat")}
+        </Link>
+        <Link
+          to="/patient/home-display"
+          className="flex min-h-[5.5rem] items-center gap-4 rounded-3xl border border-border bg-card px-6 py-5 text-xl font-medium text-foreground transition-colors hover:border-primary/30 sm:col-span-2"
+        >
+          <MonitorSmartphone className="h-7 w-7 text-primary" strokeWidth={1.6} />
+          {t("homeDisplay")}
         </Link>
       </section>
 
