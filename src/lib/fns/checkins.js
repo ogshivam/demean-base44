@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
+import { entityPages } from "@/lib/entity-pages";
 import { audit, requireActiveMember, requireMember, zonedNow } from "@/lib/server/access.server";
 
 const shape = (row) =>
@@ -95,9 +96,18 @@ export const listCheckIns = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const base44 = context.getBase44();
     const access = await requireMember(base44, context.user, "checkins", "view");
-    const page = await base44.asServiceRole.entities.CheckIn.filter(
+    // Fourteen rows was a silent truncation, not a window: a care space with a
+    // daily check-in lost everything older than a fortnight with nothing on
+    // screen to say so. The history is paged in full and the screen decides how
+    // much of it to show.
+    const items = [];
+    for await (const row of entityPages(
+      base44.asServiceRole.entities.CheckIn,
       { care_space_id: access.space.id, shared: true },
-      { sort: "-on_date", limit: 14 },
-    );
-    return { items: (page.items || []).map(shape) };
+      200,
+      { sort: "-on_date" },
+    )) {
+      items.push(shape(row));
+    }
+    return { items };
   });

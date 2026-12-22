@@ -39,9 +39,14 @@ function CareTrendsPage() {
       />
 
       <p className="rounded-2xl border border-border bg-secondary/40 px-5 py-4 text-base leading-relaxed text-muted-foreground">
-        These are counts of things that happened in this care space, nothing more. They are not a score, not a
-        measure of memory or thinking, and not medical advice. Only check-ins {who} chose to share are included.
+        {t("countsNotAScore", { who })}
       </p>
+
+      {data?.available && Object.values(data.available).some((allowed) => allowed === false) ? (
+        <p role="status" className="rounded-2xl border border-border bg-card px-5 py-4 text-sm leading-relaxed text-muted-foreground">
+          {t("partOfThisIsHidden")}
+        </p>
+      ) : null}
 
       {isLoading ? (
         <>

@@ -1090,5 +1090,7 @@
   "recordThisStepButton": "Record this step",
   "closedLabel": "Closed",
   "authorityLabel": "Authority",
-  "forPerson": "for {name}"
+  "forPerson": "for {name}",
+  "countsNotAScore": "These are counts of things that happened in this care space, nothing more. They are not a score, not a measure of memory or thinking, and not medical advice. Only check-ins {who} chose to share are included.",
+  "partOfThisIsHidden": "Part of this chart is not shown, because your access does not cover every kind of record here. Ask the owner of this care space if you need to see more."
 }

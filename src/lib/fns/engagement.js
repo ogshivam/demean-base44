@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
+import { entityPages } from "@/lib/entity-pages";
+import { scheduledOn } from "@/lib/scheduled-today";
 import { requireMember, zonedNow } from "@/lib/server/access.server";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -25,19 +27,35 @@ export const getEngagement = createServerFn({ method: "POST" })
     const weekStart = shift(today, -6);
     const previousStart = shift(today, -13);
 
+    // Routines are a separate grant from check-ins; a caregiver trusted with
+    // one is not automatically trusted with the other, and this screen reads
+    // both. What is not granted is not fetched and not counted.
+    const mayRoutines = access.can("routines", "view");
+
+    const collect = async (entity, query) => {
+      const rows = [];
+      for await (const row of entityPages(entity, query)) rows.push(row);
+      return rows;
+    };
+
     const [checkInPage, moodPage, logPage, routinePage, notePage, profilePage] = await Promise.all([
-      db.VoiceCheckIn.filter({ care_space_id: access.space.id, on_date: { $gte: previousStart } }, { limit: 200 }),
-      db.CheckIn.filter({ care_space_id: access.space.id, on_date: { $gte: previousStart } }, { limit: 200 }),
-      db.RoutineLog.filter({ care_space_id: access.space.id, on_date: { $gte: weekStart } }, { limit: 400 }),
-      db.Routine.filter({ care_space_id: access.space.id, archived: { $ne: true }, active: true }, { limit: 100 }),
+      collect(db.VoiceCheckIn, { care_space_id: access.space.id, on_date: { $gte: previousStart } }),
+      collect(db.CheckIn, { care_space_id: access.space.id, on_date: { $gte: previousStart } }),
+      mayRoutines ? collect(db.RoutineLog, { care_space_id: access.space.id, on_date: { $gte: weekStart } }) : [],
+      mayRoutines
+        ? collect(db.Routine, { care_space_id: access.space.id, archived: { $ne: true }, active: true })
+        : [],
       db.EngagementObservation.filter({ care_space_id: access.space.id }, { limit: 50 }),
       db.PatientProfile.filter({ care_space_id: access.space.id }, { limit: 1 }),
     ]);
 
-    const checkIns = checkInPage.items || [];
-    const moods = moodPage.items || [];
-    const logs = logPage.items || [];
-    const routines = routinePage.items || [];
+    const checkIns = checkInPage;
+    const moods = moodPage;
+    const logs = logPage;
+    // Only the routines actually due today. An active Monday routine is not a
+    // missed routine on a Thursday, and counting it as one made every midweek
+    // day read as neglect.
+    const routines = scheduledOn(routinePage, zonedNow(access.space.timezone || "UTC").weekday);
     const notes = notePage.items || [];
     const profile = profilePage.items?.[0] || {};
     const who = (profile.preferred_name || profile.full_name || "").trim() || "The person you care for";
@@ -50,9 +68,9 @@ export const getEngagement = createServerFn({ method: "POST" })
     const followups = checkIns.filter((row) => row.followup_requested === true && !row.reviewed_at);
 
     const markedIds = new Set(logs.filter((log) => log.on_date === today && (log.status === "done" || log.status === "snoozed")).map((log) => log.routine_id));
-    const activeIds = new Set(routines.map((routine) => routine.id));
-    const doneToday = new Set(logs.filter((log) => log.on_date === today && log.status === "done" && activeIds.has(log.routine_id)).map((log) => log.routine_id)).size;
-    const snoozedToday = new Set(logs.filter((log) => log.on_date === today && log.status === "snoozed" && activeIds.has(log.routine_id)).map((log) => log.routine_id)).size;
+    const scheduledIds = new Set(routines.map((routine) => routine.id));
+    const doneToday = new Set(logs.filter((log) => log.on_date === today && log.status === "done" && scheduledIds.has(log.routine_id)).map((log) => log.routine_id)).size;
+    const snoozedToday = new Set(logs.filter((log) => log.on_date === today && log.status === "snoozed" && scheduledIds.has(log.routine_id)).map((log) => log.routine_id)).size;
     const unmarkedToday = routines.filter((routine) => !markedIds.has(routine.id)).length;
     const moodsThisWeek = moods.filter((row) => row.on_date >= weekStart && row.shared !== false);
 
@@ -85,7 +103,7 @@ export const getEngagement = createServerFn({ method: "POST" })
       draft.push({
         key: "routines_unmarked",
         text: `${unmarkedToday} routine${unmarkedToday === 1 ? "" : "s"} ${unmarkedToday === 1 ? "has" : "have"} not been marked complete yet today.`,
-        detail: `${routines.length} active routines; ${doneToday} marked done and ${snoozedToday} snoozed today.`,
+        detail: `${routines.length} routines scheduled for today; ${doneToday} marked done and ${snoozedToday} snoozed.`,
       });
     }
     if (moodsThisWeek.length) {

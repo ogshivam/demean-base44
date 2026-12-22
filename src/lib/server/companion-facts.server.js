@@ -1,4 +1,5 @@
 import { occursOn } from "@/lib/recurrence";
+import { isScheduledOn } from "@/lib/scheduled-today";
 import { zonedNow } from "@/lib/server/access.server";
 import {
   cleanTopics,
@@ -157,7 +158,7 @@ export async function buildCompanionFacts(access, db, topics, { question } = {})
 
   if (wantsRoutines) {
     facts.routines = (routinePage?.items || [])
-      .filter((routine) => !routine.days_of_week?.length || routine.days_of_week.includes(now.weekday))
+      .filter((routine) => isScheduledOn(routine, now.weekday))
       .sort((a, b) => String(a.time_of_day || "").localeCompare(String(b.time_of_day || "")))
       .map((routine) => ({ id: routine.id, title: trim(routine.name, 80), time: trim(routine.time_of_day, 5) }));
   }

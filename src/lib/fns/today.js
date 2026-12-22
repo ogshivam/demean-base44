@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireUser } from "@/lib/auth-middleware";
+import { isScheduledOn } from "@/lib/scheduled-today";
 import { fail, requireActiveMember, zonedNow } from "@/lib/server/access.server";
 import { occursOn } from "@/lib/recurrence";
 import { pickRoutineLog } from "@/lib/routine-log-pick";
@@ -141,7 +142,7 @@ export const getToday = createServerFn({ method: "POST" })
           }
         : null,
       routines: (routinePage.items || [])
-        .filter((routine) => !routine.days_of_week?.length || routine.days_of_week.includes(now.weekday))
+        .filter((routine) => isScheduledOn(routine, now.weekday))
         .map((routine) => {
           // Same deterministic winner the write path uses, so a duplicate row
           // from a double tap cannot make "done" flip between reloads.
