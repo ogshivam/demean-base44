@@ -46,7 +46,12 @@ function ResponsibilitiesPage() {
 
   const respond = useMutation({
     mutationFn: ({ id, action }) => respondToResponsibility({ data: { id, action } }),
-    onSuccess: refresh,
+    onSuccess: (result, variables) => {
+      refresh();
+      if (variables.action === "accept" && !result.notified) {
+        toast.message("Accepted — but they were not notified yet.");
+      }
+    },
     onError: (error) => toast.error(error?.message || "That could not be saved."),
   });
 

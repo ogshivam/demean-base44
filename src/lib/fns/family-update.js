@@ -48,9 +48,17 @@ async function loadGrants(db, member) {
   return (await db.PermissionGrant.filter({ member_id: member.id, archived: { $ne: true } }, { limit: 50 })).items || [];
 }
 
+/**
+ * Counts only, never titles - a push notification lands on a lock screen,
+ * and this app's convention (see notify.server.js, reminders.js, stories.js)
+ * is that nothing sensitive goes in a title or body. The permission
+ * filtering already did the real work of deciding which sections exist and
+ * who is skipped; the counts are what tells someone there is something to
+ * open Demean for.
+ */
 function summarize(sections) {
   if (!sections.length) return "Nothing new that your permissions cover this week.";
-  return sections.map((section) => `${section.label}: ${section.lines.slice(0, 3).join(", ")}`).join(". ");
+  return `${sections.map((section) => `${section.label} (${section.lines.length})`).join(" · ")}. Open Demean to read it.`;
 }
 
 /**

@@ -211,7 +211,27 @@ export const declineStoryRequest = createServerFn({ method: "POST" })
       resource_id: row.id,
       summary: `${access.member.full_name || access.member.email || "A relative"} could not help with "${row.title}"`,
     });
-    return { ok: true };
+
+    let delivery = { landed: false, reason: "" };
+    const requester = row.requested_by_member_id ? await db.Member.get(row.requested_by_member_id).catch(() => null) : null;
+    if (requester?.user_id) {
+      const sent = await notifyPerson(base44, {
+        careSpaceId: access.space.id,
+        timeZone: access.space.timezone || "UTC",
+        userId: requester.user_id,
+        kind: "general",
+        title: "They could not help with that request",
+        body: `${access.member.full_name || access.member.email || "A relative"} could not help with "${row.title}" this time.`,
+        relatedId: row.id,
+        url: "/caregiver/review",
+      });
+      delivery.landed = (sent.sent || 0) > 0 || (sent.notice || 0) > 0;
+      delivery.reason = sent.reason || "";
+    } else {
+      delivery.reason = "Not signed in yet.";
+    }
+
+    return { ok: true, notified: delivery.landed, notify_reason: delivery.landed ? "" : delivery.reason };
   });
 
 export const createStory = createServerFn({ method: "POST" })

@@ -50,7 +50,12 @@ function ContributePage() {
   const refreshResponsibilities = () => queryClient.invalidateQueries({ queryKey: ["responsibilities"] });
   const respond = useMutation({
     mutationFn: ({ id, action }) => respondToResponsibility({ data: { id, action } }),
-    onSuccess: refreshResponsibilities,
+    onSuccess: (result, variables) => {
+      refreshResponsibilities();
+      if (variables.action === "accept" && !result.notified) {
+        toast.message("Accepted — but they were not notified yet.");
+      }
+    },
     onError: (error) => toast.error(error?.message || "That could not be saved."),
   });
   const complete = useMutation({
