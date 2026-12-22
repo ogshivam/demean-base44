@@ -46,7 +46,7 @@ export default function DictateButton({ onTranscript, label = "Speak instead of 
           onClick={cancel}
           className="min-h-[2.75rem] rounded-full px-2 text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
         >
-          {t("dictateCancel")}
+          {t("cancel")}
         </button>
       ) : null}
 

@@ -51,7 +51,7 @@ const shape = (record, spaceName) => ({
 });
 
 async function countContents(db, spaceId) {
-  const [memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts, health, reminderRequests, careObservations, functioningActivities, functioningLogs] =
+  const [memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts, health, reminderRequests, careObservations, functioningActivities, functioningLogs, activitySessions] =
     await Promise.all([
     db.Memory.count({ care_space_id: spaceId }),
     db.MemoryAsset.count({ care_space_id: spaceId }),
@@ -80,8 +80,12 @@ async function countContents(db, spaceId) {
     db.CareObservation.count({ care_space_id: spaceId }),
     db.FunctioningActivity.count({ care_space_id: spaceId }),
     db.FunctioningLog.count({ care_space_id: spaceId }),
+    // The activities the person took part in. Absent from this list, an
+    // erasure could report "nothing remains" while every session was still
+    // readable - the same gap the records above were added to close.
+    db.ActivitySession.count({ care_space_id: spaceId }),
   ]);
-  return { memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts, health, reminderRequests, careObservations, functioningActivities, functioningLogs };
+  return { memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts, health, reminderRequests, careObservations, functioningActivities, functioningLogs, activitySessions };
 }
 
 const listOf = (counts) =>
@@ -265,6 +269,7 @@ async function eraseCareSpace(base44, request) {
   deleted.careObservations = await wipe(db.CareObservation, { care_space_id: spaceId });
   deleted.functioningActivities = await wipe(db.FunctioningActivity, { care_space_id: spaceId });
   deleted.functioningLogs = await wipe(db.FunctioningLog, { care_space_id: spaceId });
+  deleted.activitySessions = await wipe(db.ActivitySession, { care_space_id: spaceId });
 
   // The history is erased with everything else, except the erasure trail
   // itself: the record that this happened, and why, is kept.

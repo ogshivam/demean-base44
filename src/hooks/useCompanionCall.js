@@ -19,7 +19,7 @@ import { endCompanionCall, startCompanionCall } from "@/lib/fns/companion-call";
  * can be tested without a browser.
  */
 export default function useCompanionCall({ openingQuestion = "" } = {}) {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const startCall = startCompanionCall;
   const endCall = endCompanionCall;
 
@@ -142,7 +142,7 @@ export default function useCompanionCall({ openingQuestion = "" } = {}) {
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
     } catch {
-      setError("I couldn't hear the microphone. Please allow it, or ask someone to help.");
+      setError(t("voiceErrNoMicrophone"));
       setStatus("error");
       return;
     }
@@ -215,22 +215,25 @@ export default function useCompanionCall({ openingQuestion = "" } = {}) {
       // sentence is used when there is one, because "please try again" to a
       // person whose family is out of AI credits is asking them to press a
       // button until they give up.
+      // The server sends a key for the sentence, not only the sentence: its
+      // English `message` is a fallback for refusals that have no key yet, and
+      // showing that to a Hindi or Marathi speaker is the bug this replaces.
       const said = typeof failure?.message === "string" ? failure.message.trim() : "";
-      setError(
-        said && said !== "Failed to fetch"
-          ? said
+      const key =
+        typeof failure?.messageKey === "string" && failure.messageKey
+          ? failure.messageKey
           : code === 402
-            ? "The assistant isn't available right now."
+            ? "voiceErrCredits"
             : code === 429
-              ? "It's busy right now. Please try again in a moment."
+              ? "voiceErrBusy"
               : code === 403
-                ? "Talking isn't turned on for this care space."
-                : "I couldn't connect just now. Please try again.",
-      );
+                ? "voiceErrNotTurnedOn"
+                : "";
+      setError(key ? t(key) : said && said !== "Failed to fetch" ? said : t("voiceErrConnect"));
       setStatus("error");
       await teardown();
     }
-  }, [language, openingQuestion, readEvent, startCall, status, teardown]);
+  }, [language, openingQuestion, readEvent, startCall, status, t, teardown]);
 
   useEffect(() => {
     const leave = () => {

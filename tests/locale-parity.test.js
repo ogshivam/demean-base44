@@ -6,17 +6,6 @@ const DIR = new URL("../src/locales/", import.meta.url);
 const files = readdirSync(DIR).filter((name) => name.endsWith(".json")).sort();
 const load = (name) => JSON.parse(readFileSync(new URL(name, DIR), "utf8"));
 
-// A workstream that must not touch src/locales/*.json still needs to call
-// t("newKey"): it parks the English text in docs/pending-keys-<name>.json
-// instead, for a later pass to fold into every locale in one place. Those
-// keys are accounted for, just not yet merged into en/hi/mr.
-const docsRoot = new URL("../docs/", import.meta.url);
-const pendingKeys = new Set(
-  readdirSync(docsRoot)
-    .filter((name) => /^pending-keys-.*\.json$/.test(name))
-    .flatMap((name) => Object.keys(JSON.parse(readFileSync(new URL(name, docsRoot), "utf8")))),
-);
-
 const PLACEHOLDER = /\{(\w+)\}/g;
 const placeholders = (value) => new Set(String(value).match(PLACEHOLDER) || []);
 
@@ -52,7 +41,7 @@ test("the patient's own screens are fully translated", () => {
   assert.ok(patientKeys.size > 40, `expected the patient screens' keys, found ${patientKeys.size}`);
   for (const name of files.filter((file) => file !== "en.json")) {
     const dictionary = load(name);
-    const missing = [...patientKeys].filter((key) => !Object.hasOwn(dictionary, key) && !pendingKeys.has(key)).sort();
+    const missing = [...patientKeys].filter((key) => !Object.hasOwn(dictionary, key)).sort();
     assert.deepEqual(missing, [], `${name} is missing patient-facing keys`);
   }
 });

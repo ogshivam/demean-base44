@@ -51,7 +51,7 @@ export const SPEECH_ERRORS = {
   },
   "audio-capture": {
     titleKey: "speechErrAudioCaptureTitle",
-    bodyKey: "speechErrAudioCaptureBody",
+    bodyKey: "speechErrUnsupportedBody",
     title: "No microphone was found",
     body: "You can type your question below instead.",
   },
@@ -69,7 +69,7 @@ export const SPEECH_ERRORS = {
   },
   "language-not-supported": {
     titleKey: "speechErrLanguageNotSupportedTitle",
-    bodyKey: "speechErrLanguageNotSupportedBody",
+    bodyKey: "speechErrUnsupportedBody",
     title: "This browser can't listen in this language",
     body: "You can type your question below instead.",
   },

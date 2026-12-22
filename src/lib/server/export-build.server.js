@@ -105,7 +105,7 @@ export async function buildExport(base44, access) {
   const db = base44.asServiceRole.entities;
   const spaceId = access.space.id;
 
-  const [memoryPage, assetPage, reminderPage, routinePage, priorityPage, tagPage, memberPage, profilePage, consentPage, activityPage, contactPage, healthPage, observationPage, functioningActivityPage, functioningLogPage] =
+  const [memoryPage, assetPage, reminderPage, routinePage, priorityPage, tagPage, memberPage, profilePage, consentPage, activityPage, contactPage, healthPage, observationPage, functioningActivityPage, functioningLogPage, activitySessionPage] =
     await Promise.all([
       db.Memory.filter({ care_space_id: spaceId }, { sort: "created_date", limit: 500 }),
       db.MemoryAsset.filter({ care_space_id: spaceId }, { sort: "position", limit: 800 }),
@@ -125,6 +125,10 @@ export async function buildExport(base44, access) {
       db.CareObservation.filter({ care_space_id: spaceId }, { sort: "-on_date", limit: 500 }),
       db.FunctioningActivity.filter({ care_space_id: spaceId }, { limit: 50 }),
       db.FunctioningLog.filter({ care_space_id: spaceId }, { sort: "-on_date", limit: 2000 }),
+    // The activities the person took part in. A data export that leaves these
+    // out is incomplete: they are a record of the person's own participation,
+    // and nothing else in the archive carries them.
+    db.ActivitySession.filter({ care_space_id: spaceId }, { sort: "-started_at", limit: 1000 }),
     ]);
 
   const memories = memoryPage.items || [];
@@ -141,6 +145,7 @@ export async function buildExport(base44, access) {
   const observations = observationPage.items || [];
   const functioningActivities = functioningActivityPage.items || [];
   const functioningLogs = functioningLogPage.items || [];
+  const activitySessions = activitySessionPage.items || [];
   const functioningNames = new Map(functioningActivities.map((activity) => [activity.id, activity.name || ""]));
 
   const assetsByMemory = new Map();
@@ -168,6 +173,7 @@ export async function buildExport(base44, access) {
     { what: "activity history rows", got: activity.length, cap: 1000 },
     { what: "caregiver observations", got: observations.length, cap: 500 },
     { what: "daily functioning records", got: functioningLogs.length, cap: 2000 },
+    { what: "activities taken part in", got: activitySessions.length, cap: 1000 },
   ].filter((row) => row.got >= row.cap);
   for (const row of truncation) {
     warnings.push({
@@ -195,6 +201,7 @@ export async function buildExport(base44, access) {
     activity: activity.length,
     care_observations: observations.length,
     functioning_records: functioningLogs.length,
+    activity_sessions: activitySessions.length,
   };
 
   const usedFolders = new Set();
@@ -436,6 +443,23 @@ export async function buildExport(base44, access) {
     ),
   );
   zip.add(
+    "activities-taken-part-in.csv",
+    toCsv(
+      ["Started", "Ended", "Activity", "Difficulty", "Took part", "Finished", "Stopped early", "Help given", "Recorded by"],
+      activitySessions.map((row) => [
+        readableTimestamp(row.started_at),
+        row.ended_at ? readableTimestamp(row.ended_at) : "",
+        row.activity_label || row.activity_key || "",
+        row.difficulty || "",
+        row.participated === false ? "no" : "yes",
+        row.completed ? "yes" : "no",
+        row.stopped_early ? "yes" : "no",
+        row.assistance_given || "",
+        row.created_by_name || "",
+      ]),
+    ),
+  );
+  zip.add(
     "functioning-history.csv",
     toCsv(
       ["Date", "Activity", "Status", "Note", "Recorded by"],
@@ -482,6 +506,7 @@ export async function buildConsultationReport(base44, access, { from, to, questi
   const range = { care_space_id: spaceId, on_date: { $gte: from, $lte: to } };
 
   const mayCheckins = access.can("checkins", "view");
+  const mayObservations = access.can("observations", "view");
   const mayRoutines = access.can("routines", "view");
   const mayReminders = access.can("reminders", "view");
   const mayHealth = access.can("health", "view");
@@ -492,15 +517,15 @@ export async function buildConsultationReport(base44, access, { from, to, questi
       mayRoutines ? db.RoutineLog.filter(range, { sort: "-on_date", limit: 1000 }) : { items: [] },
       mayRoutines ? db.Routine.filter({ care_space_id: spaceId, archived: { $ne: true } }, { limit: 200 }) : { items: [] },
       mayReminders ? db.Reminder.filter({ care_space_id: spaceId }, { limit: 500 }) : { items: [] },
-      // Caregiver concerns and functioning history are gated on `checkins`,
+      // Caregiver concerns and functioning history are gated on `observations`,
       // the same grant `listCareObservations`/`listFunctioningLogs` require.
-      // Without this, a caregiver holding `export` but not `checkins` could
+      // Without this, a caregiver holding `export` but not `observations` could
       // read both through the report after being refused them directly —
       // the `getConsultationReport` patient exclusion in exports.js is a
       // separate, additional check, not a substitute for this one.
-      mayCheckins ? db.CareObservation.filter(range, { sort: "-on_date", limit: 500 }) : { items: [] },
-      mayCheckins ? db.FunctioningLog.filter(range, { sort: "-on_date", limit: 2000 }) : { items: [] },
-      mayCheckins ? db.FunctioningActivity.filter({ care_space_id: spaceId, active: true }, { limit: 50 }) : { items: [] },
+      mayObservations ? db.CareObservation.filter(range, { sort: "-on_date", limit: 500 }) : { items: [] },
+      mayObservations ? db.FunctioningLog.filter(range, { sort: "-on_date", limit: 2000 }) : { items: [] },
+      mayObservations ? db.FunctioningActivity.filter({ care_space_id: spaceId, active: true }, { limit: 50 }) : { items: [] },
       mayHealth ? db.HealthInfo.filter({ care_space_id: spaceId, archived: { $ne: true } }, { limit: 60 }) : { items: [] },
       db.PatientProfile.filter({ care_space_id: spaceId }, { limit: 1 }),
     ]);

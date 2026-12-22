@@ -122,10 +122,10 @@ export default function GuidedRoutineView({
                 className="min-h-[3.75rem] rounded-2xl text-lg"
               >
                 <ArrowLeft className="mr-2 h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-                {t("previousStep")}
+                {t("vcBack")}
               </Button>
               <Button onClick={goNext} className="min-h-[3.75rem] rounded-2xl text-lg">
-                {isLastStep(index, total) ? t("confirmDoneAction") : t("nextStep")}
+                {isLastStep(index, total) ? t("confirmDoneAction") : t("next")}
                 <ArrowRight className="ml-2 h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
               </Button>
             </div>
@@ -167,7 +167,7 @@ export default function GuidedRoutineView({
               className="min-h-[3rem] w-full rounded-2xl text-base"
             >
               <X className="mr-2 h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-              {t("goBack")}
+              {t("goBackLabel")}
             </Button>
           </div>
         )}

@@ -1,9 +1,9 @@
 import { occursOn } from "@/lib/recurrence";
+import { retrieveMemories } from "@/lib/memory-retrieval";
 import { isScheduledOn } from "@/lib/scheduled-today";
 import { zonedNow } from "@/lib/server/access.server";
 import {
   cleanTopics,
-  pickMemories,
   filterPatientContacts,
   filterPatientHealth,
   filterPatientMemories,
@@ -30,7 +30,8 @@ import {
 // one" while Meera's memory sat in the library. The relevance pass below is
 // word overlap over whatever it is given, so the scan is the reach. 200 is what
 // `findSimilarMemories` already reads for the caregiver screen.
-const MEMORY_SCAN = 200;
+const MEMORY_SCAN_CAP = 2000;
+const MEMORY_PICK = 4;
 const MEMORY_BODY_LIMIT = 400;
 const CONTACT_LIMIT = 8;
 const HEALTH_LIMIT = 12;
@@ -66,7 +67,7 @@ export async function buildCompanionFacts(access, db, topics, { question } = {})
   const wantsMemories = wanted.has("memories") && can("memories");
   const wantsPeople = wanted.has("people");
 
-  const [profilePage, contactPage, healthPage, reminderPage, routinePage, memoryPage, memberPage, addressPage] = await Promise.all([
+  const [profilePage, contactPage, healthPage, reminderPage, routinePage, memoryRows, memberPage, addressPage] = await Promise.all([
     wantsAddress || (wantsPeople && can("contacts")) ? db.PatientProfile.filter({ care_space_id: spaceId }, { limit: 1 }) : null,
     wantsContacts
       ? db.TrustedContact.filter(
@@ -84,10 +85,16 @@ export async function buildCompanionFacts(access, db, topics, { question } = {})
     wantsRoutines
       ? db.Routine.filter({ care_space_id: spaceId, archived: { $ne: true }, active: { $ne: false } }, { limit: ROUTINE_LIMIT })
       : null,
+    // Ranked against the whole memory book, not the newest 200 rows: a memory
+    // written a year ago, or found only by another spelling of a name, used to
+    // simply not exist as far as the companion was concerned. The visibility
+    // filter is identical to the query this replaces.
     wantsMemories
-      ? db.Memory.filter(
+      ? retrieveMemories(
+          db.Memory,
           { care_space_id: spaceId, archived: { $ne: true }, visibility: { $ne: "caregiver" } },
-          { sort: "-created_date", limit: MEMORY_SCAN },
+          question,
+          { limit: MEMORY_PICK, scanCap: MEMORY_SCAN_CAP },
         )
       : null,
     wantsPeople ? db.Member.filter({ care_space_id: spaceId, status: "active" }, { limit: PEOPLE_LIMIT }) : null,
@@ -195,8 +202,10 @@ export async function buildCompanionFacts(access, db, topics, { question } = {})
   }
 
   if (wanted.has("memories")) {
-    const rows = filterPatientMemories(memoryPage?.items || []);
-    facts.memories = pickMemories(rows, question).map((memory) => ({
+    // `retrieveMemories` already ranked and capped these. The patient-visibility
+    // filter still runs here, because that rule lives in one place and the
+    // retrieval module deliberately applies none of its own.
+    facts.memories = filterPatientMemories(memoryRows || []).map((memory) => ({
       id: memory.id,
       title: trim(memory.title, 120),
       when: trim(memory.memory_date, 40),

@@ -48,18 +48,18 @@ const unavailable = () =>
  */
 const VOICE_FAILURES = {
   // Out of AI credits. Retrying cannot help; the family has to act.
-  insufficient_credits: { status: 402, message: "Talking is not available right now. Someone in the family needs to look at the app's settings." },
+  insufficient_credits: { status: 402, messageKey: "voiceErrCredits", message: "Talking is not available right now. Someone in the family needs to look at the app's settings." },
   // Capacity and rate limits pass.
-  voice_capacity_exceeded: { status: 429, message: "A lot of people are talking right now. Please try again in a few minutes." },
-  rate_limited: { status: 429, message: "Let's take a short break before trying again." },
+  voice_capacity_exceeded: { status: 429, messageKey: "voiceErrBusy", message: "A lot of people are talking right now. Please try again in a few minutes." },
+  rate_limited: { status: 429, messageKey: "voiceErrSlowDown", message: "Let's take a short break before trying again." },
   // These are ours to fix, not theirs to retry.
-  voice_settings_rejected: { status: 503, message: "Talking isn't working just now. Someone in the family should be told." },
-  unsupported_voice_model: { status: 503, message: "Talking isn't working just now. Someone in the family should be told." },
-  unsupported_agent_model: { status: 503, message: "Talking isn't working just now. Someone in the family should be told." },
-  invalid_request: { status: 503, message: "Talking isn't working just now. Someone in the family should be told." },
+  voice_settings_rejected: { status: 503, messageKey: "voiceErrTellFamily", message: "Talking isn't working just now. Someone in the family should be told." },
+  unsupported_voice_model: { status: 503, messageKey: "voiceErrTellFamily", message: "Talking isn't working just now. Someone in the family should be told." },
+  unsupported_agent_model: { status: 503, messageKey: "voiceErrTellFamily", message: "Talking isn't working just now. Someone in the family should be told." },
+  invalid_request: { status: 503, messageKey: "voiceErrTellFamily", message: "Talking isn't working just now. Someone in the family should be told." },
   // A real connection problem. Retrying is reasonable.
-  voice_connection_failed: { status: 503, message: "I couldn't connect just now. Please try again." },
-  authentication_required: { status: 401, message: "Please open Demean again and sign in." },
+  voice_connection_failed: { status: 503, messageKey: "voiceErrConnect", message: "I couldn't connect just now. Please try again." },
+  authentication_required: { status: 401, messageKey: "voiceErrSignIn", message: "Please open Demean again and sign in." },
 };
 
 export async function startVoiceSession(base44, { sdp, openingContext, language = "en", openingQuestion = "" }) {
@@ -72,8 +72,15 @@ export async function startVoiceSession(base44, { sdp, openingContext, language 
     const known = VOICE_FAILURES[error?.code];
     if (!known) throw error;
     // The platform's own code is kept, so a caller can still tell these apart
-    // and the session row records which refusal it was.
-    throw Object.assign(new Error(known.message), { status: known.status, code: error.code });
+    // and the session row records which refusal it was. `messageKey` is what
+    // the person actually reads: the English `message` is the fallback and the
+    // text that lands in the session row, but a Hindi or Marathi speaker must
+    // not be told in English that the family is out of credits.
+    throw Object.assign(new Error(known.message), {
+      status: known.status,
+      code: error.code,
+      messageKey: known.messageKey,
+    });
   }
 }
 

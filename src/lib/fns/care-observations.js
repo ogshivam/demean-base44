@@ -13,11 +13,11 @@ import { describeFunctioning } from "@/lib/functioning-summary";
  * screen or a sentence that counts both together erases that line, so no
  * function in this file ever reads `CheckIn` or `VoiceCheckIn`.
  *
- * Gated on the existing `checkins` grant — there is no separate resource for
- * this, and adding one means editing `permissions.js`, which is out of scope
- * here. That grant alone would also let the patient role read and write
- * these records (`PATIENT_ACTIONS.checkins` includes `view`/`create`), so
- * every handler below adds an explicit patient exclusion on top of it.
+ * Gated on the `observations` resource, which is granted on its own and never
+ * by default. Riding on the `checkins` grant would have handed every newly
+ * invited caregiver a relative's private notes about someone's decline,
+ * because `checkins` is in DEFAULT_CAREGIVER_GRANTS. The patient role is
+ * excluded on top of the grant: these notes are about them, not theirs.
  */
 function requireCaregiverAccess(access) {
   if (access.role === "patient") {
@@ -51,7 +51,7 @@ export const listCareObservations = createServerFn({ method: "POST" })
   .validator(rangeValidator)
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
-    const access = requireCaregiverAccess(await requireMember(base44, context.user, "checkins", "view"));
+    const access = requireCaregiverAccess(await requireMember(base44, context.user, "observations", "view"));
     const db = base44.asServiceRole.entities;
 
     const items = [];
@@ -85,7 +85,7 @@ export const saveCareObservation = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
-    const access = requireCaregiverAccess(await requireMember(base44, context.user, "checkins", "create"));
+    const access = requireCaregiverAccess(await requireMember(base44, context.user, "observations", "create"));
     const db = base44.asServiceRole.entities;
 
     const payload = {
@@ -124,7 +124,7 @@ export const getFunctioningActivities = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
     const base44 = context.getBase44();
-    const access = requireCaregiverAccess(await requireMember(base44, context.user, "checkins", "view"));
+    const access = requireCaregiverAccess(await requireMember(base44, context.user, "observations", "view"));
     const db = base44.asServiceRole.entities;
 
     const page = await db.FunctioningActivity.filter(
@@ -145,7 +145,7 @@ export const saveFunctioningActivity = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
-    const access = requireCaregiverAccess(await requireMember(base44, context.user, "checkins", "update"));
+    const access = requireCaregiverAccess(await requireMember(base44, context.user, "observations", "edit"));
     const db = base44.asServiceRole.entities;
 
     if (data.id) {
@@ -173,7 +173,7 @@ export const removeFunctioningActivity = createServerFn({ method: "POST" })
   .validator(z.object({ id: z.string().min(1).max(80) }))
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
-    const access = requireCaregiverAccess(await requireMember(base44, context.user, "checkins", "update"));
+    const access = requireCaregiverAccess(await requireMember(base44, context.user, "observations", "edit"));
     const db = base44.asServiceRole.entities;
     const existing = await db.FunctioningActivity.get(data.id).catch(() => null);
     if (!existing || existing.care_space_id !== access.space.id) throw fail(404, "That activity could not be found.");
@@ -187,7 +187,7 @@ export const listFunctioningLogs = createServerFn({ method: "POST" })
   .validator(rangeValidator)
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
-    const access = requireCaregiverAccess(await requireMember(base44, context.user, "checkins", "view"));
+    const access = requireCaregiverAccess(await requireMember(base44, context.user, "observations", "view"));
     const db = base44.asServiceRole.entities;
 
     const [activityPage, items] = await Promise.all([
@@ -231,7 +231,7 @@ export const saveFunctioningLog = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
-    const access = requireCaregiverAccess(await requireMember(base44, context.user, "checkins", "create"));
+    const access = requireCaregiverAccess(await requireMember(base44, context.user, "observations", "create"));
     const db = base44.asServiceRole.entities;
 
     const activity = await db.FunctioningActivity.get(data.activity_id).catch(() => null);

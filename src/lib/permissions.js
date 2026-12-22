@@ -42,6 +42,18 @@ export const RESOURCES = {
     actions: { view: "View", create: "Add", edit: "Edit", delete: "Remove" },
   },
   /**
+   * What a relative has written down about how the person is doing — memory,
+   * mood, sleep, appetite, mobility, how much help a day needed. Its own
+   * resource for the same reason as the address and the medicines: notes about
+   * someone's decline are a different kind of trust from a shared mood, and
+   * the person they are about never sees them. Never granted by default.
+   */
+  observations: {
+    label: "Caregiver observations",
+    description: "Dated notes the family keeps about how the person is doing, and the help a day needed",
+    actions: { view: "View", create: "Add", edit: "Edit", delete: "Remove" },
+  },
+  /**
    * The home address and trusted phone numbers. Its own resource on purpose:
    * reading someone's address is a different kind of trust from reading their
    * photographs, so it is granted separately and checked on every read and write.

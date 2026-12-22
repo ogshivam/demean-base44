@@ -61,7 +61,7 @@ function PlayerChrome({ t, onHint, hintText, onStop, children }) {
         </Button>
         <Button variant="ghost" className="min-h-[3rem] rounded-2xl text-base text-muted-foreground" onClick={onStop}>
           <X className="mr-2 h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-          {t("activityStop")}
+          {t("stop")}
         </Button>
       </div>
     </section>
@@ -84,7 +84,7 @@ function VoiceOrTypeResponse({ t, language, onSubmit, submitting, prompt }) {
         aria-pressed={speech.listening}
       >
         {speech.listening ? <Square className="mr-2 h-5 w-5" strokeWidth={2} aria-hidden="true" /> : <Mic className="mr-2 h-5 w-5" strokeWidth={2} aria-hidden="true" />}
-        {speech.listening ? t("activityListening") : t("activityTapToSpeak")}
+        {speech.listening ? t("activityListening") : t("vcTapToSpeak")}
       </Button>
       {speech.interimText ? <p className="rounded-2xl bg-secondary/60 px-4 py-3 text-base text-foreground">{speech.interimText}</p> : null}
       <Textarea
@@ -427,7 +427,7 @@ function EmptyLine({ t, body, onBack }) {
       <p className="text-lg leading-relaxed text-muted-foreground">{body}</p>
       {onBack ? (
         <Button variant="outline" className="min-h-[3rem] rounded-2xl text-base" onClick={onBack}>
-          {t("activityStop")}
+          {t("stop")}
         </Button>
       ) : (
         <Button asChild variant="outline" className="min-h-[3rem] rounded-2xl text-base">

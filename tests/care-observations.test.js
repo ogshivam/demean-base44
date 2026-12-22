@@ -117,12 +117,14 @@ test("the consultation report never reads VoiceCheckIn", () => {
   assert.doesNotMatch(exportBuild.slice(exportBuild.indexOf("buildConsultationReport")), /VoiceCheckIn/);
 });
 
-// A caregiver who holds `export` but not `checkins` must not read caregiver
-// observations or functioning history through the report after being
-// refused them on the direct route (listCareObservations/listFunctioningLogs
-// both require `checkins`, `view`).
-test("the consultation report gates caregiver observations and functioning on the checkins grant, not just export", () => {
-  assert.match(exportBuild, /mayCheckins \? db\.CareObservation\.filter\(range/);
-  assert.match(exportBuild, /mayCheckins \? db\.FunctioningLog\.filter\(range/);
-  assert.match(exportBuild, /mayCheckins \? db\.FunctioningActivity\.filter\(/);
+// A caregiver who holds `export` but not `observations` must not read
+// caregiver observations or functioning history through the report after
+// being refused them on the direct route. These are the caregiver's own
+// record of how a day went, not the patient's check-ins, so they answer to
+// their own resource - `observations`, not `checkins`.
+test("the consultation report gates caregiver observations and functioning on the observations grant, not just export", () => {
+  assert.match(exportBuild, /mayObservations = access\.can\("observations", "view"\)/);
+  assert.match(exportBuild, /mayObservations \? db\.CareObservation\.filter\(range/);
+  assert.match(exportBuild, /mayObservations \? db\.FunctioningLog\.filter\(range/);
+  assert.match(exportBuild, /mayObservations \? db\.FunctioningActivity\.filter\(/);
 });

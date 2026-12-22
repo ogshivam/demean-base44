@@ -80,6 +80,9 @@ export function buildReadme(ctx) {
     ["priority-board.md", "What needed a caregiver's attention, with its owner and state."],
     ["people-and-places.md", "Everyone and everywhere named across the memories, with how often they appear."],
     ["activity-history.csv", "The recorded history of the care space: what changed, by whom, and when."],
+    ["care-observations.csv", "What a caregiver noticed about the person's day, with the date they noticed it."],
+    ["functioning-history.csv", "How much help everyday activities needed, day by day."],
+    ["activities-taken-part-in.csv", "The activities the person did, when, and how much help each one took. Never scored."],
   ];
 
   const countLines = [
@@ -95,6 +98,9 @@ export function buildReadme(ctx) {
     ["Places named", counts.places],
     ["Members", counts.members],
     ["Activity entries", counts.activity],
+    ["Caregiver observations", counts.care_observations],
+    ["Daily functioning records", counts.functioning_records],
+    ["Activities taken part in", counts.activity_sessions],
   ];
 
   const mediaNote =
