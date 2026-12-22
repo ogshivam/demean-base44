@@ -35,7 +35,7 @@ export function bucketDay(items, minutes) {
 // be reintroduced by anyone who trusted it.
 const SECTIONS = [{ key: "now" }, { key: "next" }, { key: "later" }];
 
-function DayItem({ item, url, busy, minutes, onDone, onSnooze, onHelp }) {
+function DayItem({ item, url, busy, minutes, onDone, onSnooze, onHelp, onGuided }) {
   const { t } = useLanguage();
   return (
     <li
@@ -89,7 +89,20 @@ function DayItem({ item, url, busy, minutes, onDone, onSnooze, onHelp }) {
         </p>
       ) : item.canAct === false ? null : (
         <>
-          {item.actionable === false || (item.kind === "reminder" && !canAcknowledgeAt(item.time_of_day, minutes)) ? null : (
+          {item.actionable === false || (item.kind === "reminder" && !canAcknowledgeAt(item.time_of_day, minutes)) ? null : item.guided ? (
+            // Guided routines step through their own confirmation instead of
+            // the one-tap "Done" button, so completion always goes through an
+            // explicit, per-step screen.
+            <button
+              type="button"
+              onClick={() => onGuided(item)}
+              disabled={busy}
+              aria-label={`${t("enterGuidedMode")}: ${item.title}`}
+              className="mt-5 flex min-h-[4rem] w-full items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-xl font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+            >
+              {t("enterGuidedMode")}
+            </button>
+          ) : (
             <button
               type="button"
               onClick={() => onDone(item)}
@@ -127,7 +140,7 @@ function DayItem({ item, url, busy, minutes, onDone, onSnooze, onHelp }) {
   );
 }
 
-export default function DayTimeline({ items, minutes, urls = {}, busy = false, onDone, onSnooze, onHelp }) {
+export default function DayTimeline({ items, minutes, urls = {}, busy = false, onDone, onSnooze, onHelp, onGuided }) {
   const { t } = useLanguage();
   if (!items.length) {
     return (
@@ -163,6 +176,7 @@ export default function DayTimeline({ items, minutes, urls = {}, busy = false, o
                   onDone={onDone}
                   onSnooze={onSnooze}
                   onHelp={onHelp}
+                  onGuided={onGuided}
                 />
               ))}
             </ul>

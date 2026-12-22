@@ -73,7 +73,7 @@ export async function markReminderDone(base44, access, db, reminder) {
 }
 
 /** Mark a routine done for today. Tomorrow starts fresh. */
-export async function markRoutineDone(base44, access, db, routine) {
+export async function markRoutineDone(base44, access, db, routine, options = {}) {
   const date = zonedNow(access.space.timezone || "UTC").date;
   const existing = await routineLogFor(db, access, routine.id, date);
   if (existing?.status === "done") return { status: "already_done", date };
@@ -84,6 +84,11 @@ export async function markRoutineDone(base44, access, db, routine) {
     snoozed_until: "",
     member_id: access.member.id,
     created_by_name: access.member.full_name || access.member.email || "",
+    // Guided mode's explicit completion confirmation records how much help was
+    // needed and how the "done" was reached, without changing what `status`
+    // means to every reader that already exists.
+    ...(options.assistance_level ? { assistance_level: options.assistance_level } : {}),
+    completion_source: options.completion_source || "self",
   };
 
   if (existing) await db.RoutineLog.update(existing.id, payload);
@@ -97,4 +102,32 @@ export async function markRoutineDone(base44, access, db, routine) {
   });
 
   return { status: "done", date };
+}
+
+/**
+ * Guided mode's "which step am I on" — written as the person moves through a
+ * routine, before they confirm it finished. It never writes `status`, so a
+ * pause mid-routine can never be mistaken for a completion, and resuming
+ * later reads the same row back.
+ */
+export async function saveRoutineProgress(access, db, routine, step) {
+  const date = zonedNow(access.space.timezone || "UTC").date;
+  const existing = await routineLogFor(db, access, routine.id, date);
+  if (existing?.status === "done") return { status: "already_done", date };
+
+  const payload = { current_step: step };
+  if (existing) await db.RoutineLog.update(existing.id, payload);
+  else {
+    await db.RoutineLog.create({
+      care_space_id: access.space.id,
+      routine_id: routine.id,
+      on_date: date,
+      status: "snoozed",
+      snoozed_until: "",
+      member_id: access.member.id,
+      created_by_name: access.member.full_name || access.member.email || "",
+      ...payload,
+    });
+  }
+  return { status: "in_progress", date, current_step: step };
 }

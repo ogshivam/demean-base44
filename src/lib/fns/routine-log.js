@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
-import { markRoutineDone, routineLogFor } from "@/lib/server/acknowledge.server";
+import { markRoutineDone, routineLogFor, saveRoutineProgress } from "@/lib/server/acknowledge.server";
+import { isAssistanceLevel } from "@/lib/guided-steps";
 import { tellFamily } from "@/lib/server/tell-family.server";
 import {
   audit,
@@ -14,7 +15,16 @@ import {
 /** "I've done this" — recorded for today only; tomorrow starts fresh. */
 export const completeRoutine = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ routine_id: z.string().min(1).max(80) }))
+  .validator(
+    z.object({
+      routine_id: z.string().min(1).max(80),
+      // Only guided mode's explicit completion screen sends these; every
+      // existing caller (Today's plain "Done" button, the companion) sends
+      // neither and behaves exactly as before.
+      assistance_level: z.enum(["alone", "prompted", "helped"]).optional(),
+      completion_source: z.enum(["self", "guided", "caregiver", "companion"]).optional(),
+    }),
+  )
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const access = await requireMember(base44, context.user, "routines", "acknowledge");
@@ -23,8 +33,26 @@ export const completeRoutine = createServerFn({ method: "POST" })
     if (!routine || routine.care_space_id !== access.space.id) throw fail(404, "That routine could not be found.");
 
     // Shared with the spoken companion, so both agree on what "done" means.
-    await markRoutineDone(base44, access, db, routine);
+    await markRoutineDone(base44, access, db, routine, {
+      assistance_level: isAssistanceLevel(data.assistance_level) ? data.assistance_level : undefined,
+      completion_source: data.completion_source || "self",
+    });
     return { ok: true };
+  });
+
+/** Guided mode's "I'm on step N" — written as a person moves through a
+ * routine, never marking it done on its own. */
+export const saveGuidedStep = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ routine_id: z.string().min(1).max(80), step: z.number().int().min(0).max(11) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const access = await requireMember(base44, context.user, "routines", "acknowledge");
+    const db = base44.asServiceRole.entities;
+    const routine = await db.Routine.get(data.routine_id).catch(() => null);
+    if (!routine || routine.care_space_id !== access.space.id) throw fail(404, "That routine could not be found.");
+
+    return saveRoutineProgress(access, db, routine, data.step);
   });
 
 /** "Remind me later" — the routine steps back for a while, it is not skipped. */

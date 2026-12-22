@@ -31,6 +31,19 @@
     "member_id": {
       "type": "string"
     },
+    "current_step": {
+      "type": "number"
+    },
+    "assistance_level": {
+      "type": "string",
+      "enum": ["alone", "prompted", "helped"],
+      "enumColors": ["green", "yellow", "blue"]
+    },
+    "completion_source": {
+      "type": "string",
+      "enum": ["self", "guided", "caregiver", "companion"],
+      "enumColors": ["green", "blue", "yellow", "purple"]
+    },
     "created_by_name": {
       "type": "string"
     }

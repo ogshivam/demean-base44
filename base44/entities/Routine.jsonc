@@ -34,6 +34,10 @@
     "memory_id": {
       "type": "string"
     },
+    "guided": {
+      "type": "boolean",
+      "default": false
+    },
     "active": {
       "type": "boolean",
       "default": true
