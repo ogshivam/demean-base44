@@ -1,5 +1,6 @@
 {
   "guidedModeToggle": "Guide this routine one step at a time",
+  "helpAsking": "Asking for help…",
   "stepOf": "Step {current} of {total}",
   "playNarration": "Read this step aloud",
   "pauseNarration": "Stop reading",

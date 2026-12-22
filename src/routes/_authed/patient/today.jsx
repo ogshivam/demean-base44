@@ -239,7 +239,7 @@ function PatientTodayPage() {
           onDone={(item) => done.mutate(item)}
           onSnooze={(item) => snooze.mutate(item)}
           onHelp={(item) => help.mutate(item)}
-          onGuided={(item) => setGuidedRoutine(item)}
+          onGuided={(item) => { help.reset(); setGuidedRoutine(item); }}
         />
 
         {failed ? (
@@ -269,6 +269,17 @@ function PatientTodayPage() {
           url={guidedRoutine.cue?.cover_asset_id ? urls[guidedRoutine.cue.cover_asset_id] : ""}
           initialStep={guidedRoutine.current_step}
           busy={saveStep.isPending || help.isPending || completeGuided.isPending}
+          helpStatus={
+            help.isPending
+              ? t("helpAsking")
+              : help.isSuccess
+                ? help.data?.ok
+                  ? t("helpAsked")
+                  : t("helpNobodyToTell")
+                : help.isError
+                  ? t("helpFailed")
+                  : ""
+          }
           onSaveStep={(step) => saveStep.mutate({ routine_id: guidedRoutine.id, step })}
           onHelp={() => help.mutate(guidedRoutine)}
           onComplete={(assistance_level) =>

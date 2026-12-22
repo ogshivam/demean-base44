@@ -15,11 +15,13 @@
       "type": "string",
       "enum": [
         "done",
-        "snoozed"
+        "snoozed",
+        "in_progress"
       ],
       "enumColors": [
         "green",
-        "yellow"
+        "yellow",
+        "gray"
       ]
     },
     "snoozed_until": {

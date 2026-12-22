@@ -19,6 +19,7 @@ export default function GuidedRoutineView({
   url,
   initialStep = 0,
   busy = false,
+  helpStatus = "",
   onSaveStep,
   onHelp,
   onComplete,
@@ -43,11 +44,6 @@ export default function GuidedRoutineView({
     return () => synthRef.current?.cancel();
   }, [index, open]);
 
-  useEffect(() => {
-    if (!open) return;
-    onSaveStep?.(index);
-  }, [open, index, onSaveStep]);
-
   const step = routine?.steps?.[index] || "";
 
   const speak = () => {
@@ -68,14 +64,21 @@ export default function GuidedRoutineView({
 
   const goNext = () => {
     stopSpeaking();
-    if (isLastStep(index, total)) setConfirming(true);
-    else setIndex((value) => nextStep(value, total));
+    if (isLastStep(index, total)) {
+      setConfirming(true);
+      return;
+    }
+    const value = nextStep(index, total);
+    setIndex(value);
+    onSaveStep?.(value);
   };
 
   const goPrevious = () => {
     stopSpeaking();
     setConfirming(false);
-    setIndex((value) => previousStep(value, total));
+    const value = previousStep(index, total);
+    setIndex(value);
+    onSaveStep?.(value);
   };
 
   if (!routine) return null;
@@ -136,6 +139,11 @@ export default function GuidedRoutineView({
               <HandHeart className="mr-2 h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
               {t("askHelp")}
             </Button>
+            {helpStatus ? (
+              <p role="status" aria-live="polite" className="text-lg leading-relaxed text-foreground/80">
+                {helpStatus}
+              </p>
+            ) : null}
           </div>
         ) : (
           <div className="mt-4 space-y-5">

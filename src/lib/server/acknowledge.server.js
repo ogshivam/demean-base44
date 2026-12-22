@@ -122,8 +122,11 @@ export async function saveRoutineProgress(access, db, routine, step) {
       care_space_id: access.space.id,
       routine_id: routine.id,
       on_date: date,
-      status: "snoozed",
-      snoozed_until: "",
+      // `in_progress`, never `snoozed` — engagement.js and trends.js read
+      // `snoozed` as "put off" and `done` as the only completion; a third,
+      // unrecognised value is ignored by both rather than miscounted as
+      // either. See base44/entities/RoutineLog.jsonc.
+      status: "in_progress",
       member_id: access.member.id,
       created_by_name: access.member.full_name || access.member.email || "",
       ...payload,

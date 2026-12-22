@@ -101,12 +101,15 @@ function HomeDisplayPage() {
 
   const minutes = data.minutes ?? 0;
   const items = [
-    ...data.reminders.map((reminder) => ({ ...reminder, kind: "reminder", title: reminder.title })),
-    ...(data.routines || []).map((routine) => ({ ...routine, kind: "routine", title: routine.name })),
+    ...data.reminders.map((reminder) => ({ ...reminder, kind: "reminder", title: reminder.title, done: reminder.acknowledged_today })),
+    ...(data.routines || []).map((routine) => ({ ...routine, kind: "routine", title: routine.name, done: routine.done_today })),
   ];
   const { now: current, next } = bucketDay(items, minutes);
-  const currentThing = current[0] || null;
-  const nextThing = next[0] || null;
+  // `bucketDay`'s "now" bucket holds everything due up to 45 minutes ahead,
+  // sorted earliest first — its *last* entry is the one closest to the
+  // current moment, not its first (which can be hours in the past).
+  const currentThing = [...current].reverse().find((item) => !item.done) || current.at(-1) || null;
+  const nextThing = next.find((item) => !item.done) || next[0] || null;
 
   return (
     <div className="space-y-8 pt-2" data-home-display="true">
