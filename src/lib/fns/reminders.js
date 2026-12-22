@@ -27,7 +27,31 @@ const reminderSchema = z.object({
   priority: z.enum(["low", "normal", "high"]),
   requires_ack: z.boolean(),
   active: z.boolean(),
+  // Set only when this reminder is being created from a priority board card.
+  // Carried through so the link survives a retried or deduplicated create.
+  source_priority_id: z.string().max(80).optional(),
 });
+
+/**
+ * The priority board's own side of the link. Written after the reminder row
+ * is known to exist - whether this call created it, replayed an earlier
+ * request, or recovered one someone else's retry already settled - so a
+ * failure in notification delivery can never cost the link, which is the bug
+ * this exists to fix (T09). Idempotent: safe to call again for the same pair.
+ */
+async function linkPriorityToReminder(base44, db, access, priorityId, reminderId) {
+  if (!priorityId || !reminderId) return;
+  const item = await db.PriorityItem.get(priorityId).catch(() => null);
+  if (!item || item.care_space_id !== access.space.id) return;
+  if (item.related_reminder_id === reminderId) return;
+  await db.PriorityItem.update(item.id, { related_reminder_id: reminderId });
+  await audit(base44, access, {
+    action: "priority.linked_reminder",
+    resource_type: "priority",
+    resource_id: item.id,
+    summary: `Linked "${item.title}" to a reminder`,
+  }).catch(() => {});
+}
 
 const shape = (reminder, now) => ({
   id: reminder.id,
@@ -60,17 +84,33 @@ export const listReminders = createServerFn({ method: "POST" })
     const base44 = context.getBase44();
     const access = await requireMember(base44, context.user, "reminders", "view");
     const now = zonedNow(access.space.timezone || "UTC");
-    const page = await base44.asServiceRole.entities.Reminder.filter(
+    const db = base44.asServiceRole.entities;
+    const page = await db.Reminder.filter(
       { care_space_id: access.space.id, archived: { $ne: true } },
       { sort: "time_of_day", limit: 200 },
     );
+    const items = page.items || [];
+
+    // The priority board owns the link (`related_reminder_id`); this is the
+    // reverse read, derived rather than duplicated, so an archived or
+    // repointed priority item can never leave a stale pointer on a reminder.
+    const ids = items.map((reminder) => reminder.id);
+    const linked = ids.length
+      ? (await db.PriorityItem.filter({ care_space_id: access.space.id, related_reminder_id: { $in: ids } }, { limit: 200 })).items || []
+      : [];
+    const linkedByReminderId = new Map(linked.map((item) => [item.related_reminder_id, item]));
+
     return {
       today: now.date,
       can_create: access.can("reminders", "create"),
       can_edit: access.can("reminders", "edit"),
       can_delete: access.can("reminders", "delete"),
       can_acknowledge: access.can("reminders", "acknowledge"),
-      items: (page.items || []).map((reminder) => shape(reminder, now)),
+      items: items.map((reminder) => ({
+        ...shape(reminder, now),
+        linked_priority_id: linkedByReminderId.get(reminder.id)?.id || "",
+        linked_priority_title: linkedByReminderId.get(reminder.id)?.title || "",
+      })),
     };
   });
 
@@ -179,7 +219,10 @@ export const saveReminder = createServerFn({ method: "POST" })
     if (endDate) payload.end_date = endDate;
 
     const previousId = await claimReminderRequest(db, access, context.user, data.reminder_request_id, data.request_id);
-    if (previousId) return { id: previousId, reused: true };
+    if (previousId) {
+      await linkPriorityToReminder(base44, db, access, data.source_priority_id, previousId);
+      return { id: previousId, reused: true };
+    }
 
     // At most one reminder per request id. The telling of it (audit and
     // notification) is claimed separately, so a create that succeeded while
@@ -233,6 +276,10 @@ export const saveReminder = createServerFn({ method: "POST" })
     });
 
     await completeReminderRequest(db, data.reminder_request_id, context.user.id, created.id);
+    // Written for every outcome - a fresh create, a replay, or a recovered
+    // duplicate - so the link can never be lost between the reminder existing
+    // and its notice settling.
+    await linkPriorityToReminder(base44, db, access, data.source_priority_id, created.id);
     return { id: created.id, reused: created.reused, notice_pending: !created.settled };
   });
 

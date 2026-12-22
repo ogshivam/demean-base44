@@ -23,7 +23,8 @@
         "routines",
         "priority",
         "export",
-        "contacts"
+        "contacts",
+        "responsibilities"
       ],
       "enumColors": [
         "blue",
@@ -35,7 +36,8 @@
         "green",
         "blue",
         "blue",
-        "red"
+        "red",
+        "purple"
       ]
     },
     "allowed_actions": {

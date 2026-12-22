@@ -215,6 +215,11 @@ function ReminderGroup({ title, reminders, data, onEdit, onDelete, onToggle, onS
               <p className="mt-0.5 truncate text-xs text-muted-foreground">
                 {[describeRecurrence(reminder), reminder.note].filter(Boolean).join(" · ")}
               </p>
+              {reminder.linked_priority_title ? (
+                <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                  From the priority board: {reminder.linked_priority_title}
+                </p>
+              ) : null}
             </div>
             <div className="flex items-center gap-2">
               {reminder.priority === "high" ? (

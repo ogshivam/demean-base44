@@ -19,7 +19,7 @@ export const RESOURCES = {
   stories: {
     label: "Family stories",
     description: "Stories relatives share, before a caregiver reviews them",
-    actions: { view: "View", create: "Share", review: "Review" },
+    actions: { view: "View", create: "Share", review: "Review", request: "Ask for a story" },
   },
   reminders: {
     label: "Reminders",
@@ -40,6 +40,17 @@ export const RESOURCES = {
     label: "Priority board",
     description: "What needs a caregiver's attention next",
     actions: { view: "View", create: "Add", edit: "Edit", delete: "Remove" },
+  },
+  /**
+   * Caring tasks assigned to a named family member. Assigning one is a grant
+   * action; accepting, declining, completing or handing one off is never
+   * gated by a grant - it is always open to whoever the task is assigned to,
+   * the same way acknowledging a reminder is open to the patient it is for.
+   */
+  responsibilities: {
+    label: "Responsibilities",
+    description: "Caring tasks assigned to family members, and their progress",
+    actions: { view: "View", create: "Assign", edit: "Edit", delete: "Remove" },
   },
   /**
    * The home address and trusted phone numbers. Its own resource on purpose:
@@ -124,10 +135,11 @@ const CONTRIBUTOR_ACTIONS = {
 export const DEFAULT_CAREGIVER_GRANTS = [
   { resource_type: "memories", allowed_actions: ["view"] },
   { resource_type: "reminders", allowed_actions: ["view"] },
-  { resource_type: "stories", allowed_actions: ["view", "review"] },
+  { resource_type: "stories", allowed_actions: ["view", "review", "request"] },
   { resource_type: "checkins", allowed_actions: ["view"] },
   { resource_type: "contacts", allowed_actions: ["view"] },
   { resource_type: "health", allowed_actions: ["view"] },
+  { resource_type: "responsibilities", allowed_actions: ["view"] },
 ];
 
 /** The only access a contributor ever gets, whatever an invitation says. */
