@@ -6,6 +6,7 @@ import { occursOn } from "@/lib/recurrence";
 import { pickRoutineLog } from "@/lib/routine-log-pick";
 import { reminderDeliveryUnconfirmed } from "@/lib/reminder-due";
 import { canOpenCaregiverDashboard, canOpenPatientToday } from "@/lib/permissions";
+import { isMomentEligible } from "@/lib/moment-eligibility";
 
 // Returns a dictionary key, not words. The patient's own language lives in the
 // browser, so the server has no business picking the wording; it only decides
@@ -99,10 +100,13 @@ export const getToday = createServerFn({ method: "POST" })
     );
 
     const memories = memoryPage.items || [];
-    // Chosen from the page already loaded, the same way the caregiver dashboard
-    // chooses its own memory of the day. Asking the database a second time for
-    // one row was a read this screen does not need.
-    const ofDay = memories.length ? memories[dayHash(now.date) % memories.length] : null;
+    // The routine cue below reads every memory in `memories`, including one a
+    // caregiver has kept out of Moments — a routine's own attached cue photo
+    // is not "automatic retrieval". The automatic memory-of-the-day pick is:
+    // the same exclusion Moments applies (T08), so a memory kept off one
+    // screen cannot still surface unasked on the other.
+    const eligibleForOfDay = memories.filter(isMomentEligible);
+    const ofDay = eligibleForOfDay.length ? eligibleForOfDay[dayHash(now.date) % eligibleForOfDay.length] : null;
     const profile = profiles[0] || null;
 
     return {
