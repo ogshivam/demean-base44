@@ -51,7 +51,7 @@ const shape = (record, spaceName) => ({
 });
 
 async function countContents(db, spaceId) {
-  const [memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts, health, reminderRequests] =
+  const [memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts, health, reminderRequests, careObservations, functioningActivities, functioningLogs] =
     await Promise.all([
     db.Memory.count({ care_space_id: spaceId }),
     db.MemoryAsset.count({ care_space_id: spaceId }),
@@ -75,8 +75,13 @@ async function countContents(db, spaceId) {
     // The patient's own words asking to be reminded of something. Absent from
     // this list, the completion check could not see them survive.
     db.ReminderRequest.count({ care_space_id: spaceId }),
+    // Caregiver-authored: kept content for a care-space erasure, same as
+    // Memory and Reminder above, not personal content for an account erasure.
+    db.CareObservation.count({ care_space_id: spaceId }),
+    db.FunctioningActivity.count({ care_space_id: spaceId }),
+    db.FunctioningLog.count({ care_space_id: spaceId }),
   ]);
-  return { memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts, health, reminderRequests };
+  return { memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts, health, reminderRequests, careObservations, functioningActivities, functioningLogs };
 }
 
 const listOf = (counts) =>
@@ -257,6 +262,9 @@ async function eraseCareSpace(base44, request) {
   // request ever filed reported "the checked record categories are empty"
   // while ReminderRequest.wording stayed readable.
   deleted.reminderRequests = await wipe(db.ReminderRequest, { care_space_id: spaceId });
+  deleted.careObservations = await wipe(db.CareObservation, { care_space_id: spaceId });
+  deleted.functioningActivities = await wipe(db.FunctioningActivity, { care_space_id: spaceId });
+  deleted.functioningLogs = await wipe(db.FunctioningLog, { care_space_id: spaceId });
 
   // The history is erased with everything else, except the erasure trail
   // itself: the record that this happened, and why, is kept.

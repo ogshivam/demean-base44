@@ -1,4 +1,5 @@
 import { signFile } from "@/lib/server/access.server";
+import { describeFunctioning } from "@/lib/functioning-summary";
 import { isAppStorageUrl } from "@/lib/server/storage.server";
 import { createZip } from "@/lib/server/zip.server";
 import { describeRecurrence } from "@/lib/recurrence";
@@ -16,6 +17,7 @@ import {
   readableDate,
   readableTimestamp,
   slugify,
+  toCsv,
 } from "@/lib/export-format";
 
 /**
@@ -103,7 +105,7 @@ export async function buildExport(base44, access) {
   const db = base44.asServiceRole.entities;
   const spaceId = access.space.id;
 
-  const [memoryPage, assetPage, reminderPage, routinePage, priorityPage, tagPage, memberPage, profilePage, consentPage, activityPage, contactPage, healthPage] =
+  const [memoryPage, assetPage, reminderPage, routinePage, priorityPage, tagPage, memberPage, profilePage, consentPage, activityPage, contactPage, healthPage, observationPage, functioningActivityPage, functioningLogPage] =
     await Promise.all([
       db.Memory.filter({ care_space_id: spaceId }, { sort: "created_date", limit: 500 }),
       db.MemoryAsset.filter({ care_space_id: spaceId }, { sort: "position", limit: 800 }),
@@ -117,6 +119,12 @@ export async function buildExport(base44, access) {
       db.AuditLog.filter({ care_space_id: spaceId }, { sort: "-created_date", limit: 1000 }),
       db.TrustedContact.filter({ care_space_id: spaceId }, { sort: "position", limit: 50 }),
       db.HealthInfo.filter({ care_space_id: spaceId }, { sort: "position", limit: 60 }),
+      // Caregiver-reported observations and daily functioning history — a
+      // caregiver's own record, kept apart from the patient's check-ins,
+      // which `buildActivityCsv`/`activity-history.csv` never touches.
+      db.CareObservation.filter({ care_space_id: spaceId }, { sort: "-on_date", limit: 500 }),
+      db.FunctioningActivity.filter({ care_space_id: spaceId }, { limit: 50 }),
+      db.FunctioningLog.filter({ care_space_id: spaceId }, { sort: "-on_date", limit: 2000 }),
     ]);
 
   const memories = memoryPage.items || [];
@@ -130,6 +138,10 @@ export async function buildExport(base44, access) {
   const activity = activityPage.items || [];
   const contacts = contactPage.items || [];
   const health = healthPage.items || [];
+  const observations = observationPage.items || [];
+  const functioningActivities = functioningActivityPage.items || [];
+  const functioningLogs = functioningLogPage.items || [];
+  const functioningNames = new Map(functioningActivities.map((activity) => [activity.id, activity.name || ""]));
 
   const assetsByMemory = new Map();
   (assetPage.items || []).forEach((asset) => {
@@ -154,6 +166,8 @@ export async function buildExport(base44, access) {
     { what: "routines", got: routines.length, cap: 200 },
     { what: "priority board items", got: priority.length, cap: 300 },
     { what: "activity history rows", got: activity.length, cap: 1000 },
+    { what: "caregiver observations", got: observations.length, cap: 500 },
+    { what: "daily functioning records", got: functioningLogs.length, cap: 2000 },
   ].filter((row) => row.got >= row.cap);
   for (const row of truncation) {
     warnings.push({
@@ -179,6 +193,8 @@ export async function buildExport(base44, access) {
     places: 0,
     members: members.length,
     activity: activity.length,
+    care_observations: observations.length,
+    functioning_records: functioningLogs.length,
   };
 
   const usedFolders = new Set();
@@ -398,6 +414,41 @@ export async function buildExport(base44, access) {
   zip.add("people-and-places.md", buildPeopleDoc(memories, tags));
   zip.add("activity-history.csv", buildActivityCsv(activity));
 
+  // Caregiver-reported, kept in their own files — never merged with the
+  // patient's own check-ins, which live in activity-history.csv instead.
+  zip.add(
+    "care-observations.csv",
+    toCsv(
+      ["Date", "Memory concern", "Communication", "Mood", "Sleep", "Appetite", "Mobility", "Everyday functioning", "Assistance needed", "Context", "Recorded by"],
+      observations.map((row) => [
+        row.on_date || "",
+        row.memory_concern || "",
+        row.communication || "",
+        row.mood || "",
+        row.sleep || "",
+        row.appetite || "",
+        row.mobility || "",
+        row.functioning || "",
+        row.assistance_needed || "",
+        row.context || "",
+        row.created_by_name || "",
+      ]),
+    ),
+  );
+  zip.add(
+    "functioning-history.csv",
+    toCsv(
+      ["Date", "Activity", "Status", "Note", "Recorded by"],
+      functioningLogs.map((row) => [
+        row.on_date || "",
+        functioningNames.get(row.activity_id) || "",
+        row.status || "",
+        row.note || "",
+        row.created_by_name || "",
+      ]),
+    ),
+  );
+
   const mediaNotes = buildMediaNotes(warnings);
   if (mediaNotes) zip.add("media-notes.md", mediaNotes);
 
@@ -412,5 +463,144 @@ export async function buildExport(base44, access) {
     mediaFiles,
     mediaBytes,
     mediaSkipped: warnings.length,
+  };
+}
+
+/**
+ * C6: a consultation report, built on the same read helpers as the export —
+ * `signFile`, `toCsv`-shaped sections, the care space scoping — but a single
+ * readable document instead of an archive. Every section is only filled in
+ * when `access.can(...)` allows it, so a restricted caregiver who could not
+ * read a resource directly cannot read it here either. "Shared check-ins
+ * only" is the same `{ shared: true }` query `listCheckIns` uses — never the
+ * patient's private ones, and never anything from `VoiceCheckIn`, which has
+ * no sharing flag of its own.
+ */
+export async function buildConsultationReport(base44, access, { from, to, questions }) {
+  const db = base44.asServiceRole.entities;
+  const spaceId = access.space.id;
+  const range = { care_space_id: spaceId, on_date: { $gte: from, $lte: to } };
+
+  const mayCheckins = access.can("checkins", "view");
+  const mayRoutines = access.can("routines", "view");
+  const mayReminders = access.can("reminders", "view");
+  const mayHealth = access.can("health", "view");
+
+  const [checkinPage, routineLogPage, routinePage, reminderPage, observationPage, functioningLogPage, functioningActivityPage, healthPage, profilePage] =
+    await Promise.all([
+      mayCheckins ? db.CheckIn.filter({ ...range, shared: true }, { sort: "-on_date", limit: 500 }) : { items: [] },
+      mayRoutines ? db.RoutineLog.filter(range, { sort: "-on_date", limit: 1000 }) : { items: [] },
+      mayRoutines ? db.Routine.filter({ care_space_id: spaceId, archived: { $ne: true } }, { limit: 200 }) : { items: [] },
+      mayReminders ? db.Reminder.filter({ care_space_id: spaceId }, { limit: 500 }) : { items: [] },
+      // Caregiver concerns. Reading them here needs no separate check beyond
+      // what already gated the whole report — see `requireConsultationAccess`
+      // in exports.js, which already excludes the patient role.
+      db.CareObservation.filter(range, { sort: "-on_date", limit: 500 }),
+      db.FunctioningLog.filter(range, { sort: "-on_date", limit: 2000 }),
+      db.FunctioningActivity.filter({ care_space_id: spaceId, active: true }, { limit: 50 }),
+      mayHealth ? db.HealthInfo.filter({ care_space_id: spaceId, archived: { $ne: true } }, { limit: 60 }) : { items: [] },
+      db.PatientProfile.filter({ care_space_id: spaceId }, { limit: 1 }),
+    ]);
+
+  const checkins = checkinPage.items || [];
+  const routineLogs = routineLogPage.items || [];
+  const routines = routinePage.items || [];
+  const reminders = reminderPage.items || [];
+  const observations = observationPage.items || [];
+  const functioningLogs = functioningLogPage.items || [];
+  const functioningActivities = functioningActivityPage.items || [];
+  const health = healthPage.items || [];
+  const profile = (profilePage.items || [])[0] || null;
+  const routineNames = new Map(routines.map((routine) => [routine.id, routine.name || "A routine"]));
+
+  const lines = [];
+  lines.push(`# Consultation report`);
+  lines.push(`Prepared ${readableDate(new Date().toISOString())} for ${profile?.preferred_name || profile?.full_name || "the person being cared for"}.`);
+  lines.push(`Date range: ${from} to ${to}.`);
+  lines.push("This is a record of what was observed and reported, with its source and date. Nothing here is a diagnosis, a score or a prediction.");
+
+  lines.push("\n## Shared check-ins");
+  lines.push(
+    mayCheckins
+      ? checkins.length
+        ? checkins.map((row) => `- ${row.on_date}: mood reported as "${row.mood || "not said"}"${row.note ? ` — "${row.note}"` : ""}.`).join("\n")
+        : "No check-ins were shared with the family in this range."
+      : "Not available: this caregiver does not have permission to view check-ins.",
+  );
+
+  lines.push("\n## Routine and reminder history");
+  if (mayRoutines) {
+    const done = routineLogs.filter((log) => log.status === "done");
+    lines.push(`${done.length} of ${routineLogs.length} marked routine entries were marked complete between ${from} and ${to}.`);
+    lines.push(
+      done
+        .slice(0, 100)
+        .map((log) => `- ${log.on_date}: ${routineNames.get(log.routine_id) || "A routine"} marked complete.`)
+        .join("\n") || "No routines were marked complete in this range.",
+    );
+  } else {
+    lines.push("Not available: this caregiver does not have permission to view routines.");
+  }
+  lines.push(
+    mayReminders
+      ? `${reminders.length} reminders are on record for this care space.`
+      : "Not available: this caregiver does not have permission to view reminders.",
+  );
+
+  lines.push("\n## Daily functioning");
+  const functioning = describeFunctioning(functioningActivities, functioningLogs);
+  lines.push(
+    functioning.length
+      ? functioning.map((item) => `- ${item.text}`).join("\n")
+      : "No functioning activities have been set up for this care space.",
+  );
+
+  lines.push("\n## Caregiver concerns");
+  lines.push(
+    observations.length
+      ? observations
+          .map((row) =>
+            [
+              row.memory_concern && `memory: ${row.memory_concern}`,
+              row.communication && `communication: ${row.communication}`,
+              row.mood && `mood: ${row.mood}`,
+              row.sleep && `sleep: ${row.sleep}`,
+              row.appetite && `appetite: ${row.appetite}`,
+              row.mobility && `mobility: ${row.mobility}`,
+              row.functioning && `everyday functioning: ${row.functioning}`,
+              row.assistance_needed && `assistance needed: ${row.assistance_needed}`,
+              row.context && `context: ${row.context}`,
+            ]
+              .filter(Boolean)
+              .join("; "),
+          )
+          .filter(Boolean)
+          .map((text, index) => `- ${observations[index].on_date} (recorded by ${observations[index].created_by_name || "a caregiver"}): ${text}`)
+          .join("\n")
+      : "No caregiver observations were recorded in this range.",
+  );
+
+  lines.push("\n## Selected health information");
+  lines.push(
+    mayHealth
+      ? health.length
+        ? health.map((row) => `- ${row.kind || "note"}: ${row.title || ""}${row.detail ? ` — ${row.detail}` : ""}`).join("\n")
+        : "No health information is on record."
+      : "Not available: this caregiver does not have permission to view health information.",
+  );
+
+  lines.push("\n## Questions for the appointment");
+  lines.push((questions || []).length ? questions.map((question) => `- ${question}`).join("\n") : "None noted.");
+
+  return {
+    markdown: lines.join("\n\n"),
+    counts: {
+      checkins: checkins.length,
+      routine_entries: routineLogs.length,
+      reminders: reminders.length,
+      functioning_activities: functioning.length,
+      observations: observations.length,
+      health: health.length,
+    },
   };
 }

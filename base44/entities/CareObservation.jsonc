@@ -1,0 +1,55 @@
+{
+  "name": "CareObservation",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "member_id": {
+      "type": "string"
+    },
+    "created_by_name": {
+      "type": "string"
+    },
+    "on_date": {
+      "type": "string"
+    },
+    "memory_concern": {
+      "type": "string"
+    },
+    "communication": {
+      "type": "string"
+    },
+    "mood": {
+      "type": "string"
+    },
+    "sleep": {
+      "type": "string"
+    },
+    "appetite": {
+      "type": "string"
+    },
+    "mobility": {
+      "type": "string"
+    },
+    "functioning": {
+      "type": "string"
+    },
+    "assistance_needed": {
+      "type": "string"
+    },
+    "context": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "care_space_id",
+    "on_date"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}
