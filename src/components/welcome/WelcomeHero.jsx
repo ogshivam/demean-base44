@@ -20,12 +20,12 @@ export default function WelcomeHero() {
           alt={t("anOpenFamilyPhotoAlbum")}
           className="aspect-[4/5] w-full sm:aspect-[5/6]"
         />
-        <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/45 via-black/10 to-transparent px-6 pb-6 pt-16 text-[13px] font-medium text-white/95">
+        <figcaption className="absolute inset-x-0 bottom-0 max-w-[62%] bg-gradient-to-t from-black/45 via-black/10 to-transparent px-6 pb-6 pt-16 text-[13px] font-medium text-white/95">
           {t("familyStoriesKeptCloseForThe")}
         </figcaption>
       </figure>
 
-      <div className="absolute -bottom-8 -left-4 w-[15rem] rounded-2xl border border-border/80 bg-card/95 p-4 shadow-soft backdrop-blur sm:-left-10">
+      <div className="absolute -bottom-8 -right-4 w-[15rem] rounded-2xl border border-border/80 bg-card/95 p-4 shadow-soft backdrop-blur sm:-right-10">
         <p className="text-[10px] uppercase tracking-[0.22em] text-muted-foreground">{t("today")}</p>
         <div className="mt-3 flex items-center gap-3">
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-primary">

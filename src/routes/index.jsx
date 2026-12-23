@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, AudioLines, CalendarHeart, HeartHandshake, Lock, ShieldCheck, UsersRound, Images } from "lucide-react";
+import { ArrowRight, AudioLines, CalendarHeart, Download, HeartHandshake, Images, Languages, Lock, ShieldCheck, UsersRound } from "lucide-react";
 import Brand from "@/components/Brand";
 import WelcomeHero from "@/components/welcome/WelcomeHero";
 import HowItWorks from "@/components/welcome/HowItWorks";
@@ -64,13 +64,11 @@ function WelcomePage() {
           >
             {t("signIn")}
           </Button>
-          <Button
-            className="hidden rounded-full px-5 sm:inline-flex"
-            onClick={navigateToLogin}
-            disabled={isLoadingAuth}
-          >
-            {isAuthenticated ? t("openDemean") : t("getStarted")}
-          </Button>
+          {isAuthenticated ? (
+            <Button className="hidden rounded-full px-5 sm:inline-flex" onClick={navigateToLogin} disabled={isLoadingAuth}>
+              {t("openDemean")}
+            </Button>
+          ) : null}
         </div>
       </header>
 
@@ -78,13 +76,13 @@ function WelcomePage() {
         <section className="grid items-center gap-16 pb-24 pt-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20 lg:pt-16">
           <div className="max-w-xl">
             <p className="text-[10px] uppercase tracking-[0.28em] text-muted-foreground">
-              {t("memoryAndDailyLifeCompanion")}
+              {t("heroEyebrowDementia")}
             </p>
             <h1 className="mt-6 font-display text-[2.75rem] leading-[1.04] tracking-[-0.01em] text-foreground sm:text-6xl">
-              {t("aQuietPlaceForTheMemories")}
+              {t("heroHeadlineDementia")}
             </h1>
             <p className="mt-7 max-w-md text-[17px] leading-relaxed text-muted-foreground">
-              {t("demeanBringsPhotographsFamilyStoriesAnd")}
+              {t("heroSubheadDementia")}
             </p>
 
             <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -94,28 +92,37 @@ function WelcomePage() {
                 onClick={navigateToLogin}
                 disabled={isLoadingAuth}
               >
-                {isAuthenticated ? t("openYourCareSpace") : t("signInToYourCareSpace")}
+                {isAuthenticated ? t("openYourCareSpace") : t("createACareSpaceFree")}
                 <ArrowRight className="ml-2 h-4 w-4" strokeWidth={1.8} />
               </Button>
-              <Button
-                variant="ghost"
-                size="lg"
-                className="h-12 rounded-full px-5 text-[15px] text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
-                onClick={navigateToLogin}
-                disabled={isLoadingAuth}
-              >
-                {t("createACareSpace")}
-              </Button>
+              {isAuthenticated ? null : (
+                <button
+                  type="button"
+                  className="text-[15px] text-muted-foreground underline underline-offset-4 hover:text-foreground sm:ml-2"
+                  onClick={navigateToLogin}
+                  disabled={isLoadingAuth}
+                >
+                  {t("alreadyHaveACareSpaceSignIn")}
+                </button>
+              )}
             </div>
 
             <ul className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 text-[13px] text-muted-foreground">
               <li className="flex items-center gap-2">
                 <Lock className="h-3.5 w-3.5 text-primary/70" strokeWidth={1.8} />
-                {t("privateByDefault")}
+                {t("proofNoAdsNoSelling")}
               </li>
               <li className="flex items-center gap-2">
                 <ShieldCheck className="h-3.5 w-3.5 text-primary/70" strokeWidth={1.8} />
-                {t("onlyThePeopleYouInvite")}
+                {t("proofAccessPerPerson")}
+              </li>
+              <li className="flex items-center gap-2">
+                <Languages className="h-3.5 w-3.5 text-primary/70" strokeWidth={1.8} />
+                {t("proofThreeLanguages")}
+              </li>
+              <li className="flex items-center gap-2">
+                <Download className="h-3.5 w-3.5 text-primary/70" strokeWidth={1.8} />
+                {t("proofTakeYourCopy")}
               </li>
             </ul>
           </div>
@@ -172,9 +179,18 @@ function WelcomePage() {
           <Button variant="secondary" size="lg" className="shrink-0 rounded-full" onClick={navigateToLogin} disabled={isLoadingAuth}>{t("getStarted")} <ArrowRight className="ml-2 h-4 w-4" /></Button>
         </section>
 
-        <footer className="mt-16 flex flex-col gap-3 border-t border-border/70 pt-8 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>{t("demeanIsACompanionNotA")}</p>
-          <p className="text-muted-foreground/80">© Demean</p>
+        <footer className="mt-16 border-t border-border/70 pt-8 text-xs text-muted-foreground">
+          <nav className="flex flex-wrap gap-x-6 gap-y-2">
+            <Link to="/how-it-works" className="hover:text-foreground">{t("navHowItWorks")}</Link>
+            <Link to="/features" className="hover:text-foreground">{t("navWhatsInside")}</Link>
+            <Link to="/for-families" className="hover:text-foreground">{t("navForFamilies")}</Link>
+            <Link to="/privacy" className="hover:text-foreground">{t("navPrivacy")}</Link>
+            <Link to="/terms" className="hover:text-foreground">{t("navTerms")}</Link>
+          </nav>
+          <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p>{t("demeanIsACompanionNotA")}</p>
+            <p className="text-muted-foreground/80">© Demean</p>
+          </div>
         </footer>
       </main>
     </div>
