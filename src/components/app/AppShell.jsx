@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useSignOut } from "@/lib/useSignOut";
 import { can } from "@/lib/useCareSpace";
+import { pendingLabel } from "@/components/common/pendingLabel";
 import { useViewport } from "@/lib/useViewport";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/language";
@@ -84,7 +85,7 @@ function NavList({ membership, onNavigate }) {
       {GROUPS.map((group) => {
         const groupItems = items.filter((item) => item.group === group.key);
         if (!groupItems.length) return null;
-        const heading = t(group.labelKey) || group.fallback;
+        const heading = pendingLabel(t, group.labelKey, group.fallback);
         return (
           <div key={group.key} className="space-y-1" role="group" aria-labelledby={`nav-group-${group.key}`}>
             <h2
@@ -109,7 +110,7 @@ function NavList({ membership, onNavigate }) {
                   )}
                 >
                   <item.icon className="h-4 w-4 shrink-0" strokeWidth={1.7} />
-                  {t(item.labelKey) || item.label}
+                  {t(item.labelKey)}
                 </Link>
               );
             })}
@@ -136,7 +137,7 @@ function NavRail({ membership }) {
       {GROUPS.map((group) => {
         const groupItems = items.filter((item) => item.group === group.key);
         if (!groupItems.length) return null;
-        const heading = t(group.labelKey) || group.fallback;
+        const heading = pendingLabel(t, group.labelKey, group.fallback);
         return (
           <div key={group.key} role="group" aria-labelledby={`rail-group-${group.key}`}>
             <h2
@@ -153,7 +154,7 @@ function NavRail({ membership }) {
                     key={item.to}
                     to={item.to}
                     aria-current={active ? "page" : undefined}
-                    title={t(item.labelKey) || item.label}
+                    title={t(item.labelKey)}
                     className={cn(
                       "flex min-h-[3.25rem] flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center transition-colors",
                       active
@@ -162,8 +163,8 @@ function NavRail({ membership }) {
                     )}
                   >
                     <item.icon className="h-5 w-5 shrink-0" strokeWidth={1.7} />
-                    <span className="w-full break-words text-[10px] leading-tight">
-                      {t(item.labelKey) || item.label}
+                    <span className="w-full text-[10px] leading-tight">
+                      {t(item.labelKey)}
                     </span>
                   </Link>
                 );
@@ -270,7 +271,7 @@ export default function AppShell({ membership, user, spaces = [], children }) {
       ) : null}
 
       {rail ? (
-        <aside className="fixed inset-y-0 left-0 z-30 flex w-20 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
+        <aside className="fixed inset-y-0 left-0 z-30 flex w-24 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground">
           <div className="flex justify-center px-1 py-3">
             {/* The wordmark does not fit an 80px rail. Brand has no icon-only
                 mode and lives outside this workstream, so the second span -
@@ -289,7 +290,7 @@ export default function AppShell({ membership, user, spaces = [], children }) {
         </aside>
       ) : null}
 
-      <div className={cn(sidebar && "pl-64", rail && "pl-20")}>
+      <div className={cn(sidebar && "pl-64", rail && "pl-24")}>
         {drawer ? (
           <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-border/70 bg-background/90 px-5 py-3 backdrop-blur pt-safe">
             <Brand size="sm" to="/caregiver/dashboard" />

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { pendingLabel } from "@/components/common/pendingLabel";
 import { useLanguage } from "@/lib/language";
 
 // Parked in docs/pending-keys-caregiver.json. Read through a variable so the
@@ -8,13 +9,13 @@ const PICK_METRIC_KEY = "trendsPickMetric";
 
 // The four chip labels reuse keys that are already in en.json. TrendChart's own
 // longer English ("Routines marked done") would need four new keys and does not
-// fit a 360px chip row anyway; here the chosen count is named again in full
-// beside every bar for a screen reader.
+// fit a 360px chip row anyway; here the chosen count is named again beside every
+// bar for a screen reader.
 const SERIES = [
-  { key: "routines", labelKey: "routines", fallback: "Routines", bar: "bg-[hsl(var(--chart-2))]" },
-  { key: "checkins", labelKey: "checkins", fallback: "Check-ins", bar: "bg-[hsl(var(--chart-1))]" },
-  { key: "chats", labelKey: "chats", fallback: "Check-in chats", bar: "bg-[hsl(var(--chart-4))]" },
-  { key: "memories", labelKey: "caregiverMemories", fallback: "Memories", bar: "bg-[hsl(var(--chart-3))]" },
+  { key: "routines", labelKey: "routines", bar: "bg-[hsl(var(--chart-2))]" },
+  { key: "checkins", labelKey: "checkins", bar: "bg-[hsl(var(--chart-1))]" },
+  { key: "chats", labelKey: "chats", bar: "bg-[hsl(var(--chart-4))]" },
+  { key: "memories", labelKey: "caregiverMemories", bar: "bg-[hsl(var(--chart-3))]" },
 ];
 
 /**
@@ -35,11 +36,11 @@ export default function WeekBars({ weeks }) {
   const rows = [...weeks].reverse();
   const active = SERIES.find((series) => series.key === metric) ?? SERIES[0];
   const peak = Math.max(1, ...rows.map((week) => week[active.key] || 0));
-  const activeLabel = t(active.labelKey) || active.fallback;
+  const activeLabel = t(active.labelKey);
 
   return (
     <div className="space-y-4 rounded-3xl border border-border bg-card p-4 shadow-soft">
-      <div role="group" aria-label={t(PICK_METRIC_KEY) || "Choose one count to see"} className="flex flex-wrap gap-2">
+      <div role="group" aria-label={pendingLabel(t, PICK_METRIC_KEY, "Choose one count to see")} className="flex flex-wrap gap-2">
         {SERIES.map((series) => (
           <button
             key={series.key}
@@ -53,7 +54,7 @@ export default function WeekBars({ weeks }) {
                 : "border-border text-muted-foreground",
             )}
           >
-            {t(series.labelKey) || series.fallback}
+            {t(series.labelKey)}
           </button>
         ))}
       </div>
