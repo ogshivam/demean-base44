@@ -42,10 +42,12 @@ const PROVIDERS = [
   { id: "microsoft", labelKey: "continueWithMicrosoft", failedKey: "microsoftSignInFailed", Icon: MicrosoftIcon },
 ];
 
+// All four stay on a phone, tighter rather than fewer: one of them is the only
+// account a given relative has, and which one is not ours to guess.
 export function ProviderButtons({ returnTo, onError }) {
   const { t } = useLanguage();
   return (
-    <div className="mb-6 space-y-3">
+    <div className="mb-5 space-y-2 sm:mb-6 sm:space-y-3">
       {PROVIDERS.map(({ id, labelKey, failedKey, Icon }) => (
         <Button
           key={id}
@@ -65,7 +67,7 @@ export function ProviderButtons({ returnTo, onError }) {
 export function OrDivider() {
   const { t } = useLanguage();
   return (
-    <div className="relative mb-6">
+    <div className="relative mb-5 sm:mb-6">
       <div className="absolute inset-0 flex items-center">
         <div className="w-full border-t border-border" />
       </div>
