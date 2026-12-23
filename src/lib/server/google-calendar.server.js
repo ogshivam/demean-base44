@@ -60,17 +60,17 @@ export function calendarEventFor(routine, timeZone) {
  * Creates the routine's event, or updates the one already on the calendar.
  * Returns the event id to keep on the routine.
  */
-export async function upsertCalendarEvent(accessToken, routine, timeZone) {
+export async function upsertCalendarEvent(accessToken, routine, timeZone, existingEventId = "") {
   const body = JSON.stringify(calendarEventFor(routine, timeZone));
   const headers = { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" };
 
-  if (routine.calendar_event_id) {
-    const patched = await fetch(`${EVENTS}/${encodeURIComponent(routine.calendar_event_id)}`, {
+  if (existingEventId) {
+    const patched = await fetch(`${EVENTS}/${encodeURIComponent(existingEventId)}`, {
       method: "PATCH",
       headers,
       body,
     });
-    if (patched.ok) return { event_id: routine.calendar_event_id };
+    if (patched.ok) return { event_id: existingEventId };
     // The event was deleted in Google Calendar: make a fresh one.
     if (patched.status !== 404 && patched.status !== 410) throw new Error(`Google Calendar ${patched.status}`);
   }

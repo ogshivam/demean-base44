@@ -1,0 +1,38 @@
+{
+  "name": "CalendarEventLink",
+  "type": "object",
+  "properties": {
+    "care_space_id": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "The caregiver whose own Google Calendar holds this event."
+    },
+    "routine_id": {
+      "type": "string"
+    },
+    "event_id": {
+      "type": "string",
+      "description": "The Google Calendar event kept in step with the routine, in that caregiver's calendar."
+    },
+    "synced_at": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "care_space_id",
+    "user_id",
+    "routine_id",
+    "event_id"
+  ],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

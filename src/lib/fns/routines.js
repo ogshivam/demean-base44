@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, fail, requireMember } from "@/lib/server/access.server";
+import { removeRoutineForUser, syncRoutineForUser } from "@/lib/server/calendar-sync.server";
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -80,6 +81,13 @@ export const saveRoutine = createServerFn({ method: "POST" })
         resource_id: existing.id,
         summary: `Routine updated: ${data.name}`,
       });
+      // The caregiver's own calendar follows the change. A calendar failure
+      // never stops the routine itself from being saved.
+      const saved = { ...payload, id: existing.id, care_space_id: access.space.id };
+      await (payload.active
+        ? syncRoutineForUser(base44, { space: access.space, user: context.user, routine: saved })
+        : removeRoutineForUser(base44, { space: access.space, user: context.user, routineId: existing.id })
+      ).catch(() => {});
       return { id: existing.id };
     }
 
@@ -95,6 +103,13 @@ export const saveRoutine = createServerFn({ method: "POST" })
       resource_id: routine.id,
       summary: `Routine added: ${data.name}`,
     });
+    if (payload.active) {
+      await syncRoutineForUser(base44, {
+        space: access.space,
+        user: context.user,
+        routine: { ...payload, id: routine.id, care_space_id: access.space.id },
+      }).catch(() => {});
+    }
     return { id: routine.id };
   });
 
@@ -121,5 +136,11 @@ export const archiveRoutine = createServerFn({ method: "POST" })
       resource_id: routine.id,
       summary: `Routine archived: ${routine.name}`,
     });
+    // Its event comes off this caregiver's calendar with it.
+    await removeRoutineForUser(base44, {
+      space: access.space,
+      user: context.user,
+      routineId: routine.id,
+    }).catch(() => {});
     return { ok: true };
   });

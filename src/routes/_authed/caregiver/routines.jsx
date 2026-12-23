@@ -8,6 +8,7 @@ import PageHeader from "@/components/app/PageHeader";
 import EmptyState from "@/components/common/EmptyState";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import RoutineAdviceCard from "@/components/insights/RoutineAdviceCard";
+import CalendarSyncCard from "@/components/routines/CalendarSyncCard";
 import RoutineDialog from "@/components/routines/RoutineDialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -75,6 +76,8 @@ function RoutinesPage() {
           ) : null
         }
       />
+
+      <CalendarSyncCard />
 
       <RoutineAdviceCard />
 
