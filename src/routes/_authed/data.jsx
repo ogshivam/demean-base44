@@ -45,12 +45,12 @@ function DataPage() {
       {canExport ? (
         <ExportSection />
       ) : (
-        <section className="rounded-3xl border border-border/70 bg-card p-6">
+        <section className="rounded-3xl border border-border/70 bg-card p-5 sm:p-6">
           <h2 className="flex items-center gap-2 font-display text-xl text-foreground">
             <Info className="h-5 w-5 text-primary" strokeWidth={1.7} aria-hidden="true" />
             {t("exportingIsNotPartOfYour")}
           </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">
             Being able to see this care space does not include taking a copy of it. Only the owner, or
             someone the owner has given the data export permission to, can prepare an export.
           </p>

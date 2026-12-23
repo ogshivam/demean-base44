@@ -32,9 +32,9 @@ function PrivacyPage() {
   return (
     <MarketingShell eyebrow={t("navPrivacy")} title={t("privTitle")} intro={t("privIntro")}>
       <MarketingSections sections={sections} />
-      <p className="mt-12 max-w-3xl border-t border-border/70 pt-8 text-sm leading-relaxed text-muted-foreground">
-        {t("privContact")}
-      </p>
+      <div className="mt-12 border-t border-border/70 pt-8">
+        <p className="max-w-prose text-[15px] leading-relaxed text-muted-foreground sm:text-sm">{t("privContact")}</p>
+      </div>
     </MarketingShell>
   );
 }

@@ -48,12 +48,12 @@ function AcceptInvitationPage() {
   }, [token, queryClient, navigate, attempt]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <header className="mx-auto w-full max-w-3xl px-6 py-7">
+    <div className="flex min-h-dvh flex-col bg-background">
+      <header className="mx-auto w-full max-w-3xl px-[max(1.25rem,env(safe-area-inset-left))] py-5 sm:px-6 sm:py-7">
         <Brand />
       </header>
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 pb-24">
-        <div className="rounded-3xl border border-border/70 bg-card p-8 text-center shadow-lift">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-[max(1.25rem,env(safe-area-inset-left))] pb-[max(4rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-24">
+        <div className="rounded-3xl border border-border/70 bg-card p-6 text-center shadow-lift sm:p-8">
           {state.status === "error" ? (
             <>
               <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-destructive/10 text-destructive">
@@ -65,10 +65,12 @@ function AcceptInvitationPage() {
                 Invitations expire after seven days and only work once, for the email address they were sent to. Ask the
                 owner of the care space for a fresh one.
               </p>
-              <Button className="mt-6 rounded-full" onClick={() => { started.current = false; setAttempt((value) => value + 1); }}>{t("retry")}</Button>
-              <Button asChild variant="ghost" className="mt-6 rounded-full">
-                <Link to="/">{t("backToTheStart")}</Link>
-              </Button>
+              <div className="mt-6 grid gap-2">
+                <Button className="h-12 rounded-full" onClick={() => { started.current = false; setAttempt((value) => value + 1); }}>{t("retry")}</Button>
+                <Button asChild variant="ghost" className="h-12 rounded-full">
+                  <Link to="/">{t("backToTheStart")}</Link>
+                </Button>
+              </div>
             </>
           ) : state.status === "done" ? (
             <>

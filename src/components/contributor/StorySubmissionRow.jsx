@@ -37,15 +37,21 @@ export default function StorySubmissionRow({ story }) {
           “{story.review_note}”
         </p>
       ) : null}
+      {/* A story sent back with a note is reworked on the same phone it was
+          written on: 16px fields so iOS does not zoom, touch-height controls,
+          and the two actions side by side rather than a text link beside a
+          button. */}
       {story.status === "returned" ? editing ? (
         <form className="mt-3 space-y-3" onSubmit={(event) => { event.preventDefault(); submit.mutate(); }}>
-          <label className="block text-sm">Title<input required maxLength={120} value={title} onChange={(event) => setTitle(event.target.value)} className="mt-1 w-full rounded-lg border border-border p-2" /></label>
-          <label className="block text-sm">Story<textarea required maxLength={6000} value={body} onChange={(event) => setBody(event.target.value)} className="mt-1 min-h-32 w-full rounded-lg border border-border p-2" /></label>
-          {submit.isError ? <p role="alert">{t("couldNotResubmitPleaseTryAgain")}</p> : null}
-          <button type="submit" disabled={submit.isPending} className="rounded-lg bg-primary px-4 py-2 text-primary-foreground">{t("sendForReview")}</button>
-          <button type="button" className="ml-3 px-3 py-2" onClick={() => setEditing(false)}>Cancel</button>
+          <label className="block text-sm font-medium text-foreground">Title<input required maxLength={120} value={title} onChange={(event) => setTitle(event.target.value)} className="mt-1.5 h-12 w-full scroll-mt-24 rounded-lg border border-border bg-transparent px-3 text-base font-normal sm:h-11 md:text-sm" /></label>
+          <label className="block text-sm font-medium text-foreground">Story<textarea required maxLength={6000} rows={6} value={body} onChange={(event) => setBody(event.target.value)} className="mt-1.5 min-h-40 w-full scroll-mt-24 rounded-lg border border-border bg-transparent p-3 text-base font-normal md:text-sm" /></label>
+          {submit.isError ? <p role="alert" className="text-sm text-destructive">{t("couldNotResubmitPleaseTryAgain")}</p> : null}
+          <div className="flex gap-2">
+            <button type="submit" disabled={submit.isPending} className="h-11 flex-1 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50 sm:flex-none">{t("sendForReview")}</button>
+            <button type="button" className="h-11 flex-1 rounded-full border border-border px-4 text-sm sm:flex-none" onClick={() => setEditing(false)}>{t("cancel")}</button>
+          </div>
         </form>
-      ) : <button type="button" className="mt-3 rounded-lg border border-border px-4 py-2" onClick={() => setEditing(true)}>{t("editAndResend")}</button> : null}
+      ) : <button type="button" className="mt-3 h-11 w-full rounded-full border border-border px-4 text-sm sm:w-auto" onClick={() => setEditing(true)}>{t("editAndResend")}</button> : null}
     </li>
   );
 }

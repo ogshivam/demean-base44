@@ -85,13 +85,13 @@ function UnsubscribePage() {
   }[state];
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-background px-5 py-12">
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-[max(1.25rem,env(safe-area-inset-left))] pb-[max(3rem,env(safe-area-inset-bottom))] pt-[max(3rem,env(safe-area-inset-top))]">
       <div className="w-full max-w-lg">
         <div className="mb-8 flex justify-center">
           <Brand asLink={false} size="lg" />
         </div>
 
-        <section className="rounded-3xl border border-border bg-card px-7 py-10 text-center shadow-soft">
+        <section className="rounded-3xl border border-border bg-card px-5 py-8 text-center shadow-soft sm:px-7 sm:py-10">
           <div className="flex justify-center">{content.icon}</div>
 
           <div className="mt-5 flex items-center justify-center gap-2">
