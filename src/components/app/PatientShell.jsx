@@ -43,13 +43,19 @@ const WIDE_ROUTES = [
  *
  * Two device facts are handled here rather than per screen:
  *
- * - On a 320px phone six destinations in one row leave 53px each, and the
- *   Hindi and Marathi labels ("माझ्या आठवणी", "गतिविधियाँ") do not fit in it.
- *   Below 375px the bar becomes two rows of three, which doubles the width of
- *   every label and hides nothing: Today and Help stay one tap away, in the
- *   same place, always. This is a media query rather than `useViewport`
- *   because the server renders at `mobile` — branching in JS would show the
- *   six-across bar for one paint on the device that cannot take it.
+ * - Six destinations in one row do not fit on a phone. Measured in Chrome at
+ *   390px, `flex-1` does not even divide the row evenly: a flex item's
+ *   `min-width` is `auto`, so "My memories" refuses to shrink below 86px and
+ *   the six together come to 421px in a 390px bar — the row overflows and
+ *   Help is left 49px. The Marathi label for memories ("माझ्या आठवणी") is one
+ *   unbreakable word and is wider still. So below 600px the bar is two rows
+ *   of three: 107px a label at 320px, 125px+ on a normal phone, and nothing
+ *   hidden — Today and Help keep their places, always, one tap away. From
+ *   600px up all six sit in one row with room to spare.
+ *
+ *   This is a media query rather than `useViewport` because the server
+ *   renders at `mobile`: branching in JS would show the six-across bar for
+ *   one paint on exactly the devices that cannot take it.
  * - The bar is fixed, so it sits over the home indicator unless it carries
  *   `pb-safe` itself and the content above it is pushed clear with `pb-nav`.
  */
@@ -113,18 +119,18 @@ export default function PatientShell({ children, role, spaces = [] }) {
           )}
         >
           {children}
-          {/* Two rows of destinations below 375px are taller than `pb-nav`
-              clears on its own. A spacer is used rather than a second
-              padding rule so nothing has to win a specificity argument with
-              the hand-written `.pb-nav`. */}
-          <div aria-hidden="true" className="h-14 min-[375px]:hidden" />
+          {/* Measured: the two-row bar is 150px tall and the one-row bar 89px,
+              against the 88px `pb-nav` clears. A spacer makes up the
+              difference rather than a second padding rule, so nothing has to
+              win a specificity argument with the hand-written `.pb-nav`. */}
+          <div aria-hidden="true" className="h-16 min-[600px]:h-2" />
         </main>
 
         <nav
           aria-label={t("patientSections")}
           className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border bg-card pb-safe"
         >
-          <div className="mx-auto grid w-full max-w-3xl grid-cols-3 min-[375px]:flex min-[375px]:items-stretch">
+          <div className="mx-auto grid w-full max-w-3xl grid-cols-3 min-[600px]:flex min-[600px]:items-stretch">
             {DESTINATIONS.map((item) => {
               const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
               return (
@@ -134,14 +140,14 @@ export default function PatientShell({ children, role, spaces = [] }) {
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "flex min-h-[4.25rem] flex-col items-center justify-center gap-1 px-1 py-2 text-[0.95rem] transition-colors",
-                    "min-[375px]:min-h-[5.25rem] min-[375px]:flex-1 min-[375px]:gap-1.5 min-[375px]:px-2 min-[375px]:py-3",
+                    "min-[600px]:min-h-[5.25rem] min-[600px]:flex-1 min-[600px]:gap-1.5 min-[600px]:px-2 min-[600px]:py-3",
                     active ? "bg-primary/[0.06] text-primary" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   <item.icon className="h-7 w-7 shrink-0" strokeWidth={1.7} aria-hidden="true" />
                   <span
                     className={cn(
-                      "text-center text-[0.9rem] leading-tight min-[375px]:text-[0.95rem]",
+                      "text-center text-[0.9rem] leading-tight min-[600px]:text-[0.95rem]",
                       active ? "font-semibold" : "font-medium",
                     )}
                   >
