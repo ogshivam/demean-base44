@@ -311,11 +311,13 @@ export const listCircle = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
-    const members = await base44.asServiceRole.entities.Member.filter({
+    // The patient is not part of their own circle, so the read says so: the
+    // rows that would be thrown away never cross the network.
+    const people = await base44.asServiceRole.entities.Member.filter({
       care_space_id: access.space.id,
       status: "active",
+      role: { $ne: "patient" },
     });
-    const people = members.filter((member) => member.role !== "patient");
     const photos = await signFiles(
       base44,
       people.filter((member) => member.photo_file_uri).map((member) => ({ key: member.id, uri: member.photo_file_uri })),
