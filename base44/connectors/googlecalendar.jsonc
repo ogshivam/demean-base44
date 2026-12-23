@@ -1,20 +1,21 @@
 // Each caregiver connects their own Google Calendar, so the care space's
 // routines show up next to the rest of their day.
 //
-// `calendar.app.created` is deliberate: it lets Demean create and manage one
-// calendar of its own ("Demean routines") and nothing else. The caregiver's
-// existing appointments stay invisible to this app, which is the same rule the
-// rest of the product follows - access is granted a piece at a time, never as
-// one key to everything.
+// The scope follows the code, not the other way round:
+// `src/lib/server/google-calendar.server.js` writes to
+// `calendars/primary/events`, so `calendar.events` is what it needs — create
+// and change events on the caregiver's own calendars, and nothing else.
 //
-// If the connector turns out to need the caregiver's primary calendar rather
-// than one of its own, the next step up is
-// "https://www.googleapis.com/auth/calendar.events" - events only, never the
-// calendar list or settings. Do not reach for "auth/calendar": it is full
-// read/write over every calendar the person owns.
+// The tighter `calendar.app.created` was the first choice here and is wrong
+// for this implementation: it only grants access to a calendar the app itself
+// created, so every write to `primary` would come back 403. If the sync is
+// ever moved onto its own "Demean routines" calendar, swap to it.
+//
+// Never `auth/calendar`: that is full read/write over every calendar the
+// person owns, including their calendar list and sharing settings.
 {
   "type": "googlecalendar",
   "scopes": [
-    "https://www.googleapis.com/auth/calendar.app.created"
+    "https://www.googleapis.com/auth/calendar.events"
   ]
 }
