@@ -70,14 +70,17 @@ function PatientMemoriesPage() {
       {data?.can_create ? (
         <Link
           to="/patient/memories/new"
-          className="flex min-h-[4.5rem] w-full items-center justify-center gap-3 rounded-2xl bg-primary px-6 text-xl font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+          className="flex min-h-[4.5rem] w-full max-w-xl items-center justify-center gap-3 rounded-2xl bg-primary px-6 text-xl font-semibold text-primary-foreground transition-opacity hover:opacity-90"
         >
           <Plus className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
           {t("addMemory")}
         </Link>
       ) : null}
 
-      <div className="relative">
+      {/* The field stays at reading width even where the tiles get a third
+          column: a search box as wide as a laptop is a worse target, not a
+          better one. */}
+      <div className="relative max-w-xl">
         <label htmlFor="patient-memory-search" className="sr-only">
           {t("searchMemory")}
         </label>
@@ -98,7 +101,7 @@ function PatientMemoriesPage() {
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {[0, 1, 2, 3].map((index) => (
             <Skeleton key={index} className="h-56 rounded-2xl" />
           ))}
@@ -110,7 +113,7 @@ function PatientMemoriesPage() {
           {groups.map(([era, memories]) => (
             <section key={era} aria-label={era}>
               <h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">{era}</h2>
-              <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {memories.map((memory) => (
                   <MemoryTile
                     key={memory.id}

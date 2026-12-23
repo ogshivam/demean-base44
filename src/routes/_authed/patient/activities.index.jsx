@@ -29,7 +29,7 @@ function PatientActivitiesPage() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-3xl leading-tight text-foreground">{t("activities")}</h1>
-        <p className="mt-2 text-lg leading-relaxed text-muted-foreground">{t("activitiesIntro")}</p>
+        <p className="mt-2 max-w-2xl text-lg leading-relaxed text-muted-foreground">{t("activitiesIntro")}</p>
       </div>
 
       {isLoading ? (
@@ -60,7 +60,7 @@ function PatientActivitiesPage() {
               </Button>
             ))}
           </div>
-          <div className="grid gap-3">
+          <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">
             {data.items.map((activity) => (
               <ActivityCard key={activity.key} activity={activity} difficulty={difficulty} />
             ))}
