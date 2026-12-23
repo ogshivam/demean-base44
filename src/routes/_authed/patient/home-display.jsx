@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/AuthContext";
 import { bucketDay } from "@/components/patient/DayTimeline";
 import { formatDateLong, formatInstantTime12 } from "@/lib/datetime";
+import { trackCallLead } from "@/lib/google-ads";
 import { getHelpAndContacts } from "@/lib/fns/contacts";
 import { getToday } from "@/lib/fns/today";
 import { useCareSpace } from "@/lib/useCareSpace";
@@ -149,6 +150,7 @@ function HomeDisplayPage() {
             </h2>
             <a
               href={`tel:${trusted.phone}`}
+              onClick={trackCallLead}
               className="mt-4 flex min-h-[7rem] w-full items-center gap-5 rounded-3xl border-2 border-border bg-card px-6 py-6 text-left transition-colors hover:border-primary/40"
             >
               <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-secondary text-foreground">

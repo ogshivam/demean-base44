@@ -1,4 +1,5 @@
 import { MapPin, Phone } from "lucide-react";
+import { trackCallLead } from "@/lib/google-ads";
 
 /** One person the patient may call, at a size that is easy to see and tap. */
 export default function HelpContactCard({ contact, callLabel }) {
@@ -11,6 +12,7 @@ export default function HelpContactCard({ contact, callLabel }) {
 
       <a
         href={dial}
+        onClick={trackCallLead}
         className="mt-5 flex min-h-[4.5rem] items-center justify-center gap-3 rounded-2xl bg-accent px-6 text-xl font-semibold text-accent-foreground"
       >
         <Phone className="h-6 w-6" strokeWidth={1.8} aria-hidden="true" />
