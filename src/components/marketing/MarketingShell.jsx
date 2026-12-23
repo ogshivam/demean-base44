@@ -46,14 +46,14 @@ export default function MarketingShell({ eyebrow, title, intro, children }) {
         <div className="flex items-center gap-1 sm:gap-2">
           <Button
             variant="ghost"
-            className="rounded-full px-2.5 text-sm font-medium text-muted-foreground hover:text-foreground sm:px-4"
+            className="min-h-11 rounded-full px-2.5 text-sm font-medium text-muted-foreground hover:text-foreground sm:min-h-0 sm:px-4"
             onClick={navigateToLogin}
           >
             {t("signIn")}
           </Button>
           {/* These are advertised landing pages: the action they are paid to
               offer cannot be the one control hidden on a phone. */}
-          <Button className="rounded-full px-4 sm:px-5" onClick={navigateToLogin} disabled={isLoadingAuth}>
+          <Button className="min-h-11 rounded-full px-4 sm:min-h-0 sm:px-5" onClick={navigateToLogin} disabled={isLoadingAuth}>
             {signedIn ? t("openDemean") : t("getStarted")}
           </Button>
         </div>
@@ -76,7 +76,7 @@ export default function MarketingShell({ eyebrow, title, intro, children }) {
           <Button
             variant="secondary"
             size="lg"
-            className="w-full shrink-0 rounded-full sm:w-auto"
+            className="min-h-11 w-full shrink-0 rounded-full sm:w-auto"
             onClick={navigateToLogin}
             disabled={isLoadingAuth}
           >

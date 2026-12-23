@@ -117,7 +117,7 @@ function UnsubscribePage() {
         </section>
 
         <p className="mt-8 text-center text-sm text-muted-foreground">
-          <Link to="/" className="underline underline-offset-4 hover:text-foreground">
+          <Link to="/" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-foreground sm:min-h-0">
             Back to Demean
           </Link>
         </p>

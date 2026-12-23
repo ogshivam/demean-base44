@@ -49,7 +49,7 @@ export function ForgotPasswordPage() {
         </form>
       )}
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        <AuthLink to="/login" returnTo={returnTo}>
+        <AuthLink to="/login" returnTo={returnTo} className="inline-flex min-h-11 items-center font-medium text-primary hover:underline sm:min-h-0">
           <ArrowLeft className="mr-1 inline h-3 w-3" aria-hidden="true" />
           {t("backToLogIn")}
         </AuthLink>

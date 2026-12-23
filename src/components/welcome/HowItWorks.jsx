@@ -19,7 +19,7 @@ export default function HowItWorks() {
         {steps.map((step) => (
           <div key={step.key}>
             <p className="text-[10px] uppercase tracking-[0.22em] text-accent">{step.label}</p>
-            <h3 className="mt-3 font-display text-2xl leading-tight text-foreground">{step.title}</h3>
+            <h2 className="mt-3 font-display text-2xl leading-tight text-foreground">{step.title}</h2>
             <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">{step.body}</p>
           </div>
         ))}

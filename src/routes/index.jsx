@@ -67,7 +67,7 @@ function WelcomePage() {
         <div className="flex items-center gap-2">
           <Button
             variant="ghost"
-            className="rounded-full px-4 text-sm font-medium text-muted-foreground hover:text-foreground"
+            className="min-h-11 rounded-full px-4 text-sm font-medium text-muted-foreground hover:text-foreground sm:min-h-0"
             onClick={navigateToLogin}
           >
             {t("signIn")}
@@ -190,7 +190,7 @@ function WelcomePage() {
         </section>
         <section className="mt-12 flex flex-col items-start justify-between gap-6 rounded-[1.75rem] bg-primary p-6 text-primary-foreground sm:flex-row sm:items-center sm:rounded-[2rem] sm:p-12">
           <div><HeartHandshake className="h-7 w-7" aria-hidden="true" /><h2 className="mt-4 font-display text-2xl sm:text-3xl">{t("makeRoomForTheStoriesYou")}</h2><p className="mt-2 max-w-prose text-sm leading-relaxed text-primary-foreground/85 sm:max-w-xl">{t("startACareSpaceForYour")}</p></div>
-          <Button variant="secondary" size="lg" className="w-full shrink-0 rounded-full sm:w-auto" onClick={navigateToLogin} disabled={isLoadingAuth}>{t("getStarted")} <ArrowRight className="ml-2 h-4 w-4" /></Button>
+          <Button variant="secondary" size="lg" className="min-h-11 w-full shrink-0 rounded-full sm:w-auto" onClick={navigateToLogin} disabled={isLoadingAuth}>{t("getStarted")} <ArrowRight className="ml-2 h-4 w-4" /></Button>
         </section>
 
         <footer className="mt-16 border-t border-border/70 pt-8 text-xs text-muted-foreground">

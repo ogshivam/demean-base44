@@ -58,7 +58,7 @@ export function LoginPage() {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <Label htmlFor="login-password">{t("password")}</Label>
-            <AuthLink to="/forgot-password" returnTo={returnTo} className="text-xs text-primary hover:underline">
+            <AuthLink to="/forgot-password" returnTo={returnTo} className="inline-flex min-h-11 items-center text-xs text-primary hover:underline sm:min-h-0">
               {t("forgotPassword")}
             </AuthLink>
           </div>

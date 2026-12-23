@@ -49,7 +49,7 @@ export function ResetPasswordPage() {
         title={t("invalidResetLinkTitle")}
         subtitle={t("invalidResetLinkSubtitle")}
         footer={
-          <Link to="/forgot-password" className="font-medium text-primary hover:underline">
+          <Link to="/forgot-password" className="inline-flex min-h-11 items-center font-medium text-primary hover:underline sm:min-h-0">
             {t("requestNewLink")}
           </Link>
         }
