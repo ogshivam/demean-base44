@@ -35,46 +35,48 @@ export default function MarketingShell({ eyebrow, title, intro, children }) {
   ];
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background">
+    <div className="relative min-h-dvh overflow-hidden bg-background">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-[32rem] bg-[radial-gradient(60%_60%_at_50%_0%,hsl(var(--accent)/0.12),transparent_70%)]"
       />
 
-      <header className="relative mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-7">
+      <header className="relative mx-auto flex w-full max-w-5xl items-center justify-between gap-2 px-[max(1.25rem,env(safe-area-inset-left))] py-4 sm:px-6 sm:py-7">
         <Brand />
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           <Button
             variant="ghost"
-            className="rounded-full px-4 text-sm font-medium text-muted-foreground hover:text-foreground"
+            className="rounded-full px-2.5 text-sm font-medium text-muted-foreground hover:text-foreground sm:px-4"
             onClick={navigateToLogin}
           >
             {t("signIn")}
           </Button>
-          <Button className="hidden rounded-full px-5 sm:inline-flex" onClick={navigateToLogin} disabled={isLoadingAuth}>
+          {/* These are advertised landing pages: the action they are paid to
+              offer cannot be the one control hidden on a phone. */}
+          <Button className="rounded-full px-4 sm:px-5" onClick={navigateToLogin} disabled={isLoadingAuth}>
             {signedIn ? t("openDemean") : t("getStarted")}
           </Button>
         </div>
       </header>
 
-      <main className="relative mx-auto w-full max-w-5xl px-6 pb-20">
-        <section className="max-w-2xl pb-10 pt-6">
+      <main className="relative mx-auto w-full max-w-5xl px-[max(1.25rem,env(safe-area-inset-left))] pb-16 sm:px-6 sm:pb-20">
+        <section className="max-w-2xl pb-8 pt-2 sm:pb-10 sm:pt-6">
           <p className="text-[10px] uppercase tracking-[0.28em] text-accent">{eyebrow}</p>
-          <h1 className="mt-4 font-display text-4xl leading-[1.1] text-foreground sm:text-5xl">{title}</h1>
-          <p className="mt-5 text-base leading-relaxed text-muted-foreground">{intro}</p>
+          <h1 className="mt-3 font-display text-[2rem] leading-[1.1] text-foreground min-[375px]:text-[2.25rem] sm:mt-4 sm:text-5xl">{title}</h1>
+          <p className="mt-4 max-w-prose text-base leading-relaxed text-muted-foreground sm:mt-5">{intro}</p>
         </section>
 
         {children}
 
-        <section className="mt-16 flex flex-col items-start justify-between gap-6 rounded-[2rem] bg-primary p-8 text-primary-foreground sm:flex-row sm:items-center sm:p-12">
+        <section className="mt-14 flex flex-col items-start justify-between gap-6 rounded-[1.75rem] bg-primary p-6 text-primary-foreground sm:mt-16 sm:flex-row sm:items-center sm:rounded-[2rem] sm:p-12">
           <div>
             <h2 className="font-display text-2xl sm:text-3xl">{t("startACareSpaceToday")}</h2>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-primary-foreground/85">{t("itTakesAFewMinutesAndNothing")}</p>
+            <p className="mt-2 max-w-prose text-sm leading-relaxed text-primary-foreground/85 sm:max-w-xl">{t("itTakesAFewMinutesAndNothing")}</p>
           </div>
           <Button
             variant="secondary"
             size="lg"
-            className="shrink-0 rounded-full"
+            className="w-full shrink-0 rounded-full sm:w-auto"
             onClick={navigateToLogin}
             disabled={isLoadingAuth}
           >
@@ -83,17 +85,19 @@ export default function MarketingShell({ eyebrow, title, intro, children }) {
         </section>
 
         <footer className="mt-14 border-t border-border/70 pt-8 text-xs text-muted-foreground">
-          <nav className="flex flex-wrap gap-x-6 gap-y-2">
+          {/* The footer is how a reader moves between the five public pages on
+              a phone, so each link is a row they can hit, not a word in a wrap. */}
+          <nav className="flex flex-col gap-y-1 sm:flex-row sm:flex-wrap sm:gap-x-6 sm:gap-y-2">
             {pages.map((page) => (
-              <Link key={page.to} to={page.to} className="hover:text-foreground">
+              <Link key={page.to} to={page.to} className="inline-flex min-h-11 items-center hover:text-foreground sm:min-h-0">
                 {page.label}
               </Link>
             ))}
-            <Link to="/terms" className="hover:text-foreground">
+            <Link to="/terms" className="inline-flex min-h-11 items-center hover:text-foreground sm:min-h-0">
               {t("navTerms")}
             </Link>
           </nav>
-          <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-5 flex flex-col gap-2 pb-safe sm:flex-row sm:items-center sm:justify-between">
             <p>{t("demeanIsACompanionNotA")}</p>
             <p className="text-muted-foreground/80">© Demean</p>
           </div>
@@ -103,15 +107,26 @@ export default function MarketingShell({ eyebrow, title, intro, children }) {
   );
 }
 
-/** A plain stack of headed paragraphs — the shape four of the five pages need. */
+/**
+ * A plain stack of headed paragraphs — the shape all five pages need.
+ *
+ * One column on a phone with a ruled gap between sections, so a reader
+ * scrolling a privacy page can tell where one answer ends and the next
+ * begins; two columns from `md`, where a column is still wide enough to read.
+ * Each body is capped at a prose measure rather than at the container, which
+ * is what kept 100-character lines off a 1920 monitor.
+ */
 export function MarketingSections({ sections }) {
   return (
-    <div className="grid gap-10 border-t border-border/70 pt-12 sm:grid-cols-2 sm:gap-x-12 sm:gap-y-12">
+    <div className="grid border-t border-border/70 pt-10 sm:pt-12 md:grid-cols-2 md:gap-x-12 md:gap-y-12">
       {sections.map((section) => (
-        <section key={section.title}>
+        <section
+          key={section.title}
+          className="border-b border-border/50 py-7 first:pt-0 last:border-0 last:pb-0 md:border-0 md:py-0 md:first:pt-0 md:last:pb-0"
+        >
           {section.icon ? <section.icon className="h-6 w-6 text-accent" aria-hidden="true" /> : null}
           <h2 className="mt-3 font-display text-2xl leading-tight text-foreground">{section.title}</h2>
-          <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">{section.body}</p>
+          <p className="mt-2.5 max-w-prose text-[15px] leading-relaxed text-muted-foreground sm:text-sm">{section.body}</p>
         </section>
       ))}
     </div>

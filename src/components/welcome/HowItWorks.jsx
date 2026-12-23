@@ -12,8 +12,10 @@ export default function HowItWorks() {
   ];
 
   return (
-    <section className="border-t border-border/70 pt-14">
-      <div className="grid gap-10 sm:grid-cols-3 sm:gap-8">
+    <section className="border-t border-border/70 pt-10 sm:pt-14">
+      {/* Three columns need about 240px each before the display headings start
+          breaking mid-word, so they wait for `md` rather than `sm`. */}
+      <div className="grid gap-8 sm:grid-cols-2 sm:gap-x-10 md:grid-cols-3 md:gap-8">
         {steps.map((step) => (
           <div key={step.key}>
             <p className="text-[10px] uppercase tracking-[0.22em] text-accent">{step.label}</p>
