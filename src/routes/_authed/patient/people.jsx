@@ -21,7 +21,7 @@ function PatientPeoplePage() {
       <h1 className="font-display text-4xl leading-tight text-foreground">{t("people")}</h1>
 
       {isLoading ? (
-        <div className="space-y-4" aria-busy="true">
+        <div className="space-y-4 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0" aria-busy="true">
           <LiveStatus>{t("loadingPeople")}</LiveStatus>
           <Skeleton className="h-24 rounded-3xl" />
           <Skeleton className="h-24 rounded-3xl" />
@@ -29,7 +29,7 @@ function PatientPeoplePage() {
       ) : isError ? (
         <div role="alert" className="rounded-3xl border border-border bg-card px-6 py-8 text-center"><p className="text-lg text-foreground">{t("loadError")}</p><button type="button" onClick={() => refetch()} className="mt-4 min-h-12 rounded-xl bg-primary px-6 text-primary-foreground">{t("retry")}</button></div>
       ) : data?.length ? (
-        <ul className="space-y-4">
+        <ul className="space-y-4 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
           {data.map((person) => (
             <PersonCard key={person.id} person={person} />
           ))}

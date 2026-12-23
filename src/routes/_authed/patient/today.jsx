@@ -241,6 +241,15 @@ function PatientTodayPage() {
         ) : null}
       </header>
 
+      {/* One column on a phone, in the order it has always been in. From
+          1024px up — a tablet turned sideways, a laptop — the day keeps the
+          wide column and the supporting things that used to be a long scroll
+          below it (today's memory, the three doors out) move alongside it, so
+          the whole screen is visible without scrolling at all. The column is
+          never merely stretched: `minmax(0,…)` keeps the day from growing
+          past a comfortable measure. */}
+      <div className="space-y-8 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:space-y-0">
+        <div className="space-y-8">
       <section aria-labelledby="today-plan">
         <h2 id="today-plan" className="text-lg font-semibold text-foreground">
           {t("yourDay")}
@@ -314,7 +323,9 @@ function PatientTodayPage() {
           <CheckInCard initial={extras.data?.checkIn} />
         </>
       )}
+        </div>
 
+        <aside className="space-y-8">
       {data.can.memories ? (
         <section aria-labelledby="today-memory">
           <h2 id="today-memory" className="text-lg font-semibold text-foreground">
@@ -376,6 +387,8 @@ function PatientTodayPage() {
           {t("homeDisplay")}
         </Link>
       </section>
+        </aside>
+      </div>
 
       <NotificationSetup />
       <NotificationPreferences initial={extras.data?.notification_preferences} />

@@ -61,7 +61,9 @@ function HomeDisplayPage() {
     queryFn: () => getHelpAndContacts(),
     staleTime: 5 * 60_000,
   });
-  const trusted = (contacts?.contacts || [])[0] || null;
+  // Three is what fits as a full-size target beside everything else; a longer
+  // list on an ambient screen is a list to read rather than a person to call.
+  const trusted = (contacts?.contacts || []).filter((contact) => contact.phone).slice(0, 3);
 
   const coverIds = [
     data?.memory?.cover_asset_id,
@@ -112,53 +114,84 @@ function HomeDisplayPage() {
   const nextThing = next.find((item) => !item.done) || next[0] || null;
 
   return (
-    <div className="space-y-8 pt-2" data-home-display="true">
-      <header className="rounded-3xl border border-border bg-card px-8 py-10 text-center">
-        <p className="font-display text-7xl font-semibold leading-none tabular-nums text-foreground sm:text-8xl">
-          {new Intl.DateTimeFormat(language, { hour: "numeric", minute: "2-digit", hour12: true, timeZone: data.timezone }).format(now)}
-        </p>
-        <p className="mt-4 text-2xl text-muted-foreground">{formatDateLong(now, data.timezone, language)}</p>
-      </header>
+    <div className="space-y-6 pt-2" data-home-display="true">
+      {/* Two shapes, both of them this screen's real shape rather than a
+          phone layout given more room.
 
-      <section className="grid gap-5 sm:grid-cols-2">
-        <div className="rounded-3xl border border-primary/30 bg-primary/[0.05] px-7 py-8">
-          <p className="text-lg font-semibold uppercase tracking-wide text-primary">{t("now")}</p>
-          <p className="mt-3 text-3xl font-medium leading-snug text-foreground">
-            {currentThing ? currentThing.title : t("nothingPlanned")}
-          </p>
-        </div>
-        <div className="rounded-3xl border border-border bg-card px-7 py-8">
-          <p className="text-lg font-semibold uppercase tracking-wide text-muted-foreground">{t("next")}</p>
-          <p className="mt-3 text-3xl font-medium leading-snug text-foreground">
-            {nextThing ? nextThing.title : t("nothingPlanned")}
-          </p>
-        </div>
-      </section>
+          Portrait, any size: one tall column — clock, what is happening,
+          the photograph, who to call. Nothing to scroll past.
 
-      {photoId && urls[photoId] ? (
-        <Image src={urls[photoId]} alt="" className="aspect-[16/9] w-full rounded-3xl object-cover" />
-      ) : null}
+          Landscape on anything 840px and wider — a tablet on its side in a
+          kitchen, a laptop — splits into two halves that each fill the
+          height: time and the plan on the left, the photograph and the two
+          ways to reach a person on the right. `landscape:` is a media query,
+          so rotating the tablet changes it with no re-render and no flicker.
 
-      <section className="grid gap-5 sm:grid-cols-2">
-        <CompanionCallCard heading={t("homeDisplayCallAda")} />
+          Neither shape shows health facts, plays anything on its own, or
+          animates: it is a screen propped up in a room, and it has to be
+          restful to be in the room with. */}
+      <div className="space-y-6 min-[840px]:landscape:grid min-[840px]:landscape:grid-cols-2 min-[840px]:landscape:items-start min-[840px]:landscape:gap-6 min-[840px]:landscape:space-y-0">
+        <div className="space-y-6">
+          <header className="rounded-3xl border border-border bg-card px-6 py-8 text-center sm:px-8 sm:py-10">
+            <p className="font-display text-6xl font-semibold leading-none tabular-nums text-foreground sm:text-7xl md:text-8xl">
+              {new Intl.DateTimeFormat(language, { hour: "numeric", minute: "2-digit", hour12: true, timeZone: data.timezone }).format(now)}
+            </p>
+            <p className="mt-4 text-xl text-muted-foreground sm:text-2xl md:text-3xl">
+              {formatDateLong(now, data.timezone, language)}
+            </p>
+          </header>
 
-        {trusted?.phone ? (
-          <section aria-labelledby="home-display-call-person">
-            <h2 id="home-display-call-person" className="text-lg font-semibold text-foreground">
-              {t("callTrustedPerson")}
-            </h2>
-            <a
-              href={`tel:${trusted.phone}`}
-              className="mt-4 flex min-h-[7rem] w-full items-center gap-5 rounded-3xl border-2 border-border bg-card px-6 py-6 text-left transition-colors hover:border-primary/40"
-            >
-              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-secondary text-foreground">
-                <Phone className="h-8 w-8" strokeWidth={1.7} aria-hidden="true" />
-              </span>
-              <span className="font-display text-2xl leading-snug text-foreground">{trusted.name}</span>
-            </a>
+          <section className="grid gap-5 sm:grid-cols-2 min-[840px]:landscape:grid-cols-1">
+            <div className="rounded-3xl border border-primary/30 bg-primary/[0.05] px-6 py-7 sm:px-7 sm:py-8">
+              <p className="text-lg font-semibold uppercase tracking-wide text-primary">{t("now")}</p>
+              <p className="mt-3 text-3xl font-medium leading-snug text-foreground md:text-4xl">
+                {currentThing ? currentThing.title : t("nothingPlanned")}
+              </p>
+            </div>
+            <div className="rounded-3xl border border-border bg-card px-6 py-7 sm:px-7 sm:py-8">
+              <p className="text-lg font-semibold uppercase tracking-wide text-muted-foreground">{t("next")}</p>
+              <p className="mt-3 text-3xl font-medium leading-snug text-foreground md:text-4xl">
+                {nextThing ? nextThing.title : t("nothingPlanned")}
+              </p>
+            </div>
           </section>
-        ) : null}
-      </section>
+        </div>
+
+        <div className="space-y-6">
+          {photoId && urls[photoId] ? (
+            <Image
+              src={urls[photoId]}
+              alt=""
+              className="aspect-[4/3] w-full rounded-3xl object-cover sm:aspect-[16/9]"
+            />
+          ) : null}
+
+          <CompanionCallCard heading={t("homeDisplayCallAda")} />
+
+          {trusted.length ? (
+            <section aria-labelledby="home-display-call-person">
+              <h2 id="home-display-call-person" className="text-lg font-semibold text-foreground">
+                {t("callTrustedPerson")}
+              </h2>
+              <ul className="mt-4 space-y-4">
+                {trusted.map((contact) => (
+                  <li key={contact.id}>
+                    <a
+                      href={`tel:${contact.phone}`}
+                      className="flex min-h-[7rem] w-full items-center gap-5 rounded-3xl border-2 border-border bg-card px-6 py-6 text-left transition-colors hover:border-primary/40"
+                    >
+                      <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-secondary text-foreground">
+                        <Phone className="h-8 w-8" strokeWidth={1.7} aria-hidden="true" />
+                      </span>
+                      <span className="font-display text-2xl leading-snug text-foreground">{contact.name}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </div>
+      </div>
 
       <footer className="flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-border bg-card px-5 py-4 text-base text-muted-foreground">
         {live ? (

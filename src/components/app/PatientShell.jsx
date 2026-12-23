@@ -17,18 +17,52 @@ const DESTINATIONS = [
 ];
 
 /**
- * The patient's shell: three destinations, very large touch targets, no
+ * The screens that have something real to do with more room: a second column
+ * of supporting content (Today, the home display) or a grid of cards that
+ * gains a column (memories, people, activities).
+ *
+ * Everything else — a single memory, help and contacts, about me, writing a
+ * memory, a voice check-in, an activity in progress — stays at reading width
+ * at every size. A stretched paragraph is harder to read, not better used, so
+ * those screens are deliberately not listed here. `/patient/memories/new` and
+ * `/patient/memories/$memoryId` sit under `/patient/memories`, so the match
+ * is on the exact path rather than a prefix.
+ */
+const WIDE_ROUTES = [
+  "/patient/today",
+  "/patient/home-display",
+  "/patient/memories",
+  "/patient/people",
+  "/patient/activities",
+];
+
+/**
+ * The patient's shell: six destinations, very large touch targets, no
  * management controls and no system chrome to interpret. The display
  * preferences are provided here so every patient screen shares them.
+ *
+ * Two device facts are handled here rather than per screen:
+ *
+ * - On a 320px phone six destinations in one row leave 53px each, and the
+ *   Hindi and Marathi labels ("माझ्या आठवणी", "गतिविधियाँ") do not fit in it.
+ *   Below 375px the bar becomes two rows of three, which doubles the width of
+ *   every label and hides nothing: Today and Help stay one tap away, in the
+ *   same place, always. This is a media query rather than `useViewport`
+ *   because the server renders at `mobile` — branching in JS would show the
+ *   six-across bar for one paint on the device that cannot take it.
+ * - The bar is fixed, so it sits over the home indicator unless it carries
+ *   `pb-safe` itself and the content above it is pushed clear with `pb-nav`.
  */
 export default function PatientShell({ children, role, spaces = [] }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { t } = useLanguage();
   const isCaregiverPreview = role && role !== "patient";
+  const wide = WIDE_ROUTES.includes(pathname.replace(/\/+$/, ""));
+  const container = wide ? "max-w-3xl lg:max-w-6xl" : "max-w-3xl";
 
   return (
     <PatientDisplayProvider>
-      <div className="patient-shell min-h-screen bg-background pb-32">
+      <div className="patient-shell min-h-dvh bg-background">
         <a
           href="#patient-main"
           // focus:min-h-11 and the inline-flex apply once it is visible: while
@@ -38,7 +72,17 @@ export default function PatientShell({ children, role, spaces = [] }) {
         >
           {t("skipToTodaySContent")}
         </a>
-        <header className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-3 px-5 pb-2 pt-6">
+        <header
+          className={cn(
+            // `px-safe`/`pt-safe` set padding outright, so they would wipe out
+            // the gutter rather than add to it. These keep the gutter and only
+            // grow it where the device actually intrudes — a notch beside the
+            // screen in landscape, the status bar in a standalone window.
+            "mx-auto flex w-full flex-wrap items-center justify-between gap-3 pb-2",
+            "px-[max(1.25rem,env(safe-area-inset-left,0px))] pt-[calc(1.5rem+env(safe-area-inset-top,0px))]",
+            container,
+          )}
+        >
           <Brand size="sm" to="/patient/today" />
           <div className="flex flex-wrap items-center justify-end gap-2">
             <PatientSpaceSwitcher spaces={spaces} />
@@ -60,12 +104,27 @@ export default function PatientShell({ children, role, spaces = [] }) {
           </div>
         </header>
 
-        <main id="patient-main" tabIndex="-1" className="mx-auto w-full max-w-3xl px-5 pb-6 pt-2">
+        <main
+          id="patient-main"
+          tabIndex="-1"
+          className={cn(
+            "mx-auto w-full px-[max(1.25rem,env(safe-area-inset-left,0px))] pb-nav pt-2",
+            container,
+          )}
+        >
           {children}
+          {/* Two rows of destinations below 375px are taller than `pb-nav`
+              clears on its own. A spacer is used rather than a second
+              padding rule so nothing has to win a specificity argument with
+              the hand-written `.pb-nav`. */}
+          <div aria-hidden="true" className="h-14 min-[375px]:hidden" />
         </main>
 
-        <nav aria-label={t("patientSections")} className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border bg-card">
-          <div className="mx-auto flex w-full max-w-3xl items-stretch">
+        <nav
+          aria-label={t("patientSections")}
+          className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border bg-card pb-safe"
+        >
+          <div className="mx-auto grid w-full max-w-3xl grid-cols-3 min-[375px]:flex min-[375px]:items-stretch">
             {DESTINATIONS.map((item) => {
               const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
               return (
@@ -74,12 +133,18 @@ export default function PatientShell({ children, role, spaces = [] }) {
                   to={item.to}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex min-h-[5.25rem] flex-1 flex-col items-center justify-center gap-1.5 px-2 py-3 text-[0.95rem] transition-colors",
+                    "flex min-h-[4.25rem] flex-col items-center justify-center gap-1 px-1 py-2 text-[0.95rem] transition-colors",
+                    "min-[375px]:min-h-[5.25rem] min-[375px]:flex-1 min-[375px]:gap-1.5 min-[375px]:px-2 min-[375px]:py-3",
                     active ? "bg-primary/[0.06] text-primary" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  <item.icon className="h-7 w-7" strokeWidth={1.7} aria-hidden="true" />
-                  <span className={cn("text-center leading-tight", active ? "font-semibold" : "font-medium")}>
+                  <item.icon className="h-7 w-7 shrink-0" strokeWidth={1.7} aria-hidden="true" />
+                  <span
+                    className={cn(
+                      "text-center text-[0.9rem] leading-tight min-[375px]:text-[0.95rem]",
+                      active ? "font-semibold" : "font-medium",
+                    )}
+                  >
                     {t(item.label)}
                   </span>
                   <span
