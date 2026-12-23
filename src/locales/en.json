@@ -1317,5 +1317,11 @@
   "proofNoAdsNoSelling": "No ads, no data selling",
   "proofAccessPerPerson": "Access set person by person",
   "proofThreeLanguages": "English, हिंदी, मराठी",
-  "proofTakeYourCopy": "Take your copy out any time"
+  "proofTakeYourCopy": "Take your copy out any time",
+  "navGroupDailyCare": "Daily care",
+  "navGroupFamily": "Family",
+  "navGroupInsights": "Insights",
+  "navGroupManage": "Manage",
+  "priorityShowAll": "All items",
+  "trendsPickMetric": "Choose one count to see"
 }

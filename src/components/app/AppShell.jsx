@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useSignOut } from "@/lib/useSignOut";
 import { can } from "@/lib/useCareSpace";
-import { pendingLabel } from "@/components/common/pendingLabel";
 import { useViewport } from "@/lib/useViewport";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/language";
@@ -19,17 +18,16 @@ import { useLanguage } from "@/lib/language";
  * caregiver with a narrow grant never sees an empty "Manage" heading hinting at
  * something they cannot reach.
  *
- * labelKey/fallback rather than a literal t() key: these four headings are not in
- * en.json yet (docs/pending-keys-caregiver.json), and reading them through a
- * variable keeps the literal-key coverage test honest about what it can see.
+ * labelKey rather than a literal t() call: the headings are rendered in a loop,
+ * so the key travels with the group it names.
  */
 const GROUPS = [
-  { key: "overview", labelKey: "overview", fallback: "Overview" },
-  { key: "daily", labelKey: "navGroupDailyCare", fallback: "Daily care" },
-  { key: "memories", labelKey: "caregiverMemories", fallback: "Memories" },
-  { key: "family", labelKey: "navGroupFamily", fallback: "Family" },
-  { key: "insights", labelKey: "navGroupInsights", fallback: "Insights" },
-  { key: "manage", labelKey: "navGroupManage", fallback: "Manage" },
+  { key: "overview", labelKey: "overview" },
+  { key: "daily", labelKey: "navGroupDailyCare" },
+  { key: "memories", labelKey: "caregiverMemories" },
+  { key: "family", labelKey: "navGroupFamily" },
+  { key: "insights", labelKey: "navGroupInsights" },
+  { key: "manage", labelKey: "navGroupManage" },
 ];
 
 function navItemsFor(membership) {
@@ -85,7 +83,7 @@ function NavList({ membership, onNavigate }) {
       {GROUPS.map((group) => {
         const groupItems = items.filter((item) => item.group === group.key);
         if (!groupItems.length) return null;
-        const heading = pendingLabel(t, group.labelKey, group.fallback);
+        const heading = t(group.labelKey);
         return (
           <div key={group.key} className="space-y-1" role="group" aria-labelledby={`nav-group-${group.key}`}>
             <h2
@@ -137,7 +135,7 @@ function NavRail({ membership }) {
       {GROUPS.map((group) => {
         const groupItems = items.filter((item) => item.group === group.key);
         if (!groupItems.length) return null;
-        const heading = pendingLabel(t, group.labelKey, group.fallback);
+        const heading = t(group.labelKey);
         return (
           <div key={group.key} role="group" aria-labelledby={`rail-group-${group.key}`}>
             <h2

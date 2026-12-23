@@ -1317,5 +1317,11 @@
   "proofNoAdsNoSelling": "जाहिरात नाही, माहितीची विक्री नाही",
   "proofAccessPerPerson": "प्रवेश प्रत्येक व्यक्तीनुसार",
   "proofThreeLanguages": "इंग्रजी, हिंदी, मराठी",
-  "proofTakeYourCopy": "तुमची प्रत कधीही घेऊन जा"
+  "proofTakeYourCopy": "तुमची प्रत कधीही घेऊन जा",
+  "navGroupDailyCare": "रोजची काळजी",
+  "navGroupFamily": "कुटुंब",
+  "navGroupInsights": "माहिती",
+  "navGroupManage": "व्यवस्थापन",
+  "priorityShowAll": "सर्व बाबी",
+  "trendsPickMetric": "पाहण्यासाठी एक मोजणी निवडा"
 }

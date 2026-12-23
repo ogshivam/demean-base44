@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { pendingLabel } from "@/components/common/pendingLabel";
 import { useLanguage } from "@/lib/language";
 
 // Parked in docs/pending-keys-caregiver.json. Read through a variable so the
@@ -40,7 +39,7 @@ export default function WeekBars({ weeks }) {
 
   return (
     <div className="space-y-4 rounded-3xl border border-border bg-card p-4 shadow-soft">
-      <div role="group" aria-label={pendingLabel(t, PICK_METRIC_KEY, "Choose one count to see")} className="flex flex-wrap gap-2">
+      <div role="group" aria-label={t(PICK_METRIC_KEY)} className="flex flex-wrap gap-2">
         {SERIES.map((series) => (
           <button
             key={series.key}

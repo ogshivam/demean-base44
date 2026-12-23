@@ -60,7 +60,7 @@ function useVoiceRecorder(onRecorded) {
 
 const EMPTY = { title: "", body: "", memory_date: "", people: "", place: "" };
 
-const draftKey = (requestId) => `demean-story-draft-${requestId || "blank"}`;
+const draftKey = (requestId) => `demean:story-draft:${requestId || "blank"}`;
 
 /**
  * A story half-written on a phone is the easiest thing in this app to lose: a

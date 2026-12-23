@@ -2,7 +2,6 @@ import { useState } from "react";
 import PriorityCard from "@/components/priority/PriorityCard";
 import { QUADRANTS } from "@/lib/priority-quadrants";
 import { cn } from "@/lib/utils";
-import { pendingLabel } from "@/components/common/pendingLabel";
 import { useLanguage } from "@/lib/language";
 
 /**
@@ -43,7 +42,7 @@ export default function PriorityList({ items, cardProps }) {
   }));
 
   const chips = [
-    { key: "all", label: pendingLabel(t, SHOW_ALL_KEY, "All items"), count: items.length },
+    { key: "all", label: t(SHOW_ALL_KEY), count: items.length },
     ...counts.map(({ quadrant, count }) => ({ key: quadrant.key, label: t(quadrant.titleKey), count })),
   ];
 
