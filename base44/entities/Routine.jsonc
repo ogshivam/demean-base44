@@ -42,6 +42,13 @@
       "type": "boolean",
       "default": true
     },
+    "calendar_event_id": {
+      "type": "string",
+      "description": "The Google Calendar event this routine is kept in step with, on the calendar of the caregiver who switched syncing on."
+    },
+    "calendar_synced_at": {
+      "type": "string"
+    },
     "created_by_name": {
       "type": "string"
     },
