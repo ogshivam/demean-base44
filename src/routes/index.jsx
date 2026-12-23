@@ -62,7 +62,7 @@ function WelcomePage() {
 
       {/* Horizontal padding carries the landscape notch inset: `px-safe` would
           replace the padding rather than add to it. */}
-      <header className="relative mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-[max(1.25rem,env(safe-area-inset-left))] py-4 sm:px-6 sm:py-7">
+      <header className="relative mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-[max(1.25rem,env(safe-area-inset-left))] py-3 sm:px-6 sm:py-7">
         <Brand />
         <div className="flex items-center gap-2">
           <Button
@@ -90,14 +90,14 @@ function WelcomePage() {
             <p className="text-[10px] uppercase tracking-[0.28em] text-muted-foreground">
               {t("heroEyebrowDementia")}
             </p>
-            <h1 className="mt-3 font-display text-[2rem] leading-[1.08] tracking-[-0.01em] text-foreground min-[375px]:text-[2.375rem] sm:mt-6 sm:text-5xl lg:text-6xl">
+            <h1 className="mt-3 font-display text-[1.75rem] leading-[1.08] tracking-[-0.01em] text-foreground min-[375px]:text-[2.375rem] sm:mt-6 sm:text-5xl lg:text-6xl">
               {t("heroHeadlineDementia")}
             </h1>
-            <p className="mt-4 max-w-prose text-[16px] leading-relaxed text-muted-foreground sm:mt-7 sm:max-w-md sm:text-[17px]">
+            <p className="mt-3 max-w-prose text-[15px] leading-6 text-muted-foreground min-[375px]:mt-4 min-[375px]:text-base min-[375px]:leading-relaxed sm:mt-7 sm:max-w-md sm:text-[17px]">
               {t("heroSubheadDementia")}
             </p>
 
-            <div className="mt-6 flex flex-col gap-3 sm:mt-10 sm:flex-row sm:items-center">
+            <div className="mt-5 flex flex-col gap-3 min-[375px]:mt-6 sm:mt-10 sm:flex-row sm:items-center">
               <Button
                 size="lg"
                 className="h-12 w-full rounded-full px-7 text-[15px] shadow-soft sm:w-auto"
