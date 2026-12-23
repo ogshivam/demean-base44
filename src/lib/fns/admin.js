@@ -5,6 +5,20 @@ import { requireAdmin } from "@/lib/server/access.server";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+// The admin screens read the same small sets on every visit. Holding the result
+// for a minute keeps that read from repeating for each visit; the admin check
+// itself still runs for every caller, before anything cached is touched.
+const CACHE_MS = 60_000;
+const readCache = new Map();
+
+async function cachedRead(key, read) {
+  const hit = readCache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.value;
+  const value = await read();
+  readCache.set(key, { at: Date.now(), value });
+  return value;
+}
+
 /**
  * Platform health only. Deliberately counts records — never reads a memory,
  * a photograph or a reminder, so an administrator has no patient content.
@@ -36,7 +50,9 @@ export const listPlatformUsers = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
     requireAdmin(context.user);
-    const users = await context.getBase44().asServiceRole.entities.User.list();
+    const users = await cachedRead("platform_users", () =>
+      context.getBase44().asServiceRole.entities.User.list(),
+    );
     return (users || []).slice(0, 300).map((user) => ({
       id: user.id,
       email: user.email || "",
@@ -77,9 +93,11 @@ export const listPlatformEvents = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
     requireAdmin(context.user);
-    const page = await context.getBase44().asServiceRole.entities.AuditLog.filter(
-      { care_space_id: "" },
-      { sort: "-created_date", limit: 100 },
+    const page = await cachedRead("platform_events", () =>
+      context.getBase44().asServiceRole.entities.AuditLog.filter(
+        { care_space_id: "" },
+        { sort: "-created_date", limit: 100 },
+      ),
     );
     return (page.items || []).map((entry) => ({
       id: entry.id,
