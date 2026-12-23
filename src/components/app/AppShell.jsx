@@ -18,7 +18,7 @@ import { useLanguage } from "@/lib/language";
  * caregiver with a narrow grant never sees an empty "Manage" heading hinting at
  * something they cannot reach.
  *
- * labelKey/fallback rather than t("literal"): these four headings are not in
+ * labelKey/fallback rather than a literal t() key: these four headings are not in
  * en.json yet (docs/pending-keys-caregiver.json), and reading them through a
  * variable keeps the literal-key coverage test honest about what it can see.
  */
