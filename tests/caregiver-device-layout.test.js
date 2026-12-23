@@ -90,6 +90,24 @@ test("the caregiver surfaces branch on useViewport, not lg:", () => {
   assert.match(read("src/components/app/AppShell.jsx"), /const rail = ready && name === "tablet"/);
 });
 
+// The phone list is the only way to move an item on a phone - there is no
+// drag there - so it must hand PriorityCard an onMove, or the menu never
+// renders and nothing on the board can be re-prioritised.
+test("the phone list can still move an item", () => {
+  const route = read("src/routes/_authed/caregiver/priority.jsx");
+  assert.match(route, /cardProps=\{\{ \.\.\.cardProps, onMove: moveItem \}\}/);
+  assert.match(read("src/components/priority/PriorityCard.jsx"), /const canMove = data\.can_edit && !!onMove && !done/);
+  // and the move still refuses without the grant
+  assert.match(route, /const moveItem = [\s\S]{0,80}if \(!data\?\.can_edit\) return;/);
+});
+
+// A caregiver in two care spaces must be able to leave this one at every width.
+test("every width offers the care-space switcher", () => {
+  const shell = read("src/components/app/AppShell.jsx");
+  assert.equal([...shell.matchAll(/<SpaceSwitcher membership=\{membership\} spaces=\{spaces\} \/>/g)].length, 3,
+    "sidebar, rail and drawer each render it");
+});
+
 // Every "Move to" entry rendered blank once QUADRANTS lost its `title` field.
 test("the Move to menu names the quadrants", () => {
   assert.match(read("src/components/priority/PriorityCard.jsx"), /t\(target\.titleKey\)/);

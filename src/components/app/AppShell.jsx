@@ -291,6 +291,14 @@ export default function AppShell({ membership, user, spaces = [], children }) {
       ) : null}
 
       <div className={cn(sidebar && "pl-64", rail && "pl-24")}>
+        {/* The rail has no room for the switcher, and a caregiver who helps in
+            two care spaces must still be able to leave this one. It sits above
+            the page instead of in the rail. */}
+        {rail ? (
+          <div className="border-b border-border/70 bg-sidebar/40 py-3">
+            <SpaceSwitcher membership={membership} spaces={spaces} />
+          </div>
+        ) : null}
         {drawer ? (
           <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-border/70 bg-background/90 px-5 py-3 backdrop-blur pt-safe">
             <Brand size="sm" to="/caregiver/dashboard" />

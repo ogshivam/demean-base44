@@ -184,10 +184,14 @@ function PriorityPage() {
             // 2x2 board needs two axes of space and a 360px screen has one.
             <PriorityList
               items={data.items.filter((item) => item.status !== "done")}
-              cardProps={cardProps}
+              // onMove, not plain cardProps: PriorityCard hides "Move to" when
+              // onMove is missing, and without it a phone had no drag and no
+              // menu - nothing on the board could be re-prioritised at all.
+              // moveItem still refuses when data.can_edit is false.
+              cardProps={{ ...cardProps, onMove: moveItem }}
             />
           ) : (
-          <div className="grid gap-5 md:grid-cols-2">
+          <div className="grid grid-cols-2 gap-5">
             {QUADRANTS.map((quadrant) => (
               <QuadrantColumn
                 key={quadrant.key}
