@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { base44 } from "@/api/base44Client";
 import { WEEKDAYS } from "@/lib/datetime";
 import { listMemories } from "@/lib/fns/memories";
 import { saveRoutine } from "@/lib/fns/routines";
@@ -100,6 +101,9 @@ export default function RoutineDialog({ open, onOpenChange, routine = null }) {
         },
       }),
     onSuccess: () => {
+      // Marketing count only: a new routine, never an edit, and nothing about
+      // its steps, its name or who added it.
+      if (!routine) base44.analytics.track({ eventName: "routine_created" });
       queryClient.invalidateQueries({ queryKey: ["routines"] });
       queryClient.invalidateQueries({ queryKey: ["today"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });

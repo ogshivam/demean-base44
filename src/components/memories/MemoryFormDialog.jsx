@@ -156,6 +156,9 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
       return createMemory({ data: payload });
     },
     onSuccess: () => {
+      // Marketing count only: a new memory, never an edit, and nothing about
+      // its content, its people or who saved it.
+      if (!memory) base44.analytics.track({ eventName: "caregiver_memory_created" });
       queryClient.invalidateQueries({ queryKey: ["memories"] });
       queryClient.invalidateQueries({ queryKey: ["memory"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });

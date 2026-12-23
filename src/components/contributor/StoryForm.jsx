@@ -107,6 +107,10 @@ export default function StoryForm({ onSubmit, busy = false, defaultTitle = "", r
         ...(requestId ? { request_id: requestId } : {}),
       });
 
+      // Marketing count only: a story sent for review, never a failed upload,
+      // and nothing about what was written or who wrote it.
+      base44.analytics.track({ eventName: "story_submitted" });
+
       setForm({ title: "", body: "", memory_date: "", people: "", place: "" });
       setPhotos([]);
       setAudio(null);
