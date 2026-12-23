@@ -115,22 +115,22 @@ function HomeDisplayPage() {
 
   return (
     <div className="space-y-6 pt-2" data-home-display="true">
-      {/* Two shapes, both of them this screen's real shape rather than a
-          phone layout given more room.
+      {/* A screen propped up in a room is not scrolled, so anything below the
+          fold is the same as absent. Measured with this shell's chrome
+          removed: on one column a tablet loses the people to call off the
+          bottom at 768x1024 and 820x1180 alike. From 768px up it therefore
+          splits in two whatever way up the device is — the time and the plan
+          on the left, the photograph, Ada and who to call on the right —
+          which brings all of it back above the fold at 768x1024, 820x1180,
+          1180x820 and 1440x900. One column stays the right answer on a phone,
+          which is held and scrolled like any other screen.
 
-          Portrait, any size: one tall column — clock, what is happening,
-          the photograph, who to call. Nothing to scroll past.
+          Being a width query rather than `useViewport`, turning the tablet
+          over re-lays it out with no re-render and no flicker.
 
-          Landscape on anything 840px and wider — a tablet on its side in a
-          kitchen, a laptop — splits into two halves that each fill the
-          height: time and the plan on the left, the photograph and the two
-          ways to reach a person on the right. `landscape:` is a media query,
-          so rotating the tablet changes it with no re-render and no flicker.
-
-          Neither shape shows health facts, plays anything on its own, or
-          animates: it is a screen propped up in a room, and it has to be
-          restful to be in the room with. */}
-      <div className="space-y-6 min-[840px]:landscape:grid min-[840px]:landscape:grid-cols-2 min-[840px]:landscape:items-start min-[840px]:landscape:gap-6 min-[840px]:landscape:space-y-0">
+          Nothing here shows health facts, plays on its own, or animates: it
+          has to be restful to share a room with. */}
+      <div className="space-y-6 md:grid md:grid-cols-2 md:items-start md:gap-6 md:space-y-0">
         <div className="space-y-6">
           <header className="rounded-3xl border border-border bg-card px-6 py-8 text-center sm:px-8 sm:py-10">
             <p className="font-display text-6xl font-semibold leading-none tabular-nums text-foreground sm:text-7xl md:text-8xl">
@@ -141,7 +141,7 @@ function HomeDisplayPage() {
             </p>
           </header>
 
-          <section className="grid gap-5 sm:grid-cols-2 min-[840px]:landscape:grid-cols-1">
+          <section className="grid gap-5 sm:grid-cols-2 md:grid-cols-1">
             <div className="rounded-3xl border border-primary/30 bg-primary/[0.05] px-6 py-7 sm:px-7 sm:py-8">
               <p className="text-lg font-semibold uppercase tracking-wide text-primary">{t("now")}</p>
               <p className="mt-3 text-3xl font-medium leading-snug text-foreground md:text-4xl">

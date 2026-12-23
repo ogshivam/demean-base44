@@ -390,9 +390,13 @@ function PatientTodayPage() {
         </aside>
       </div>
 
-      <NotificationSetup />
-      <NotificationPreferences initial={extras.data?.notification_preferences} />
-      <ReminderNudge reminders={data.reminders} timezone={data.timezone} />
+      {/* Settings are prose and controls, not a grid, so they stay at reading
+          width even where the two columns above them run to 1152px. */}
+      <div className="max-w-3xl space-y-8">
+        <NotificationSetup />
+        <NotificationPreferences initial={extras.data?.notification_preferences} />
+        <ReminderNudge reminders={data.reminders} timezone={data.timezone} />
+      </div>
     </div>
   );
 }

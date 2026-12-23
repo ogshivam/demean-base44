@@ -18,8 +18,9 @@ const DESTINATIONS = [
 
 /**
  * The screens that have something real to do with more room: a second column
- * of supporting content (Today, the home display) or a grid of cards that
- * gains a column (memories, people, activities).
+ * of supporting content (Today) or a grid of cards that gains a column
+ * (memories, people, activities). The home display is wider still and has
+ * its own branch below.
  *
  * Everything else — a single memory, help and contacts, about me, writing a
  * memory, a voice check-in, an activity in progress — stays at reading width
@@ -30,7 +31,6 @@ const DESTINATIONS = [
  */
 const WIDE_ROUTES = [
   "/patient/today",
-  "/patient/home-display",
   "/patient/memories",
   "/patient/people",
   "/patient/activities",
@@ -58,13 +58,55 @@ const WIDE_ROUTES = [
  *   one paint on exactly the devices that cannot take it.
  * - The bar is fixed, so it sits over the home indicator unless it carries
  *   `pb-safe` itself and the content above it is pushed clear with `pb-nav`.
+ *
+ * The home display is the one screen that drops the chrome. Measured on a
+ * tablet on its side (1180x820), the header and the bar together take 240px
+ * of an 820px screen and push the photograph and the people to call below
+ * the fold — and on a screen propped up in a room that nobody is holding,
+ * below the fold is the same as absent. It keeps one large labelled way back
+ * to Today so nobody is stranded on it.
  */
 export default function PatientShell({ children, role, spaces = [] }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { t } = useLanguage();
   const isCaregiverPreview = role && role !== "patient";
-  const wide = WIDE_ROUTES.includes(pathname.replace(/\/+$/, ""));
+  const route = pathname.replace(/\/+$/, "");
+  const wide = WIDE_ROUTES.includes(route);
   const container = wide ? "max-w-3xl lg:max-w-6xl" : "max-w-3xl";
+  const gutter = "px-[max(1.25rem,env(safe-area-inset-left,0px))]";
+
+  if (route === "/patient/home-display") {
+    return (
+      <PatientDisplayProvider>
+        <div className="patient-shell min-h-dvh bg-background">
+          <main
+            id="patient-main"
+            tabIndex="-1"
+            className={cn(
+              "mx-auto w-full max-w-6xl pt-[calc(0.5rem+env(safe-area-inset-top,0px))]",
+              "pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]",
+              gutter,
+            )}
+          >
+            {/* The one control on an ambient screen, and it is at the top
+                rather than after the content: measured on a tablet on its
+                side the page still runs past the fold, and a way back that
+                has to be scrolled to is a way back nobody finds. */}
+            <div className="flex justify-end">
+              <Link
+                to="/patient/today"
+                className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-border bg-card px-6 text-lg font-semibold text-foreground transition-colors hover:border-primary/40"
+              >
+                <Sun className="h-6 w-6 text-primary" strokeWidth={1.7} aria-hidden="true" />
+                {t("today")}
+              </Link>
+            </div>
+            {children}
+          </main>
+        </div>
+      </PatientDisplayProvider>
+    );
+  }
 
   return (
     <PatientDisplayProvider>
@@ -85,7 +127,8 @@ export default function PatientShell({ children, role, spaces = [] }) {
             // grow it where the device actually intrudes — a notch beside the
             // screen in landscape, the status bar in a standalone window.
             "mx-auto flex w-full flex-wrap items-center justify-between gap-3 pb-2",
-            "px-[max(1.25rem,env(safe-area-inset-left,0px))] pt-[calc(1.5rem+env(safe-area-inset-top,0px))]",
+            gutter,
+            "pt-[calc(1.5rem+env(safe-area-inset-top,0px))]",
             container,
           )}
         >
@@ -114,7 +157,8 @@ export default function PatientShell({ children, role, spaces = [] }) {
           id="patient-main"
           tabIndex="-1"
           className={cn(
-            "mx-auto w-full px-[max(1.25rem,env(safe-area-inset-left,0px))] pb-nav pt-2",
+            "mx-auto w-full pb-nav pt-2",
+            gutter,
             container,
           )}
         >
