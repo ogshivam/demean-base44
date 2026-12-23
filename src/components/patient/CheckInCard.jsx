@@ -20,10 +20,16 @@ const MOODS = [
  * A daily check-in the patient chooses to share. Nothing is scored, summarised
  * or inferred — it is simply a few words their family can read.
  */
-export default function CheckInCard() {
+export default function CheckInCard({ initial }) {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
-  const { data, isError, refetch } = useQuery({ queryKey: ["checkin"], queryFn: () => getCheckIn() });
+  // Today hands this card today's check-in with the rest of the day, so the
+  // card does not open a request of its own just to learn it has nothing to show.
+  const { data, isError, refetch } = useQuery({
+    queryKey: ["checkin"],
+    queryFn: () => getCheckIn(),
+    initialData: initial,
+  });
   const [mood, setMood] = useState("");
   const [note, setNote] = useState("");
   const [shared, setShared] = useState(true);

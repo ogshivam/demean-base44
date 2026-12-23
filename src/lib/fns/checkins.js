@@ -3,19 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { entityPages } from "@/lib/entity-pages";
 import { audit, requireActiveMember, requireMember, zonedNow } from "@/lib/server/access.server";
-
-const shape = (row) =>
-  row
-    ? {
-        id: row.id,
-        on_date: row.on_date || "",
-        mood: row.mood || "okay",
-        note: row.note || "",
-        shared: row.shared !== false,
-        created_by_name: row.created_by_name || "",
-        created_date: row.created_date,
-      }
-    : null;
+import { checkInShape as shape, readCheckIn } from "@/lib/server/today-payload.server";
 
 /** Today's check-in for the person signed in, in the care space's own day. */
 export const getCheckIn = createServerFn({ method: "POST" })
@@ -23,20 +11,7 @@ export const getCheckIn = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
-    const db = base44.asServiceRole.entities;
-    const today = zonedNow(access.space.timezone || "UTC").date;
-
-    const rows = await db.CheckIn.filter({
-      care_space_id: access.space.id,
-      member_id: access.member.id,
-      on_date: today,
-    });
-
-    return {
-      date: today,
-      can_check_in: access.can("checkins", "create"),
-      entry: shape(rows[0]),
-    };
+    return readCheckIn(base44, access);
   });
 
 /** One check-in per person per day; saving again simply updates today's. */

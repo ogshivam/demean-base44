@@ -2,6 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireUser } from "@/lib/auth-middleware";
 import { isScheduledOn } from "@/lib/scheduled-today";
 import { fail, requireActiveMember, zonedNow } from "@/lib/server/access.server";
+import {
+  readCheckIn,
+  readCompanionVoiceSetup,
+  readNotificationPreferences,
+  readReminderDrafts,
+} from "@/lib/server/today-payload.server";
 import { occursOn } from "@/lib/recurrence";
 import { pickRoutineLog } from "@/lib/routine-log-pick";
 import { reminderDeliveryUnconfirmed } from "@/lib/reminder-due";
@@ -176,6 +182,39 @@ export const getToday = createServerFn({ method: "POST" })
         routines: access.can("routines", "acknowledge"),
         memories: canMemories,
       },
+    };
+  });
+
+/**
+ * The small things Today shows besides the day itself: today's check-in, this
+ * person's notification choices, whether the companion may be offered, and any
+ * reminder the companion wrote down.
+ *
+ * One call, one access resolution. They used to be four separate server
+ * functions — each re-resolving access, then reading one collection — so a
+ * single screen load cost four times the reads and opening Today a few times in
+ * a minute tripped the platform's per-caller collection limit. The four still
+ * have their own functions for the screens that need just one of them.
+ */
+export const getTodayExtras = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    const base44 = context.getBase44();
+    const access = await requireActiveMember(base44, context.user);
+    if (!canOpenPatientToday(access.role)) throw fail(403, "This view is not available.");
+
+    const [checkIn, notificationPreferences, companionVoice, reminderDrafts] = await Promise.all([
+      readCheckIn(base44, access),
+      readNotificationPreferences(base44, access, context.user),
+      readCompanionVoiceSetup(base44, access),
+      readReminderDrafts(base44, access, context.user),
+    ]);
+
+    return {
+      checkIn,
+      notification_preferences: notificationPreferences,
+      companion_voice: companionVoice,
+      reminder_drafts: reminderDrafts,
     };
   });
 

@@ -20,7 +20,7 @@ test("the invitation to talk links into the conversation, not just the screen", 
 test("Today accepts the flag the invitation sends, and ignores anything else", () => {
   assert.match(today, /validateSearch/);
   assert.match(today, /search\?\.call === "1"/);
-  assert.match(today, /<CompanionCallCard autoStart=\{call\} \/>/);
+  assert.match(today, /<CompanionCallCard autoStart=\{call\}/);
 });
 
 test("the search validator survives its own output", () => {

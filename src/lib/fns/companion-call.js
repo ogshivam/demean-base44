@@ -9,6 +9,8 @@ import { DEFAULT_TOPICS, briefFromFacts } from "@/lib/companion-facts";
 import { buildCompanionFacts } from "@/lib/server/companion-facts.server";
 import { inferCallPurpose, purposeContextLine } from "@/lib/companion-persona";
 import { overAiLimit, recordAiJob } from "@/lib/server/ai-job.server";
+import { preferredName, scheduleDefaults, scheduleFor } from "@/lib/server/companion-schedule.server";
+import { readCompanionVoiceSetup } from "@/lib/server/today-payload.server";
 
 // How many spoken calls one person may open in an hour. A call that ends
 // early, or one they restart because they lost the thread, must not count
@@ -19,18 +21,6 @@ const CALLS_PER_HOUR = 30;
 // and the person has not turned it away; every call is recorded as a session so
 // the cost and the outcome are visible, and nothing spoken is stored unless the
 // person chooses to keep it.
-
-const scheduleDefaults = {
-  enabled: false,
-  voice_enabled: false,
-  time_of_day: "10:00",
-  days_of_week: [0, 1, 2, 3, 4, 5, 6],
-  quiet_start: "21:00",
-  quiet_end: "07:00",
-  patient_opt_out: false,
-  invite_enabled: false,
-  invite_time: "10:00",
-};
 
 const denied = (message, status = 403) => Object.assign(new Error(message), { status });
 
@@ -85,14 +75,6 @@ async function closeAbandonedCalls(db, { careSpaceId, userId }) {
   }
 }
 
-async function scheduleFor(base44, careSpaceId) {
-  const rows = await base44.asServiceRole.entities.CheckInSchedule.filter(
-    { care_space_id: careSpaceId },
-    { limit: 1 },
-  );
-  return { ...scheduleDefaults, ...(rows.items?.[0] || {}) };
-}
-
 /**
  * The one sentence the last kept conversation left behind, so this one does not
  * open cold. Only a conversation the person chose to keep ever wrote one, so
@@ -128,40 +110,13 @@ async function lastOpeningNote(db, { careSpaceId, userId }) {
   return null;
 }
 
-async function preferredName(base44, careSpaceId) {
-  const rows = await base44.asServiceRole.entities.PatientProfile.filter(
-    { care_space_id: careSpaceId },
-    { limit: 1 },
-  );
-  const profile = rows.items?.[0] || {};
-  return profile.profile_reviewed_at ? (profile.preferred_name || profile.full_name || "").trim() : "";
-}
-
 /** What the Today screen needs to decide whether to offer the card at all. */
 export const getCompanionVoiceSetup = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
-    const [schedule, name] = await Promise.all([
-      scheduleFor(base44, access.space.id),
-      access.can("contacts", "view") ? preferredName(base44, access.space.id) : "",
-    ]);
-    const voice = base44.asServiceRole?.voice;
-    return {
-      caregiver_enabled: schedule.voice_enabled === true,
-      invite_enabled: schedule.invite_enabled === true,
-      invite_time: schedule.invite_time || "10:00",
-      // So the settings screen can say when the chosen time is a time nothing
-      // will ever arrive at. The invitation honours quiet hours.
-      quiet_start: schedule.quiet_start || "21:00",
-      quiet_end: schedule.quiet_end || "07:00",
-      patient_opt_out: schedule.patient_opt_out === true,
-      enabled: schedule.voice_enabled === true && schedule.patient_opt_out !== true,
-      patient_name: name,
-      can_manage: access.member.role === "owner" || access.member.role === "caregiver",
-      available: typeof voice?.createSession === "function",
-    };
+    return readCompanionVoiceSetup(base44, access);
   });
 
 /** The family's consent for spoken conversations. Owner or caregiver only. */

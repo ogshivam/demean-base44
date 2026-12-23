@@ -14,12 +14,18 @@ import QueryError from "@/components/common/QueryError";
  * the platform's voice session is actually available — so a person never meets
  * a button that cannot work.
  */
-export default function CompanionCallCard({ question = "", heading = "", autoStart = false }) {
+export default function CompanionCallCard({ question = "", heading = "", autoStart = false, initial }) {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [started, setStarted] = useState(false);
-  const { data, isError, refetch } = useQuery({ queryKey: ["companion-voice"], queryFn: () => getCompanionVoiceSetup() });
+  // Today brings the setup with the rest of the day, so whether the card shows
+  // at all is known without a request of its own.
+  const { data, isError, refetch } = useQuery({
+    queryKey: ["companion-voice"],
+    queryFn: () => getCompanionVoiceSetup(),
+    initialData: initial,
+  });
 
   // Tapping the "A minute to talk?" notification should land on the
   // conversation, not on a screen with a button to find. The dialog is opened

@@ -81,13 +81,18 @@ export async function loadAccess(base44, user) {
   const space = await db.CareSpace.get(member.care_space_id).catch(() => null);
   if (!space) return null;
 
+  // Only a caregiver's permissions come from grants: an owner may do
+  // everything, and a patient or contributor is decided by their role alone
+  // (see PATIENT_ACTIONS / CONTRIBUTOR_ACTIONS in permissions.js). Reading the
+  // grant list for those roles spent a collection read on every request and
+  // could never change the answer.
   const grants =
-    member.role === "owner"
-      ? []
-      : (await db.PermissionGrant.filter({ member_id: member.id, archived: { $ne: true } })).map((grant) => ({
+    member.role === "caregiver"
+      ? (await db.PermissionGrant.filter({ member_id: member.id, archived: { $ne: true } })).map((grant) => ({
           resource_type: grant.resource_type,
           allowed_actions: grant.allowed_actions || [],
-        }));
+        }))
+      : [];
 
   const membership = { role: member.role, grants };
   return {

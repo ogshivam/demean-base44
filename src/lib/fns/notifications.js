@@ -3,35 +3,15 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { audit, requireActiveMember } from "@/lib/server/access.server";
 
-import { NOTIFICATION_TYPES, NOTIFICATION_TYPE_KEYS } from "@/lib/notification-types";
-
-const defaults = {
-  enabled: true,
-  types: NOTIFICATION_TYPES.map((type) => type.key),
-  quiet_start: "21:00",
-  quiet_end: "07:00",
-  patient_paused: false,
-};
+import { NOTIFICATION_TYPE_KEYS } from "@/lib/notification-types";
+import { readNotificationPreferences } from "@/lib/server/today-payload.server";
 
 export const getNotificationPreferences = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
-    const rows = await base44.asServiceRole.entities.NotificationPreference.filter(
-      { care_space_id: access.space.id, user_id: context.user.id },
-      { limit: 1 },
-    );
-    const row = rows.items?.[0];
-    return {
-      role: access.role,
-      enabled: row ? row.enabled !== false : defaults.enabled,
-      types: Array.isArray(row?.types) ? row.types : defaults.types,
-      quiet_start: row?.quiet_start || defaults.quiet_start,
-      quiet_end: row?.quiet_end || defaults.quiet_end,
-      patient_paused: row?.patient_paused === true,
-      saved: !!row,
-    };
+    return readNotificationPreferences(base44, access, context.user);
   });
 
 export const saveNotificationPreferences = createServerFn({ method: "POST" })

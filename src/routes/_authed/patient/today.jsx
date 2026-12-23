@@ -18,7 +18,7 @@ import { formatDateLong } from "@/lib/datetime";
 import { acknowledgeReminder, snoozeReminder } from "@/lib/fns/reminders";
 import GuidedRoutineView from "@/components/patient/routines/GuidedRoutineView";
 import { askForHelp, completeRoutine, saveGuidedStep, snoozeRoutine } from "@/lib/fns/routine-log";
-import { getToday } from "@/lib/fns/today";
+import { getToday, getTodayExtras } from "@/lib/fns/today";
 import { useCareSpace } from "@/lib/useCareSpace";
 import { useMediaUrls } from "@/lib/useMediaUrls";
 import { useOfflineCopy } from "@/lib/useOfflineCopy";
@@ -64,6 +64,16 @@ function PatientTodayPage() {
     // it, and the interval above keeps a resting screen fresh.
     staleTime: 120_000,
   });
+  // The check-in, notification choices, the companion card's setup and any
+  // reminder the companion wrote down arrive together, in one call. As four
+  // separate calls they re-resolved access four times per screen load, and
+  // opening Today a few times in a minute was enough to be refused.
+  const extras = useQuery({
+    queryKey: ["today-extras"],
+    queryFn: () => getTodayExtras(),
+    staleTime: 120_000,
+  });
+
   // The saved copy belongs to one account in one care space; until both are
   // known it is neither read nor written.
   const scope =
@@ -292,11 +302,18 @@ function PatientTodayPage() {
         />
       ) : null}
 
-      <CompanionCallCard autoStart={call} />
+      {/* Held until the one call that carries them answers, so no card opens a
+          request of its own on the way in. If that call fails, they fall back
+          to asking for themselves. */}
+      {extras.isLoading ? null : (
+        <>
+          <CompanionCallCard autoStart={call} initial={extras.data?.companion_voice} />
 
-      <CompanionReminderDraftCard />
+          <CompanionReminderDraftCard initial={extras.data?.reminder_drafts} />
 
-      <CheckInCard />
+          <CheckInCard initial={extras.data?.checkIn} />
+        </>
+      )}
 
       {data.can.memories ? (
         <section aria-labelledby="today-memory">
@@ -361,7 +378,7 @@ function PatientTodayPage() {
       </section>
 
       <NotificationSetup />
-      <NotificationPreferences />
+      <NotificationPreferences initial={extras.data?.notification_preferences} />
       <ReminderNudge reminders={data.reminders} timezone={data.timezone} />
     </div>
   );

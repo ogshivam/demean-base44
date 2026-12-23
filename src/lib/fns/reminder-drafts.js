@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { fail, requireActiveMember } from "@/lib/server/access.server";
+import { readReminderDrafts } from "@/lib/server/today-payload.server";
 
 /**
  * A reminder the spoken companion wrote down.
@@ -16,30 +17,7 @@ export const listReminderDrafts = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const base44 = context.getBase44();
     const access = await requireActiveMember(base44, context.user);
-    const page = await base44.asServiceRole.entities.ReminderDraft.filter(
-      { care_space_id: access.space.id, user_id: context.user.id, status: "proposed" },
-      { sort: "-created_date", limit: 5 },
-    );
-
-    return {
-      can_create: access.can("reminders", "create"),
-      items: (page.items || []).map((draft) => ({
-        id: draft.id,
-        title: draft.title || "",
-        note: draft.note || "",
-        spoken_text: draft.spoken_text || "",
-        time_of_day: draft.time_of_day || "",
-        recurrence: draft.recurrence || "once",
-        weekday: draft.weekday ?? 1,
-        month_day: draft.month_day || 0,
-        interval_unit: draft.interval_unit || "days",
-        interval_count: draft.interval_count || 1,
-        date: draft.date || "",
-        priority: draft.priority || "normal",
-        source: draft.source || "voice",
-        created_date: draft.created_date || "",
-      })),
-    };
+    return readReminderDrafts(base44, access, context.user);
   });
 
 export const resolveReminderDraft = createServerFn({ method: "POST" })

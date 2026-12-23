@@ -12,12 +12,15 @@ import QueryError from "@/components/common/QueryError";
 import { useLanguage } from "@/lib/language";
 
 /** What this person hears about, and when nothing should arrive at all. */
-export default function NotificationPreferences({ className = "" }) {
+export default function NotificationPreferences({ className = "", initial }) {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
+  // Today brings these choices with the rest of the day; the settings screen
+  // passes nothing and the card asks for itself.
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["notification-preferences"],
     queryFn: () => getNotificationPreferences(),
+    initialData: initial,
   });
 
   const [form, setForm] = useState({ enabled: true, types: [], quiet_start: "21:00", quiet_end: "07:00" });

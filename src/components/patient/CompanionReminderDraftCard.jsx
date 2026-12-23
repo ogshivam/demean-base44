@@ -36,10 +36,16 @@ function repeatWords(draft, t, language) {
  * away. Saving goes through the same server path as any other reminder, with a
  * request id, so a retry cannot create it twice.
  */
-export default function CompanionReminderDraftCard() {
+export default function CompanionReminderDraftCard({ initial }) {
   const { t, language } = useLanguage();
   const queryClient = useQueryClient();
-  const { data, isError, refetch } = useQuery({ queryKey: ["reminder-drafts"], queryFn: () => listReminderDrafts() });
+  // Today brings any draft with the rest of the day; on other screens the card
+  // still asks for itself.
+  const { data, isError, refetch } = useQuery({
+    queryKey: ["reminder-drafts"],
+    queryFn: () => listReminderDrafts(),
+    initialData: initial,
+  });
   const draft = data?.items?.[0] || null;
 
   const [title, setTitle] = useState("");
