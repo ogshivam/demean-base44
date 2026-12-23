@@ -51,7 +51,7 @@ const shape = (record, spaceName) => ({
 });
 
 async function countContents(db, spaceId) {
-  const [memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts, health, reminderRequests, careObservations, functioningActivities, functioningLogs, activitySessions] =
+  const [memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts, health, reminderRequests, careObservations, functioningActivities, functioningLogs, activitySessions, addresses, responsibilities, storyRequests, reminderDrafts, calendarLinks, insights, suggestions, consents, invitations, profiles, grants] =
     await Promise.all([
     db.Memory.count({ care_space_id: spaceId }),
     db.MemoryAsset.count({ care_space_id: spaceId }),
@@ -84,8 +84,21 @@ async function countContents(db, spaceId) {
     // erasure could report "nothing remains" while every session was still
     // readable - the same gap the records above were added to close.
     db.ActivitySession.count({ care_space_id: spaceId }),
+    // Added after a coverage audit found them in no erasure path at all.
+    // CareAddress is the sharpest of these: it is where the person lives.
+    db.CareAddress.count({ care_space_id: spaceId }),
+    db.Responsibility.count({ care_space_id: spaceId }),
+    db.StoryRequest.count({ care_space_id: spaceId }),
+    db.ReminderDraft.count({ care_space_id: spaceId }),
+    db.CalendarEventLink.count({ care_space_id: spaceId }),
+    db.AIInsight.count({ care_space_id: spaceId }),
+    db.AISuggestion.count({ care_space_id: spaceId }),
+    db.ConsentRecord.count({ care_space_id: spaceId }),
+    db.Invitation.count({ care_space_id: spaceId }),
+    db.PatientProfile.count({ care_space_id: spaceId }),
+    db.PermissionGrant.count({ care_space_id: spaceId }),
   ]);
-  return { memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts, health, reminderRequests, careObservations, functioningActivities, functioningLogs, activitySessions };
+  return { memories, media, reminders, routines, priority, tags, members, stories, storyMedia, checkins, routineLogs, voiceCheckins, agentSessions, checkinSchedules, notificationPreferences, observations, aiJobs, contacts, health, reminderRequests, careObservations, functioningActivities, functioningLogs, activitySessions, addresses, responsibilities, storyRequests, reminderDrafts, calendarLinks, insights, suggestions, consents, invitations, profiles, grants };
 }
 
 const listOf = (counts) =>
@@ -146,6 +159,7 @@ async function eraseAccount(base44, request) {
   await db.AgentSession.deleteMany(personal);
   await db.CheckIn.deleteMany(personal);
   await db.NotificationPreference.deleteMany(personal);
+  await db.CalendarEventLink.deleteMany(personal);
 
   // Their email address also sits on the two trails that must survive, because
   // the record *that* something happened is not theirs to erase. So the trails
@@ -193,12 +207,13 @@ async function scrubActorEmail(entity, db, request) {
 async function countPersonal(db, request) {
   const mine = { care_space_id: request.care_space_id, user_id: request.requester_user_id };
   const actor = { care_space_id: request.care_space_id, actor_user_id: request.requester_user_id, actor_email: { $ne: "" } };
-  const [voiceCheckins, agentSessions, checkins, notificationPreferences, notifications, push, auditEmails, aiJobEmails] =
+  const [voiceCheckins, agentSessions, checkins, notificationPreferences, calendarLinks, notifications, push, auditEmails, aiJobEmails] =
     await Promise.all([
       db.VoiceCheckIn.count(mine),
       db.AgentSession.count(mine),
       db.CheckIn.count(mine),
       db.NotificationPreference.count(mine),
+      db.CalendarEventLink.count(mine),
       db.Notification.count(mine),
       db.PushSubscription.count(mine),
       db.AuditLog.count(actor).catch(() => 0),
@@ -207,6 +222,7 @@ async function countPersonal(db, request) {
   const counts = {
     "spoken check-ins": voiceCheckins,
     "companion conversations": agentSessions,
+    "calendar links to your own Google Calendar": calendarLinks,
     "daily check-ins": checkins,
     "notification choices": notificationPreferences,
     notifications,
@@ -270,6 +286,11 @@ async function eraseCareSpace(base44, request) {
   deleted.functioningActivities = await wipe(db.FunctioningActivity, { care_space_id: spaceId });
   deleted.functioningLogs = await wipe(db.FunctioningLog, { care_space_id: spaceId });
   deleted.activitySessions = await wipe(db.ActivitySession, { care_space_id: spaceId });
+  deleted.addresses = await wipe(db.CareAddress, { care_space_id: spaceId });
+  deleted.responsibilities = await wipe(db.Responsibility, { care_space_id: spaceId });
+  deleted.storyRequests = await wipe(db.StoryRequest, { care_space_id: spaceId });
+  deleted.reminderDrafts = await wipe(db.ReminderDraft, { care_space_id: spaceId });
+  deleted.calendarLinks = await wipe(db.CalendarEventLink, { care_space_id: spaceId });
 
   // The history is erased with everything else, except the erasure trail
   // itself: the record that this happened, and why, is kept.

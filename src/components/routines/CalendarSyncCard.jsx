@@ -55,9 +55,17 @@ export default function CalendarSyncCard() {
       await clearCalendarSync();
       await base44.connectors.disconnectAppUser(GOOGLE_CALENDAR_CONNECTOR_ID);
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["calendar-sync"] });
-      toast.success("Your Google Calendar is no longer connected.");
+      // Never "all gone" when some events are still there: `ok` is false while
+      // any removal is outstanding.
+      if (result?.ok === false) {
+        toast.message(
+          `Disconnected, but ${result.pending_removal} event${result.pending_removal === 1 ? "" : "s"} could not be removed from your calendar. Reconnect and sync to try again, or delete them yourself.`,
+        );
+      } else {
+        toast.success("Your Google Calendar is no longer connected.");
+      }
     },
     onError: (err) => setError(err?.message || "The calendar could not be disconnected just now."),
   });
@@ -98,6 +106,12 @@ export default function CalendarSyncCard() {
                 : "Connected. Sync to add the planned routines to your own calendar."
               : "Keep these routines in your own Google Calendar, alongside everything else in your day."}
           </p>
+          {data.pending_removal ? (
+            <p role="status" className="mt-2 text-sm text-warm-foreground">
+              {data.pending_removal} event{data.pending_removal === 1 ? "" : "s"} could not be removed from your calendar yet. Syncing again will try once more.
+            </p>
+          ) : null}
+
           {data.connected && data.last_synced_at ? (
             <p className="mt-1 text-xs text-muted-foreground">Last synced {when(data.last_synced_at)} UTC</p>
           ) : null}

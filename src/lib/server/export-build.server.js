@@ -105,7 +105,7 @@ export async function buildExport(base44, access) {
   const db = base44.asServiceRole.entities;
   const spaceId = access.space.id;
 
-  const [memoryPage, assetPage, reminderPage, routinePage, priorityPage, tagPage, memberPage, profilePage, consentPage, activityPage, contactPage, healthPage, observationPage, functioningActivityPage, functioningLogPage, activitySessionPage] =
+  const [memoryPage, assetPage, reminderPage, routinePage, priorityPage, tagPage, memberPage, profilePage, consentPage, activityPage, contactPage, healthPage, observationPage, functioningActivityPage, functioningLogPage, activitySessionPage, addressPage, responsibilityPage, storyRequestPage] =
     await Promise.all([
       db.Memory.filter({ care_space_id: spaceId }, { sort: "created_date", limit: 500 }),
       db.MemoryAsset.filter({ care_space_id: spaceId }, { sort: "position", limit: 800 }),
@@ -129,6 +129,12 @@ export async function buildExport(base44, access) {
     // out is incomplete: they are a record of the person's own participation,
     // and nothing else in the archive carries them.
     db.ActivitySession.filter({ care_space_id: spaceId }, { sort: "-started_at", limit: 1000 }),
+    // A coverage audit found these in no export at all. An archive that leaves
+    // out where the person lives, what the family asked of each other and what
+    // was asked for is not the copy this promises.
+    db.CareAddress.filter({ care_space_id: spaceId }, { sort: "position", limit: 50 }),
+    db.Responsibility.filter({ care_space_id: spaceId }, { sort: "-created_date", limit: 500 }),
+    db.StoryRequest.filter({ care_space_id: spaceId }, { sort: "-created_date", limit: 300 }),
     ]);
 
   const memories = memoryPage.items || [];
@@ -146,6 +152,9 @@ export async function buildExport(base44, access) {
   const functioningActivities = functioningActivityPage.items || [];
   const functioningLogs = functioningLogPage.items || [];
   const activitySessions = activitySessionPage.items || [];
+  const addresses = addressPage.items || [];
+  const responsibilities = responsibilityPage.items || [];
+  const storyRequests = storyRequestPage.items || [];
   const functioningNames = new Map(functioningActivities.map((activity) => [activity.id, activity.name || ""]));
 
   const assetsByMemory = new Map();
@@ -202,6 +211,9 @@ export async function buildExport(base44, access) {
     care_observations: observations.length,
     functioning_records: functioningLogs.length,
     activity_sessions: activitySessions.length,
+    addresses: addresses.length,
+    responsibilities: responsibilities.length,
+    story_requests: storyRequests.length,
   };
 
   const usedFolders = new Set();
@@ -439,6 +451,51 @@ export async function buildExport(base44, access) {
         row.assistance_needed || "",
         row.context || "",
         row.created_by_name || "",
+      ]),
+    ),
+  );
+  zip.add(
+    "addresses.csv",
+    toCsv(
+      ["Label", "Address", "Reviewed", "Visible to the patient", "Archived"],
+      addresses.map((row) => [
+        row.label || "",
+        row.address || "",
+        row.reviewed_at ? readableTimestamp(row.reviewed_at) : "",
+        row.patient_visible === false ? "no" : "yes",
+        row.archived ? "yes" : "no",
+      ]),
+    ),
+  );
+  zip.add(
+    "responsibilities.csv",
+    toCsv(
+      ["Asked", "Title", "Detail", "Asked of", "Asked by", "Due", "State", "Completed", "Note"],
+      responsibilities.map((row) => [
+        readableTimestamp(row.created_date),
+        row.title || "",
+        row.detail || "",
+        row.assigned_name || "",
+        row.requested_by_name || "",
+        row.due_date || "",
+        row.status || "",
+        row.completed_at ? readableTimestamp(row.completed_at) : "",
+        row.completion_note || "",
+      ]),
+    ),
+  );
+  zip.add(
+    "story-requests.csv",
+    toCsv(
+      ["Asked", "What was asked for", "Kind", "Asked of", "Asked by", "Note", "State"],
+      storyRequests.map((row) => [
+        readableTimestamp(row.created_date),
+        row.title || "",
+        row.kind || "",
+        row.target_name || "",
+        row.requested_by_name || "",
+        row.note || "",
+        row.status || "",
       ]),
     ),
   );

@@ -66,13 +66,46 @@ export async function removeRoutineForUser(base44, { space, user, routineId }) {
     user_id: user.id,
     routine_id: routineId,
   });
-  if (!links.length) return;
+  if (!links.length) return { removed: 0, pending: 0 };
   const connection = await calendarConnection(base44);
-  if (connection) {
-    for (const link of links) {
-      // A failure here must not stop the link from being forgotten.
-      await deleteCalendarEvent(connection.accessToken, link.event_id).catch(() => {});
+  return removeLinks(base44, connection, links);
+}
+
+/**
+ * Take a set of links off the caregiver's calendar, and say honestly which
+ * ones actually went.
+ *
+ * The earlier version swallowed every delete failure and removed the link
+ * regardless, so a refused delete left the event sitting in the caregiver's
+ * calendar with nothing left that knew about it - and the call still reported
+ * success. A link whose delete fails is kept and marked instead, so the next
+ * sync tries again and the screen can say it is still pending.
+ *
+ * `deleteCalendarEvent` already treats 404/410 as removed: an event the
+ * caregiver deleted by hand is not a failure.
+ */
+export async function removeLinks(base44, connection, links) {
+  const db = base44.asServiceRole.entities;
+  const removed = [];
+  const failed = [];
+  for (const link of links) {
+    if (!connection) {
+      failed.push({ link, reason: "not connected" });
+      continue;
+    }
+    try {
+      await deleteCalendarEvent(connection.accessToken, link.event_id);
+      removed.push(link.id);
+    } catch (error) {
+      failed.push({ link, reason: String(error?.message || "removal failed").slice(0, 200) });
     }
   }
-  await db.CalendarEventLink.deleteMany({ id: { $in: links.map((link) => link.id) } });
+  if (removed.length) await db.CalendarEventLink.deleteMany({ id: { $in: removed } });
+  if (failed.length) {
+    const stamp = new Date().toISOString();
+    await db.CalendarEventLink.bulkUpdate(
+      failed.map((item) => ({ id: item.link.id, remove_failed_at: stamp, last_error: item.reason })),
+    ).catch(() => {});
+  }
+  return { removed: removed.length, pending: failed.length };
 }

@@ -2,8 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireUser } from "@/lib/auth-middleware";
 import { GOOGLE_CALENDAR_CONNECTOR_ID } from "@/lib/calendar-connector";
 import { requireMember } from "@/lib/server/access.server";
-import { calendarConnection, calendarLinks } from "@/lib/server/calendar-sync.server";
-import { deleteCalendarEvent, upsertCalendarEvent } from "@/lib/server/google-calendar.server";
+import { calendarConnection, calendarLinks, removeLinks } from "@/lib/server/calendar-sync.server";
+import { upsertCalendarEvent } from "@/lib/server/google-calendar.server";
 
 /**
  * Whether this caregiver's own Google Calendar is connected, and which routines
@@ -21,7 +21,11 @@ export const getCalendarSync = createServerFn({ method: "GET" })
     return {
       available: true,
       connected: Boolean(connection),
-      routine_ids: links.map((link) => link.routine_id),
+      routine_ids: links.filter((link) => !link.remove_failed_at).map((link) => link.routine_id),
+      // Links kept back because Google refused to delete the event. The
+      // caregiver's calendar still holds these, so the screen says so rather
+      // than showing a clean slate.
+      pending_removal: links.filter((link) => link.remove_failed_at).length,
       last_synced_at: links.reduce((latest, link) => ((link.synced_at || "") > latest ? link.synced_at : latest), ""),
     };
   });
@@ -63,16 +67,15 @@ export const syncRoutinesToCalendar = createServerFn({ method: "POST" })
       else creates.push({ care_space_id: access.space.id, user_id: context.user.id, routine_id: routine.id, event_id, synced_at });
     }
 
+    // Routines that are no longer planned, plus anything a previous sync
+    // failed to remove: this is the retry.
     const planned = new Set(routines.map((routine) => routine.id));
-    const stale = links.filter((link) => !planned.has(link.routine_id));
-    for (const link of stale) {
-      await deleteCalendarEvent(connection.accessToken, link.event_id).catch(() => {});
-    }
-    if (stale.length) await db.CalendarEventLink.deleteMany({ id: { $in: stale.map((link) => link.id) } });
+    const stale = links.filter((link) => !planned.has(link.routine_id) || link.remove_failed_at);
+    const removal = await removeLinks(base44, connection, stale);
     if (updates.length) await db.CalendarEventLink.bulkUpdate(updates);
     if (creates.length) await db.CalendarEventLink.bulkCreate(creates);
 
-    return { connected: true, synced: routines.length, removed: stale.length, synced_at };
+    return { connected: true, synced: routines.length, removed: removal.removed, pending_removal: removal.pending, synced_at };
   });
 
 /**
@@ -86,13 +89,10 @@ export const clearCalendarSync = createServerFn({ method: "POST" })
     const base44 = context.getBase44();
     const access = await requireMember(base44, context.user, "routines", "view");
     const connection = await calendarConnection(base44);
-    const db = base44.asServiceRole.entities;
     const links = await calendarLinks(base44, access.space, context.user);
-    if (connection) {
-      for (const link of links) {
-        await deleteCalendarEvent(connection.accessToken, link.event_id).catch(() => {});
-      }
-    }
-    if (links.length) await db.CalendarEventLink.deleteMany({ id: { $in: links.map((link) => link.id) } });
-    return { ok: true, removed: links.length };
+    // `ok` is not "we tried": it is false while any event is still in the
+    // caregiver's calendar, so the screen cannot tell them it is all gone when
+    // it is not.
+    const removal = await removeLinks(base44, connection, links);
+    return { ok: removal.pending === 0, removed: removal.removed, pending_removal: removal.pending };
   });

@@ -83,6 +83,9 @@ export function buildReadme(ctx) {
     ["care-observations.csv", "What a caregiver noticed about the person's day, with the date they noticed it."],
     ["functioning-history.csv", "How much help everyday activities needed, day by day."],
     ["activities-taken-part-in.csv", "The activities the person did, when, and how much help each one took. Never scored."],
+    ["addresses.csv", "The addresses the family keeps, with the date each was last checked."],
+    ["responsibilities.csv", "Caring tasks asked of family members, and where each one ended up."],
+    ["story-requests.csv", "Stories, photographs and voice messages the family asked each other for."],
   ];
 
   const countLines = [
@@ -101,6 +104,9 @@ export function buildReadme(ctx) {
     ["Caregiver observations", counts.care_observations],
     ["Daily functioning records", counts.functioning_records],
     ["Activities taken part in", counts.activity_sessions],
+    ["Addresses", counts.addresses],
+    ["Responsibilities", counts.responsibilities],
+    ["Story requests", counts.story_requests],
   ];
 
   const mediaNote =

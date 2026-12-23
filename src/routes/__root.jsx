@@ -7,39 +7,6 @@ import { LanguageProvider } from "@/lib/language";
 import { Base44Scripts } from "base44:document";
 import appCss from "@/index.css?url";
 
-// Google Ads (AW-18652975019). Module scope on purpose: a conversion fired as a
-// page mounts must find window.gtag already defined, so this cannot live in an effect.
-if (typeof document !== 'undefined' && !window.__gads_loaded) {
-    window.__gads_loaded = true;
-    window.dataLayer = window.dataLayer || [];
-    const inIframe = (() => { try { return window.self !== window.top; } catch { return true; } })();
-    window.gtag = function gtag() {
-        window.dataLayer.push(arguments);
-        if (inIframe) {
-            try {
-                const args = Array.prototype.slice.call(arguments);
-                const cmd = args[0];
-                window.parent.postMessage({
-                    type: 'base44_gtag_event',
-                    event: {
-                        source: 'gtag',
-                        timestamp: new Date().toLocaleTimeString(),
-                        command: cmd,
-                        params: args.slice(1),
-                        type: cmd === 'event' ? (args[1] || 'event') : cmd,
-                    },
-                }, '*');
-            } catch (_e) { /* relay must not break gtag */ }
-        }
-    };
-    const s = document.createElement('script');
-    s.src = 'https://www.googletagmanager.com/gtag/js?id=AW-18652975019';
-    s.async = true;
-    document.head.appendChild(s);
-    window.gtag('js', new Date());
-    window.gtag('config', 'AW-18652975019', { send_page_view: false });
-}
-
 export const Route = createRootRoute({
   // Per-page <title>/meta come from each route's head(); this is the shared base.
   head: () => ({

@@ -21,6 +21,14 @@
     },
     "synced_at": {
       "type": "string"
+    },
+    "remove_failed_at": {
+      "type": "string",
+      "description": "Set when Google refused to delete this event. The link is kept so the next sync retries it, instead of forgetting an event that is still in the caregiver's calendar."
+    },
+    "last_error": {
+      "type": "string",
+      "description": "Why the last removal failed, for the caregiver's own screen."
     }
   },
   "required": [

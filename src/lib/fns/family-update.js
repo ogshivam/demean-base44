@@ -3,6 +3,19 @@ import { requireUser } from "@/lib/auth-middleware";
 import { audit, requireOwner } from "@/lib/server/access.server";
 import { notifyPerson } from "@/lib/server/notify.server";
 import { canDo } from "@/lib/permissions";
+import { entityPages } from "@/lib/entity-pages";
+
+// How many titles one section will actually list. Reaching it is disclosed in
+// the section itself rather than silently cutting the list short - the point
+// of this digest is that a relative can trust what it says.
+const LISTED = 25;
+
+/** Every row matching the query, paged, never a first page passed off as the whole. */
+async function collect(entity, query, options) {
+  const rows = [];
+  for await (const row of entityPages(entity, query, 200, options)) rows.push(row);
+  return rows;
+}
 
 /**
  * One relative's own slice of the week, built only from what their own grants
@@ -20,23 +33,30 @@ async function buildSections(db, access, member, since) {
     // A relative's own story only becomes one once a caregiver holding
     // `stories.review` has read and published it - a returned or rejected
     // story never appears here, so nothing unreviewed is ever summarised.
-    const memories = (await db.Memory.filter({ care_space_id: access.space.id, created_date: { $gte: since } }, { sort: "-created_date", limit: 50 })).items || [];
+    const memories = await collect(db.Memory, { care_space_id: access.space.id, created_date: { $gte: since } }, { sort: "-created_date" });
     if (memories.length) {
-      sections.push({ key: "memories", label: "Shared this week", lines: memories.map((memory) => memory.title) });
+      const lines = memories.slice(0, LISTED).map((memory) => memory.title);
+      if (memories.length > LISTED) lines.push(`and ${memories.length - LISTED} more`);
+      sections.push({ key: "memories", label: "Shared this week", lines });
     }
   }
 
   if (canDo(membership, "checkins", "view")) {
-    const checkins = (await db.CheckIn.filter({ care_space_id: access.space.id, created_date: { $gte: since } }, { limit: 200 })).items || [];
-    if (checkins.length) {
-      sections.push({ key: "checkins", label: "Check-ins this week", lines: [`${checkins.length} check-in${checkins.length === 1 ? "" : "s"}`] });
+    // Counted, not measured by the length of one page: this number is stated
+    // as fact in the digest, and a page limit would have made it quietly wrong
+    // in exactly the busy week a family most wants an accurate figure.
+    const checkins = await db.CheckIn.count({ care_space_id: access.space.id, created_date: { $gte: since } });
+    if (checkins) {
+      sections.push({ key: "checkins", label: "Check-ins this week", lines: [`${checkins} check-in${checkins === 1 ? "" : "s"}`] });
     }
   }
 
   if (canDo(membership, "priority", "view")) {
-    const done = (await db.PriorityItem.filter({ care_space_id: access.space.id, status: "done", completed_at: { $gte: since } }, { limit: 100 })).items || [];
+    const done = await collect(db.PriorityItem, { care_space_id: access.space.id, status: "done", completed_at: { $gte: since } });
     if (done.length) {
-      sections.push({ key: "priority", label: "Taken care of this week", lines: done.map((item) => item.title) });
+      const lines = done.slice(0, LISTED).map((item) => item.title);
+      if (done.length > LISTED) lines.push(`and ${done.length - LISTED} more`);
+      sections.push({ key: "priority", label: "Taken care of this week", lines });
     }
   }
 
@@ -45,7 +65,9 @@ async function buildSections(db, access, member, since) {
 
 async function loadGrants(db, member) {
   if (member.role === "owner") return [];
-  return (await db.PermissionGrant.filter({ member_id: member.id, archived: { $ne: true } }, { limit: 50 })).items || [];
+  // Paged: a member whose grants ran past one page would have lost the rest,
+  // and the digest would have quietly left out sections they may read.
+  return collect(db.PermissionGrant, { member_id: member.id, archived: { $ne: true } });
 }
 
 /**
@@ -77,7 +99,9 @@ export const sendWeeklyFamilyUpdate = createServerFn({ method: "POST" })
     const db = base44.asServiceRole.entities;
     const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
-    const members = (await db.Member.filter({ care_space_id: access.space.id, status: "active" }, { limit: 50 })).items || [];
+    // Every active member, not the first fifty: a relative past the limit
+    // simply never received the update, with nothing to say so.
+    const members = await collect(db.Member, { care_space_id: access.space.id, status: "active" });
     const recipients = members.filter((member) => member.role !== "patient" && member.user_id);
 
     const results = [];

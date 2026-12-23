@@ -1,9 +1,11 @@
+import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import Brand from "@/components/Brand";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/AuthContext";
 import { useHydrated } from "@/lib/useHydrated";
+import { loadGoogleAds } from "@/lib/google-ads";
 import { useLanguage } from "@/lib/language";
 
 /**
@@ -19,6 +21,9 @@ export default function MarketingShell({ eyebrow, title, intro, children }) {
   const { t } = useLanguage();
   const { navigateToLogin, isLoadingAuth, isAuthenticated } = useAuth();
   const signedIn = useHydrated() && isAuthenticated;
+
+  // Advertising measurement belongs on the pages advertising pays for.
+  useEffect(() => loadGoogleAds(), []);
 
   // Built inside the component: these are translated, and a module-level array
   // would freeze whichever language happened to load first.

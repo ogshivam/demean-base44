@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/AuthContext";
 import { bootstrapQuery } from "@/lib/useCareSpace";
 import { useHydrated } from "@/lib/useHydrated";
+import { loadGoogleAds } from "@/lib/google-ads";
 import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/")({
@@ -29,6 +30,9 @@ function WelcomePage() {
   const { t } = useLanguage();
   const { navigateToLogin, isLoadingAuth, isAuthenticated } = useAuth();
   const signedIn = useHydrated() && isAuthenticated;
+
+  // Advertising measurement belongs on the pages advertising pays for.
+  useEffect(() => loadGoogleAds(), []);
   const navigate = useNavigate();
   const { data } = useQuery({ ...bootstrapQuery, enabled: isAuthenticated });
 
