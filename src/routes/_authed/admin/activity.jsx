@@ -45,13 +45,13 @@ function PlatformActivityPage() {
               ),
             },
             {
-              header: "By",
+              header: t("columnBy"),
               cell: (entry) => (
-                <span className="break-all text-xs text-muted-foreground">{entry.actor_email || "Unknown"}</span>
+                <span className="break-all text-xs text-muted-foreground">{entry.actor_email || t("unknownActor")}</span>
               ),
             },
             {
-              header: "When",
+              header: t("columnWhen"),
               align: "right",
               cell: (entry) => (
                 <span className="whitespace-nowrap text-xs text-muted-foreground">{formatDateTime(entry.created_date)}</span>

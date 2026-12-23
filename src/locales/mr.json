@@ -1323,5 +1323,18 @@
   "navGroupInsights": "माहिती",
   "navGroupManage": "व्यवस्थापन",
   "priorityShowAll": "सर्व बाबी",
-  "trendsPickMetric": "पाहण्यासाठी एक मोजणी निवडा"
+  "trendsPickMetric": "पाहण्यासाठी एक मोजणी निवडा",
+  "columnPerson": "व्यक्तीचे नाव",
+  "columnJoined": "सामील झाले",
+  "columnRole": "भूमिका",
+  "columnBy": "कोणी केले",
+  "columnWhen": "केव्हा",
+  "noName": "नाव नाही",
+  "unknownActor": "माहीत नाही",
+  "storyWhere": "कुठे?",
+  "addPhotographs": "छायाचित्रे जोडा",
+  "photographReady": "1 छायाचित्र तयार आहे",
+  "photographsReady": "{count} छायाचित्रे तयार आहेत",
+  "uploadingPhotographs": "पाठवत आहोत…",
+  "storyTitleLabel": "शीर्षक"
 }

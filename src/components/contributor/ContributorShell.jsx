@@ -24,7 +24,7 @@ export default function ContributorShell({ membership, user, spaces = [], childr
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Brand size="sm" to="/contribute" />
             <span className="min-w-0 truncate text-xs text-muted-foreground">
-              {membership?.space?.name || "Care space"}
+              {membership?.space?.name || t("space")}
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">

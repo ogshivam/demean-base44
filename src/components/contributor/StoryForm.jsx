@@ -202,7 +202,7 @@ export default function StoryForm({ onSubmit, busy = false, defaultTitle = "", r
           <Input id="story-date" className="h-12 scroll-mt-24 sm:h-11" type="date" value={form.memory_date} onChange={set("memory_date")} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="story-place">Where?</Label>
+          <Label htmlFor="story-place">{t("storyWhere")}</Label>
           <Input id="story-place" className="h-12 scroll-mt-24 sm:h-11" value={form.place} onChange={set("place")} maxLength={120} placeholder={t("brighton")} />
         </div>
       </div>
@@ -219,7 +219,7 @@ export default function StoryForm({ onSubmit, busy = false, defaultTitle = "", r
         <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground hover:border-primary/50">
           <ImagePlus className="h-5 w-5 shrink-0" strokeWidth={1.8} />
           <span className="min-w-0 flex-1 truncate">
-            {photos.length ? `${photos.length} photograph${photos.length > 1 ? "s" : ""} ready` : "Add photographs"}
+            {photos.length ? (photos.length === 1 ? t("photographReady") : t("photographsReady", { count: photos.length })) : t("addPhotographs")}
           </span>
           <input
             type="file"
@@ -263,7 +263,7 @@ export default function StoryForm({ onSubmit, busy = false, defaultTitle = "", r
 
       <Button type="submit" className="h-12 w-full rounded-full text-[15px]" disabled={working}>
         <Send className="mr-2 h-4 w-4" strokeWidth={1.9} />
-        {uploading ? "Uploading…" : busy ? "Sending…" : "Send for review"}
+        {uploading ? t("uploadingPhotographs") : busy ? t("sending") : t("sendForReview")}
       </Button>
     </form>
   );

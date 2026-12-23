@@ -61,10 +61,10 @@ function AdminUsersPage() {
           }
           columns={[
             {
-              header: "Person",
+              header: t("columnPerson"),
               cell: (user) => (
                 <>
-                  <p className="font-medium text-foreground">{user.full_name || "No name"}</p>
+                  <p className="font-medium text-foreground">{user.full_name || t("noName")}</p>
                   {/* An email is the thing an administrator is here to read: it
                       wraps rather than being clipped on a narrow screen. */}
                   <p className="break-all text-xs text-muted-foreground">{user.email}</p>
@@ -72,11 +72,11 @@ function AdminUsersPage() {
               ),
             },
             {
-              header: "Joined",
+              header: t("columnJoined"),
               cell: (user) => <span className="text-xs text-muted-foreground">{formatDateTime(user.created_date)}</span>,
             },
             {
-              header: "Role",
+              header: t("columnRole"),
               align: "right",
               cell: (user) => (
                 <span

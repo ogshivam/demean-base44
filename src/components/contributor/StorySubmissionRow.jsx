@@ -43,8 +43,8 @@ export default function StorySubmissionRow({ story }) {
           button. */}
       {story.status === "returned" ? editing ? (
         <form className="mt-3 space-y-3" onSubmit={(event) => { event.preventDefault(); submit.mutate(); }}>
-          <label className="block text-sm font-medium text-foreground">Title<input required maxLength={120} value={title} onChange={(event) => setTitle(event.target.value)} className="mt-1.5 h-12 w-full scroll-mt-24 rounded-lg border border-border bg-transparent px-3 text-base font-normal sm:h-11 md:text-sm" /></label>
-          <label className="block text-sm font-medium text-foreground">Story<textarea required maxLength={6000} rows={6} value={body} onChange={(event) => setBody(event.target.value)} className="mt-1.5 min-h-40 w-full scroll-mt-24 rounded-lg border border-border bg-transparent p-3 text-base font-normal md:text-sm" /></label>
+          <label className="block text-sm font-medium text-foreground">{t("storyTitleLabel")}<input required maxLength={120} value={title} onChange={(event) => setTitle(event.target.value)} className="mt-1.5 h-12 w-full scroll-mt-24 rounded-lg border border-border bg-transparent px-3 text-base font-normal sm:h-11 md:text-sm" /></label>
+          <label className="block text-sm font-medium text-foreground">{t("theStory")}<textarea required maxLength={6000} rows={6} value={body} onChange={(event) => setBody(event.target.value)} className="mt-1.5 min-h-40 w-full scroll-mt-24 rounded-lg border border-border bg-transparent p-3 text-base font-normal md:text-sm" /></label>
           {submit.isError ? <p role="alert" className="text-sm text-destructive">{t("couldNotResubmitPleaseTryAgain")}</p> : null}
           <div className="flex gap-2">
             <button type="submit" disabled={submit.isPending} className="h-11 flex-1 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50 sm:flex-none">{t("sendForReview")}</button>

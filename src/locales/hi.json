@@ -1323,5 +1323,18 @@
   "navGroupInsights": "जानकारी",
   "navGroupManage": "प्रबंधन",
   "priorityShowAll": "सभी बातें",
-  "trendsPickMetric": "देखने के लिए एक गिनती चुनें"
+  "trendsPickMetric": "देखने के लिए एक गिनती चुनें",
+  "columnPerson": "व्यक्ति",
+  "columnJoined": "जुड़े",
+  "columnRole": "भूमिका",
+  "columnBy": "किसने किया",
+  "columnWhen": "कब",
+  "noName": "नाम नहीं है",
+  "unknownActor": "पता नहीं",
+  "storyWhere": "कहाँ?",
+  "addPhotographs": "तस्वीरें जोड़ें",
+  "photographReady": "1 तस्वीर तैयार है",
+  "photographsReady": "{count} तस्वीरें तैयार हैं",
+  "uploadingPhotographs": "भेजी जा रही हैं…",
+  "storyTitleLabel": "शीर्षक"
 }

@@ -1323,5 +1323,18 @@
   "navGroupInsights": "Insights",
   "navGroupManage": "Manage",
   "priorityShowAll": "All items",
-  "trendsPickMetric": "Choose one count to see"
+  "trendsPickMetric": "Choose one count to see",
+  "columnPerson": "Person",
+  "columnJoined": "Joined",
+  "columnRole": "Role",
+  "columnBy": "By",
+  "columnWhen": "When",
+  "noName": "No name",
+  "unknownActor": "Unknown",
+  "storyWhere": "Where?",
+  "addPhotographs": "Add photographs",
+  "photographReady": "1 photograph ready",
+  "photographsReady": "{count} photographs ready",
+  "uploadingPhotographs": "Uploading…",
+  "storyTitleLabel": "Title"
 }
