@@ -1336,5 +1336,18 @@
   "photographReady": "1 photograph ready",
   "photographsReady": "{count} photographs ready",
   "uploadingPhotographs": "Uploading…",
-  "storyTitleLabel": "Title"
+  "storyTitleLabel": "Title",
+  "statusWaitingForReview": "Waiting for review",
+  "statusSentBackWithNote": "Sent back with a note",
+  "statusPublishedMemories": "Published to memories",
+  "statusNotTakenForward": "Not taken forward",
+  "storyNeedsTitleAndBody": "Please add a title and the story itself.",
+  "storyCouldNotBeSent": "That could not be sent. Please try again.",
+  "adminInviteFailed": "That invitation could not be sent.",
+  "adminEmailRequired": "Please enter an email address.",
+  "adminInviteSent": "Administrator invitation sent to {email}",
+  "tileCareSpaces": "Care spaces",
+  "tileActiveMembers": "Active members",
+  "tileMemoriesStored": "Memories stored",
+  "tilePendingInvitations": "Pending invitations"
 }

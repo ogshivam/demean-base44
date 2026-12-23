@@ -41,17 +41,16 @@ of text, and padding them would break the sentence they sit in. Left as is.
 
 ## Known gaps in copy
 
-English literals still hard-coded where a `t()` key belongs. None of these are new in this
-release; all are in authenticated screens, which is why they survived the public sweep:
+Fixed in this release (`84e966e` and the commit that follows it): the admin table headers (Person, Joined, Role, By,
+When) and their placeholders (No name, Unknown), the contributor story form (Where?,
+Add photographs, the photograph count, Uploading…) and the submission row labels were
+hard-coded English in otherwise translated screens. So were the submission status badges,
+the story form's two error messages, the provisioning form's three messages and the four
+platform console tiles. 26 new keys per locale; 1351 keys in each of en/hi/mr.
 
-- `admin/users.jsx` — "Person", "Joined", "Role"
-- `admin/activity.jsx` — "By", "When"
-- `contributor/StoryForm.jsx` — "Where?", "Add photographs", "Uploading…", "Sending…", "Send for review"
-- `contributor/StorySubmissionRow.jsx` — "Title", "Story"
-- `contributor/ContributorShell.jsx` — "Care space"
-
-These read as English to a Hindi or Marathi user, which is a real accessibility defect for
-the audience this app is for, not a cosmetic one.
+A grep for capitalised English string literals across `src/components/contributor`,
+`src/routes/_authed/admin` and `src/components/admin` now returns only route `head()`
+titles, which are document titles rather than rendered copy.
 
 ## Not reviewed
 

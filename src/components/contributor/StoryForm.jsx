@@ -123,7 +123,7 @@ export default function StoryForm({ onSubmit, busy = false, defaultTitle = "", r
   const submit = async (event) => {
     event.preventDefault();
     if (!form.title.trim() || !form.body.trim()) {
-      setError("Please add a title and the story itself.");
+      setError(t("storyNeedsTitleAndBody"));
       return;
     }
     setError("");
@@ -163,7 +163,7 @@ export default function StoryForm({ onSubmit, busy = false, defaultTitle = "", r
       setAudio(null);
       event.target.reset();
     } catch (uploadError) {
-      toast.error(uploadError?.message || "That could not be sent. Please try again.");
+      toast.error(uploadError?.message || t("storyCouldNotBeSent"));
     } finally {
       setUploading(false);
     }

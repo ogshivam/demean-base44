@@ -1336,5 +1336,18 @@
   "photographReady": "1 तस्वीर तैयार है",
   "photographsReady": "{count} तस्वीरें तैयार हैं",
   "uploadingPhotographs": "भेजी जा रही हैं…",
-  "storyTitleLabel": "शीर्षक"
+  "storyTitleLabel": "शीर्षक",
+  "statusWaitingForReview": "समीक्षा की प्रतीक्षा में",
+  "statusSentBackWithNote": "टिप्पणी के साथ वापस भेजा गया",
+  "statusPublishedMemories": "यादों में शामिल किया गया",
+  "statusNotTakenForward": "आगे नहीं बढ़ाया गया",
+  "storyNeedsTitleAndBody": "कृपया शीर्षक और कहानी दोनों लिखें।",
+  "storyCouldNotBeSent": "यह भेजा नहीं जा सका। कृपया फिर कोशिश करें।",
+  "adminInviteFailed": "यह निमंत्रण भेजा नहीं जा सका।",
+  "adminEmailRequired": "कृपया एक ईमेल पता लिखें।",
+  "adminInviteSent": "{email} को प्रशासक निमंत्रण भेजा गया",
+  "tileCareSpaces": "देखभाल स्थानों की संख्या",
+  "tileActiveMembers": "सक्रिय सदस्य",
+  "tileMemoriesStored": "संग्रहित यादें",
+  "tilePendingInvitations": "लंबित निमंत्रण"
 }

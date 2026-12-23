@@ -26,9 +26,9 @@ function ProvisioningPage() {
     onSuccess: (result) => {
       setEmail("");
       queryClient.invalidateQueries({ queryKey: ["platform-users"] });
-      toast.success(`Administrator invitation sent to ${result.email}`);
+      toast.success(t("adminInviteSent", { email: result.email }));
     },
-    onError: (mutationError) => setError(mutationError?.message || "That invitation could not be sent."),
+    onError: (mutationError) => setError(mutationError?.message || t("adminInviteFailed")),
   });
 
   return (
@@ -43,7 +43,7 @@ function ProvisioningPage() {
           className="space-y-5 rounded-3xl border border-border/70 bg-card p-5 sm:p-6"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!email.trim()) return setError("Please enter an email address.");
+            if (!email.trim()) return setError(t("adminEmailRequired"));
             setError("");
             invite.mutate();
           }}

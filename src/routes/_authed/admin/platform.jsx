@@ -18,10 +18,10 @@ function PlatformPage() {
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["platform"], queryFn: () => getPlatformOverview() });
 
   const tiles = [
-    { label: "Care spaces", value: data?.spaces, icon: HeartHandshake },
-    { label: "Active members", value: data?.members, icon: Activity },
-    { label: "Memories stored", value: data?.memories, icon: Images },
-    { label: "Pending invitations", value: data?.invitations, icon: Mail },
+    { label: t("tileCareSpaces"), value: data?.spaces, icon: HeartHandshake },
+    { label: t("tileActiveMembers"), value: data?.members, icon: Activity },
+    { label: t("tileMemoriesStored"), value: data?.memories, icon: Images },
+    { label: t("tilePendingInvitations"), value: data?.invitations, icon: Mail },
   ];
 
   if (isError) return <QueryError retry={refetch} />;
