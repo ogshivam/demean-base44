@@ -15,10 +15,23 @@ export async function loadAccess(base44, user) {
   if (!user?.id) return null;
   const db = base44.asServiceRole.entities;
 
-  const readMemberships = async () =>
-    (await db.Member.filter({ user_id: user.id, status: "active" }, { sort: "-created_date", limit: 20 })).items || [];
+  // One question, not two. Every server request in the app resolves access
+  // through here, and asking the membership list twice - once for this person's
+  // own seats, once for a patient seat pre-bound to their email - doubled this
+  // app's traffic on the collection the request limit refused first. The two
+  // conditions are disjoint, so one $or returns exactly what the two reads did.
+  const rows = (await db.Member.filter(
+    {
+      $or: [
+        { user_id: user.id, status: "active" },
+        ...(user.email ? [{ email: String(user.email).toLowerCase(), status: "pending", role: "patient" }] : []),
+      ],
+    },
+    { sort: "-created_date", limit: 40 },
+  )).items || [];
 
-  let memberships = await readMemberships();
+  let memberships = rows.filter((row) => row.status === "active" && row.user_id === user.id);
+  const pendingSeats = rows.filter((row) => row.status === "pending" && row.role === "patient");
 
   // A patient seat is pre-bound to an email by the owner; it activates the
   // first time that verified account signs in. Belonging to another care space
@@ -27,8 +40,7 @@ export async function loadAccess(base44, user) {
   // seat can never shadow or duplicate a membership they already hold.
   if (user.email) {
     const held = new Set(memberships.map((item) => item.care_space_id));
-    const seats = (await db.Member.filter({ email: String(user.email).toLowerCase(), status: "pending", role: "patient" }))
-      .filter((row) => !held.has(row.care_space_id));
+    const seats = pendingSeats.filter((row) => !held.has(row.care_space_id));
     const preferred = String(user.active_care_space_id || "");
     const seat = seats.find((row) => row.care_space_id === preferred) || (seats.length === 1 ? seats[0] : null);
     if (seat) {

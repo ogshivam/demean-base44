@@ -59,6 +59,10 @@ function PatientTodayPage() {
     // minutes, not one: every tick re-runs the whole screen's reads, and a
     // minute's worth of them was enough to trip the request limit.
     refetchInterval: 300_000,
+    // Coming back to this screen within two minutes reuses the day already
+    // loaded instead of re-reading all of it; every action still invalidates
+    // it, and the interval above keeps a resting screen fresh.
+    staleTime: 120_000,
   });
   // The saved copy belongs to one account in one care space; until both are
   // known it is neither read nor written.

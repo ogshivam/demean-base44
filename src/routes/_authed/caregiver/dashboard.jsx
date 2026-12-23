@@ -26,7 +26,14 @@ export const Route = createFileRoute("/_authed/caregiver/dashboard")({
 function DashboardPage() {
   const { t, language } = useLanguage();
   const queryClient = useQueryClient();
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["dashboard"], queryFn: () => getCaregiverDashboard() });
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["dashboard"],
+    queryFn: () => getCaregiverDashboard(),
+    // Moving between screens and back should reuse what was just loaded rather
+    // than run this whole payload - and its membership reads - again. A change
+    // on any screen still invalidates this query and refreshes it at once.
+    staleTime: 120_000,
+  });
   const [memoryOpen, setMemoryOpen] = useState(false);
   const [reminderOpen, setReminderOpen] = useState(false);
 

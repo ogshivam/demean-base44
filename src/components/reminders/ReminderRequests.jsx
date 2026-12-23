@@ -22,7 +22,9 @@ export default function ReminderRequests({ patient }) {
   const queryClient = useQueryClient();
   const [wording, setWording] = useState("");
   const [selected, setSelected] = useState(null);
-  const requests = useQuery({ queryKey: ["reminder-requests"], queryFn: () => listReminderRequests(), refetchInterval: 30000 });
+  // Once a minute, not every thirty seconds: this poll re-resolves the caller's
+  // access on every tick, and a request waiting for review is not urgent.
+  const requests = useQuery({ queryKey: ["reminder-requests"], queryFn: () => listReminderRequests(), refetchInterval: 60000 });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["reminder-requests"] });
   const send = useMutation({
     mutationFn: () => sendReminderRequest({ data: { wording: wording.trim() } }),
