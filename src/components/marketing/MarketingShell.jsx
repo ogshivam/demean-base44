@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import Brand from "@/components/Brand";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/AuthContext";
+import { useHydrated } from "@/lib/useHydrated";
 import { useLanguage } from "@/lib/language";
 
 /**
@@ -17,6 +18,7 @@ import { useLanguage } from "@/lib/language";
 export default function MarketingShell({ eyebrow, title, intro, children }) {
   const { t } = useLanguage();
   const { navigateToLogin, isLoadingAuth, isAuthenticated } = useAuth();
+  const signedIn = useHydrated() && isAuthenticated;
 
   // Built inside the component: these are translated, and a module-level array
   // would freeze whichever language happened to load first.
@@ -35,9 +37,7 @@ export default function MarketingShell({ eyebrow, title, intro, children }) {
       />
 
       <header className="relative mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-7">
-        <Link to="/" aria-label={t("demeanHome")}>
-          <Brand />
-        </Link>
+        <Brand />
         <div className="flex items-center gap-2">
           <Button
             variant="ghost"
@@ -47,7 +47,7 @@ export default function MarketingShell({ eyebrow, title, intro, children }) {
             {t("signIn")}
           </Button>
           <Button className="hidden rounded-full px-5 sm:inline-flex" onClick={navigateToLogin} disabled={isLoadingAuth}>
-            {isAuthenticated ? t("openDemean") : t("getStarted")}
+            {signedIn ? t("openDemean") : t("getStarted")}
           </Button>
         </div>
       </header>

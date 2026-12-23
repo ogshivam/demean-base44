@@ -8,6 +8,7 @@ import HowItWorks from "@/components/welcome/HowItWorks";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/AuthContext";
 import { bootstrapQuery } from "@/lib/useCareSpace";
+import { useHydrated } from "@/lib/useHydrated";
 import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/")({
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/")({
 function WelcomePage() {
   const { t } = useLanguage();
   const { navigateToLogin, isLoadingAuth, isAuthenticated } = useAuth();
+  const signedIn = useHydrated() && isAuthenticated;
   const navigate = useNavigate();
   const { data } = useQuery({ ...bootstrapQuery, enabled: isAuthenticated });
 
@@ -64,7 +66,7 @@ function WelcomePage() {
           >
             {t("signIn")}
           </Button>
-          {isAuthenticated ? (
+          {signedIn ? (
             <Button className="hidden rounded-full px-5 sm:inline-flex" onClick={navigateToLogin} disabled={isLoadingAuth}>
               {t("openDemean")}
             </Button>
@@ -92,10 +94,10 @@ function WelcomePage() {
                 onClick={navigateToLogin}
                 disabled={isLoadingAuth}
               >
-                {isAuthenticated ? t("openYourCareSpace") : t("createACareSpaceFree")}
+                {signedIn ? t("openYourCareSpace") : t("createACareSpaceFree")}
                 <ArrowRight className="ml-2 h-4 w-4" strokeWidth={1.8} />
               </Button>
-              {isAuthenticated ? null : (
+              {signedIn ? null : (
                 <button
                   type="button"
                   className="text-[15px] text-muted-foreground underline underline-offset-4 hover:text-foreground sm:ml-2"
