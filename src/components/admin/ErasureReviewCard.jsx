@@ -60,7 +60,7 @@ export default function ErasureReviewCard({ item }) {
   const scope = SCOPE_COPY[item.scope] || SCOPE_COPY.account;
 
   return (
-    <div className="rounded-3xl border border-border/70 bg-card p-6">
+    <div className="rounded-3xl border border-border/70 bg-card p-5 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
         <RequestStatus status={item.status} />
         <span className="text-xs text-muted-foreground">
@@ -70,32 +70,32 @@ export default function ErasureReviewCard({ item }) {
 
       <h3 className="mt-3 font-display text-lg text-foreground">
         {item.requester_name || t("requesterFallback")}{" "}
-        <span className="text-sm font-normal text-muted-foreground">
+        <span className="break-words text-sm font-normal text-muted-foreground">
           {item.requester_email ? `· ${item.requester_email}` : ""} · {item.requester_role}
         </span>
       </h3>
 
       <dl className="mt-3 space-y-1 text-sm">
-        <div className="flex gap-2">
-          <dt className="w-28 shrink-0 text-muted-foreground">{t("space")}</dt>
-          <dd className="text-foreground">{item.care_space_name || item.subject_name || "—"}</dd>
+        <div className="flex flex-col sm:flex-row sm:gap-2">
+          <dt className="text-xs uppercase tracking-[0.12em] text-muted-foreground sm:w-28 sm:shrink-0 sm:text-sm sm:normal-case sm:tracking-normal">{t("space")}</dt>
+          <dd className="break-words text-foreground">{item.care_space_name || item.subject_name || "—"}</dd>
         </div>
-        <div className="flex gap-2">
-          <dt className="w-28 shrink-0 text-muted-foreground">{t("authorityLabel")}</dt>
+        <div className="flex flex-col sm:flex-row sm:gap-2">
+          <dt className="text-xs uppercase tracking-[0.12em] text-muted-foreground sm:w-28 sm:shrink-0 sm:text-sm sm:normal-case sm:tracking-normal">{t("authorityLabel")}</dt>
           <dd className={item.authority === "unclear" && !item.verified_at ? "text-destructive" : "text-foreground"}>
             {t(AUTHORITY[item.authority]) || item.authority}
             {item.verified_at ? ` · ${t("confirmedOnDate", { date: when(item.verified_at) })}` : ""}
           </dd>
         </div>
         {item.reason ? (
-          <div className="flex gap-2">
-            <dt className="w-28 shrink-0 text-muted-foreground">{t("theirNote")}</dt>
+          <div className="flex flex-col sm:flex-row sm:gap-2">
+            <dt className="text-xs uppercase tracking-[0.12em] text-muted-foreground sm:w-28 sm:shrink-0 sm:text-sm sm:normal-case sm:tracking-normal">{t("theirNote")}</dt>
             <dd className="whitespace-pre-line text-foreground">{item.reason}</dd>
           </div>
         ) : null}
         {item.status_note ? (
-          <div className="flex gap-2">
-            <dt className="w-28 shrink-0 text-muted-foreground">{t("reviewNote")}</dt>
+          <div className="flex flex-col sm:flex-row sm:gap-2">
+            <dt className="text-xs uppercase tracking-[0.12em] text-muted-foreground sm:w-28 sm:shrink-0 sm:text-sm sm:normal-case sm:tracking-normal">{t("reviewNote")}</dt>
             <dd className="whitespace-pre-line text-foreground">{item.status_note}</dd>
           </div>
         ) : null}
@@ -116,13 +116,12 @@ export default function ErasureReviewCard({ item }) {
       ) : null}
 
       {item.actions.length ? (
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
           {item.actions.map((action) => (
             <Button
               key={action.action}
-              size="sm"
               variant={action.action === "reject" ? "outline" : action.action === "complete" ? "destructive" : "default"}
-              className="rounded-full"
+              className="h-11 rounded-full sm:h-9"
               onClick={() => {
                 setPending(action);
                 setNote("");
