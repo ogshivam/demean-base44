@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ImagePlus, Mic, Music4, Send, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -58,6 +58,40 @@ function useVoiceRecorder(onRecorded) {
   return { recording, start, stop, error };
 }
 
+const EMPTY = { title: "", body: "", memory_date: "", people: "", place: "" };
+
+const draftKey = (requestId) => `demean-story-draft-${requestId || "blank"}`;
+
+/**
+ * A story half-written on a phone is the easiest thing in this app to lose: a
+ * relative types three paragraphs from memory, the upload fails on a train, or
+ * WhatsApp comes back to the foreground, and it is gone. The text is kept on
+ * the device until the story is actually sent.
+ *
+ * Only on the device, and only until it is sent — this is a named relative's
+ * account of a family member, and a phone is often shared.
+ */
+function readDraft(requestId) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(draftKey(requestId)) || "null");
+    if (!saved || typeof saved !== "object") return null;
+    // Trust nothing but the five fields this form owns.
+    return Object.fromEntries(Object.keys(EMPTY).map((key) => [key, typeof saved[key] === "string" ? saved[key] : ""]));
+  } catch {
+    return null;
+  }
+}
+
+function writeDraft(requestId, form) {
+  try {
+    const hasSomething = Object.values(form).some((value) => value.trim());
+    if (hasSomething) localStorage.setItem(draftKey(requestId), JSON.stringify(form));
+    else localStorage.removeItem(draftKey(requestId));
+  } catch {
+    /* A phone with storage disabled still gets to send a story. */
+  }
+}
+
 /**
  * A relative's story. Photographs and recordings are uploaded privately and only
  * the file reference travels to the server; a caregiver reads the story before
@@ -65,12 +99,23 @@ function useVoiceRecorder(onRecorded) {
  */
 export default function StoryForm({ onSubmit, busy = false, defaultTitle = "", requestId = "" }) {
   const { t } = useLanguage();
-  const [form, setForm] = useState({ title: defaultTitle, body: "", memory_date: "", people: "", place: "" });
+  const [form, setForm] = useState(() => {
+    const draft = readDraft(requestId);
+    // A request's own title is the better default than a draft that never got one.
+    return { ...EMPTY, ...draft, title: draft?.title || defaultTitle };
+  });
   const [photos, setPhotos] = useState([]);
   const [audio, setAudio] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const voice = useVoiceRecorder(setAudio);
+
+  // The written story survives a dropped upload, a closed tab and a phone that
+  // rang mid-sentence. Only the text: photographs and the recording are File
+  // handles that cannot be stored, and the contributor is told so below.
+  useEffect(() => {
+    writeDraft(requestId, form);
+  }, [requestId, form]);
 
   const set = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
   const working = busy || uploading;
@@ -111,7 +156,9 @@ export default function StoryForm({ onSubmit, busy = false, defaultTitle = "", r
       // and nothing about what was written or who wrote it.
       base44.analytics.track({ eventName: "story_submitted" });
 
-      setForm({ title: "", body: "", memory_date: "", people: "", place: "" });
+      // Sent and safely in review: the copy on this device goes.
+      setForm(EMPTY);
+      writeDraft(requestId, EMPTY);
       setPhotos([]);
       setAudio(null);
       event.target.reset();
@@ -123,16 +170,24 @@ export default function StoryForm({ onSubmit, busy = false, defaultTitle = "", r
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-3xl border border-border/70 bg-card p-6">
+    /* The submit button stays in normal document flow, at the end of the form.
+       A fixed bottom bar is measured against the visual viewport, which is
+       exactly what an on-screen keyboard covers; this way the browser's own
+       scroll-into-view keeps the active field and the button reachable. */
+    <form onSubmit={submit} className="space-y-5 rounded-3xl border border-border/70 bg-card p-5 sm:p-6">
       <div className="space-y-2">
         <Label htmlFor="story-title">{t("whatIsTheStoryCalled")}</Label>
-        <Input id="story-title" value={form.title} onChange={set("title")} maxLength={120} placeholder={t("theSummerWePaintedTheBoat")} />
+        <Input id="story-title" className="h-12 scroll-mt-24 sm:h-11" autoCapitalize="sentences" value={form.title} onChange={set("title")} maxLength={120} placeholder={t("theSummerWePaintedTheBoat")} />
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="story-body">{t("tellItTheWayYouWould")}</Label>
+        {/* `scroll-mt` keeps the field clear of the top of the window when the
+            keyboard opens and the browser scrolls it into view. */}
         <Textarea
           id="story-body"
+          className="min-h-[10rem] scroll-mt-24"
+          autoCapitalize="sentences"
           value={form.body}
           onChange={set("body")}
           rows={7}
@@ -144,23 +199,25 @@ export default function StoryForm({ onSubmit, busy = false, defaultTitle = "", r
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="story-date">{t("roughlyWhen")}</Label>
-          <Input id="story-date" type="date" value={form.memory_date} onChange={set("memory_date")} />
+          <Input id="story-date" className="h-12 scroll-mt-24 sm:h-11" type="date" value={form.memory_date} onChange={set("memory_date")} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="story-place">Where?</Label>
-          <Input id="story-place" value={form.place} onChange={set("place")} maxLength={120} placeholder={t("brighton")} />
+          <Input id="story-place" className="h-12 scroll-mt-24 sm:h-11" value={form.place} onChange={set("place")} maxLength={120} placeholder={t("brighton")} />
         </div>
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="story-people">{t("whoIsInIt")}</Label>
-        <Input id="story-people" value={form.people} onChange={set("people")} maxLength={300} placeholder={t("mumIainTheNeighbours")} />
+        <Input id="story-people" className="h-12 scroll-mt-24 sm:h-11" value={form.people} onChange={set("people")} maxLength={300} placeholder={t("mumIainTheNeighbours")} />
         <p className="text-xs text-muted-foreground">{t("separateNamesWithCommas")}</p>
       </div>
 
+      {/* Two full-width rows on a phone: a dashed strip 40px tall is not a
+          target a relative hits while holding the phone in one hand. */}
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground hover:border-primary/50">
-          <ImagePlus className="h-4 w-4" strokeWidth={1.8} />
+        <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground hover:border-primary/50">
+          <ImagePlus className="h-5 w-5 shrink-0" strokeWidth={1.8} />
           <span className="min-w-0 flex-1 truncate">
             {photos.length ? `${photos.length} photograph${photos.length > 1 ? "s" : ""} ready` : "Add photographs"}
           </span>
@@ -173,23 +230,23 @@ export default function StoryForm({ onSubmit, busy = false, defaultTitle = "", r
           />
         </label>
 
-        <div className="flex items-center gap-2 rounded-2xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
+        <div className="flex min-h-14 items-center gap-2 rounded-2xl border border-dashed border-border px-3 py-2 text-sm text-muted-foreground">
           {audio ? (
             <>
-              <Music4 className="h-4 w-4 shrink-0" strokeWidth={1.8} />
+              <Music4 className="h-5 w-5 shrink-0" strokeWidth={1.8} />
               <span className="min-w-0 flex-1 truncate">{audio.name}</span>
-              <Button type="button" variant="ghost" size="sm" className="rounded-full" onClick={() => setAudio(null)}>
+              <Button type="button" variant="ghost" className="h-10 shrink-0 rounded-full px-3" onClick={() => setAudio(null)}>
                 {t("clear")}
               </Button>
             </>
           ) : voice.recording ? (
-            <Button type="button" variant="outline" size="sm" className="rounded-full" onClick={voice.stop}>
-              <Square className="mr-1.5 h-3.5 w-3.5 animate-pulse text-destructive" strokeWidth={2} />
+            <Button type="button" variant="outline" className="h-10 w-full rounded-full" onClick={voice.stop}>
+              <Square className="mr-1.5 h-4 w-4 animate-pulse text-destructive" strokeWidth={2} />
               {t("stopRecording")}
             </Button>
           ) : (
-            <Button type="button" variant="ghost" size="sm" className="rounded-full" onClick={voice.start}>
-              <Mic className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.8} />
+            <Button type="button" variant="ghost" className="h-10 w-full rounded-full" onClick={voice.start}>
+              <Mic className="mr-1.5 h-4 w-4" strokeWidth={1.8} />
               {t("recordAVoiceMessage")}
             </Button>
           )}
@@ -204,7 +261,7 @@ export default function StoryForm({ onSubmit, busy = false, defaultTitle = "", r
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
-      <Button type="submit" className="w-full rounded-full" disabled={working}>
+      <Button type="submit" className="h-12 w-full rounded-full text-[15px]" disabled={working}>
         <Send className="mr-2 h-4 w-4" strokeWidth={1.9} />
         {uploading ? "Uploading…" : busy ? "Sending…" : "Send for review"}
       </Button>

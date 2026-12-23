@@ -70,10 +70,10 @@ function ContributePage() {
   });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-7 sm:space-y-8">
       <header>
-        <h1 className="font-display text-2xl text-foreground">{t("shareAStory")}</h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        <h1 className="font-display text-2xl text-foreground sm:text-3xl">{t("shareAStory")}</h1>
+        <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">
           A memory you would tell at the table: who was there, where it happened, the detail everyone remembers. A
           caregiver reads it before it is added to the care space.
         </p>
@@ -84,19 +84,21 @@ function ContributePage() {
           <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{t("aFamilyMemberAskedFor")}</h2>
           <ul className="space-y-2">
             {openRequests.map((request) => (
-              <li key={request.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-foreground">{request.title}</p>
-                  <p className="text-xs text-muted-foreground">
+              /* A stacked card on a phone: the ask reads in full rather than
+                 being truncated to make room for two buttons beside it. */
+              <li key={request.id} className="flex flex-col gap-3 rounded-2xl border border-border/70 bg-card px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                <div className="min-w-0 sm:flex-1">
+                  <p className="text-sm font-medium text-foreground sm:truncate">{request.title}</p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">
                     {t("askedBy", { name: request.requested_by_name || t("aFamilyMember") })}
                     {request.note ? ` — ${request.note}` : ""}
                   </p>
                 </div>
-                <div className="flex gap-2">
-                  <Button size="sm" className="rounded-full" onClick={() => setAnswering(request)}>
+                <div className="flex shrink-0 gap-2">
+                  <Button className="h-11 flex-1 rounded-full sm:h-9 sm:flex-none" onClick={() => setAnswering(request)}>
                     {t("illShareThis")}
                   </Button>
-                  <Button size="sm" variant="ghost" className="rounded-full" onClick={() => decline.mutate(request.id)}>
+                  <Button variant="ghost" className="h-11 flex-1 rounded-full sm:h-9 sm:flex-none" onClick={() => decline.mutate(request.id)}>
                     {t("cantHelp")}
                   </Button>
                 </div>
