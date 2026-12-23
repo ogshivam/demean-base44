@@ -39,6 +39,9 @@
     "care_space_id": {
       "type": "string"
     },
+    "description": {
+      "type": "string"
+    },
     "title": {
       "type": "string"
     },
@@ -115,8 +118,12 @@
     "last_delivered_on": {
       "type": "string"
     },
-    "last_delivery_error": { "type": "string" },
-    "last_delivery_attempt_on": { "type": "string" },
+    "last_delivery_error": {
+      "type": "string"
+    },
+    "last_delivery_attempt_on": {
+      "type": "string"
+    },
     "last_acknowledged_on": {
       "type": "string"
     },

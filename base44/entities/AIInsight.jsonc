@@ -5,6 +5,9 @@
     "care_space_id": {
       "type": "string"
     },
+    "description": {
+      "type": "string"
+    },
     "kind": {
       "type": "string",
       "enum": [

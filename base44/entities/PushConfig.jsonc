@@ -2,6 +2,9 @@
   "name": "PushConfig",
   "type": "object",
   "properties": {
+    "description": {
+      "type": "string"
+    },
     "public_key": {
       "type": "string"
     }

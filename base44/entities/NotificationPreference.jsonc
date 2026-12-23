@@ -5,6 +5,9 @@
     "care_space_id": {
       "type": "string"
     },
+    "description": {
+      "type": "string"
+    },
     "user_id": {
       "type": "string"
     },
