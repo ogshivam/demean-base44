@@ -132,7 +132,10 @@ export default function PriorityCard({
                     disabled={target.key === quadrant.key}
                     onSelect={() => onMove(item, target)}
                   >
-                    {target.title}
+                    {/* titleKey, not title: QUADRANTS dropped `title` when the
+                        headings were translated, so every "Move to" entry here
+                        was rendering blank. */}
+                    {t(target.titleKey)}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>

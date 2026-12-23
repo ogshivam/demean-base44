@@ -4,12 +4,14 @@ import { useQuery } from "@tanstack/react-query";
 import { Activity, TrendingUp } from "lucide-react";
 import PageHeader from "@/components/app/PageHeader";
 import EmptyState from "@/components/common/EmptyState";
+import WeekBars from "@/components/charts/WeekBars";
 import TrendChart from "@/components/trends/TrendChart";
 import WeekRow from "@/components/trends/WeekRow";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCareTrends } from "@/lib/fns/trends";
 import QueryError from "@/components/common/QueryError";
+import { useViewport } from "@/lib/useViewport";
 import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/trends")({
@@ -22,6 +24,7 @@ const WINDOWS = [7, 30, 90];
 function CareTrendsPage() {
   const { t } = useLanguage();
   const [days, setDays] = useState(30);
+  const { isPhone, ready } = useViewport();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["trends", days],
     queryFn: () => getCareTrends({ data: { days } }),
@@ -59,7 +62,7 @@ function CareTrendsPage() {
             type="button"
             size="sm"
             variant={days === option ? "default" : "outline"}
-            className="rounded-full"
+            className="min-h-11 rounded-full px-4"
             aria-pressed={days === option}
             onClick={() => setDays(option)}
           >
@@ -82,7 +85,9 @@ function CareTrendsPage() {
         </>
       ) : data?.has_any ? (
         <>
-          <TrendChart weeks={data.weeks} />
+          {/* One count at a time on a phone; all four side by side from tablet
+              up. Same weeks, same numbers, read differently. */}
+          {!ready || isPhone ? <WeekBars weeks={data.weeks} /> : <TrendChart weeks={data.weeks} />}
 
           <section className="space-y-2">
             <div className="flex items-baseline justify-between gap-3">

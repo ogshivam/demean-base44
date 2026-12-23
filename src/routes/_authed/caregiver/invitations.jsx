@@ -230,7 +230,7 @@ function InvitationsPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7 rounded-full text-muted-foreground hover:text-destructive"
+                        className="h-11 w-11 shrink-0 rounded-full text-muted-foreground hover:text-destructive"
                         onClick={() => revoke.mutate(invitation.id)}
                         aria-label={t("cancelInvitation")}
                       >
