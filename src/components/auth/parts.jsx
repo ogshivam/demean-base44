@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GoogleIcon } from "./GoogleIcon";
+import { AppleIcon, FacebookIcon, MicrosoftIcon } from "./ProviderIcons";
 import { signInWithProvider } from "@/lib/authMfaFlow";
 import { returnToSearch } from "@/lib/authReturnTo";
 import { useLanguage } from "@/lib/language";
@@ -32,18 +33,32 @@ export function SubmitButton({ busy, busyLabel, children, ...props }) {
   );
 }
 
-export function GoogleButton({ returnTo, onError }) {
+// Every provider sign-in goes through signInWithProvider, which hands an app
+// that requires MFA back through /mfa instead of signing straight in.
+const PROVIDERS = [
+  { id: "google", labelKey: "continueWithGoogle", failedKey: "googleSignInFailed", Icon: GoogleIcon },
+  { id: "apple", labelKey: "continueWithApple", failedKey: "appleSignInFailed", Icon: AppleIcon },
+  { id: "facebook", labelKey: "continueWithFacebook", failedKey: "facebookSignInFailed", Icon: FacebookIcon },
+  { id: "microsoft", labelKey: "continueWithMicrosoft", failedKey: "microsoftSignInFailed", Icon: MicrosoftIcon },
+];
+
+export function ProviderButtons({ returnTo, onError }) {
   const { t } = useLanguage();
   return (
-    <Button
-      type="button"
-      variant="outline"
-      className="mb-6 h-12 w-full text-sm font-medium"
-      onClick={() => signInWithProvider("google", returnTo).catch((err) => onError(err.message || t("googleSignInFailed")))}
-    >
-      <GoogleIcon className="mr-2 h-5 w-5" />
-      {t("continueWithGoogle")}
-    </Button>
+    <div className="mb-6 space-y-3">
+      {PROVIDERS.map(({ id, labelKey, failedKey, Icon }) => (
+        <Button
+          key={id}
+          type="button"
+          variant="outline"
+          className="h-12 w-full text-sm font-medium"
+          onClick={() => signInWithProvider(id, returnTo).catch((err) => onError(err.message || t(failedKey)))}
+        >
+          <Icon className="mr-2 h-5 w-5" />
+          {t(labelKey)}
+        </Button>
+      ))}
+    </div>
   );
 }
 
