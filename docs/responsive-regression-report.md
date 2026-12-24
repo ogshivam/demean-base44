@@ -47,10 +47,11 @@ viewport. The hydration result matters: six of these routes failed hydration bef
 header button rendering differently on server and client).
 
 **Authenticated routes — not verified.** A signed-in run was attempted on 2026-12-24 and
-failed before it started: the local login screen answers **"Invalid app ID"**, because
-`VITE_BASE44_APP_ID` is unset on the dev server (`src/lib/app-params.js:37`). So the local
-build cannot authenticate at all, and verification of these routes has to move to the
-deployed app.
+failed before it started: the local login screen answered **"Invalid app ID"**, because
+`VITE_BASE44_APP_ID` was unset on the dev server (`src/lib/app-params.js:37`). A gitignored
+`.env.local` with that id and `VITE_BASE44_APP_BASE_URL` fixes it — see
+`docs/adaptive-release-readiness.md` for the exact two lines. Local sign-in works now; the
+run still needs a person to type the password.
 
  `/patient/today`, `/caregiver/dashboard` and
 `/admin` were loaded at all 12 viewports and redirect cleanly to `/login` with no errors.

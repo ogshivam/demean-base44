@@ -50,13 +50,25 @@ app has never been looked at on any screen, because that needs a sign-in nobody 
 patient, caregiver, contributor and admin routes in that session. Without it every
 authenticated route ships on the strength of a passing build, which is not evidence.
 
-Attempted on 2026-12-24 against the local dev server and blocked: the login screen
-answered **"Invalid app ID"**. `src/lib/app-params.js:37` reads
-`import.meta.env.VITE_BASE44_APP_ID`, and nothing sets it locally, so the dev server
-cannot authenticate against Base44 at all. A local `.env.local` carrying
-`VITE_BASE44_APP_ID=6b104c8e416feec32be711f7` (the id already committed in `.app.jsonc`,
-not a secret) and `VITE_BASE44_APP_BASE_URL` unblocks it. Until then, authenticated
-verification has to happen against the deployed app, after publishing from the builder.
+Attempted on 2026-12-24 against the local dev server and blocked at first: the login
+screen answered **"Invalid app ID"**, because `src/lib/app-params.js:37` reads
+`import.meta.env.VITE_BASE44_APP_ID` and nothing set it locally.
+
+Fixed, and the fix is the thing to keep: a gitignored `.env.local` with
+
+```
+VITE_BASE44_APP_ID=6b104c8e416feec32be711f7
+VITE_BASE44_APP_BASE_URL=https://demean-care-companion.base44.app
+```
+
+The app id is already committed in `.app.jsonc` and is not a secret. With only the id
+set, the auth call hits the local origin and returns HTML (`Unexpected token '<'`); the
+base URL is what points it at Base44. With both set, a wrong password now returns a real
+**"Invalid email or password"**, so local sign-in works and the signed-in viewport run
+can happen against this branch's code rather than the published bundle.
+
+The run itself still has not happened: it needs a person to type a password, which this
+machine's agent does not do.
 
 Everything else on the not-done list (physical device, screen reader, contrast, native
 speaker) is work that cannot be done from this machine at all.
