@@ -14,6 +14,7 @@ import { formatDateLong, formatDateTime, formatTime12, initials } from "@/lib/da
 import { markNotificationRead } from "@/lib/fns/access";
 import { getCaregiverDashboard } from "@/lib/fns/today";
 import { useMediaUrls } from "@/lib/useMediaUrls";
+import { useViewport } from "@/lib/useViewport";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/language";
 import QueryError from "@/components/common/QueryError";
@@ -34,6 +35,7 @@ function DashboardPage() {
     // on any screen still invalidates this query and refreshes it at once.
     staleTime: 120_000,
   });
+  const { isPhone, ready } = useViewport();
   const [memoryOpen, setMemoryOpen] = useState(false);
   const [reminderOpen, setReminderOpen] = useState(false);
 
@@ -66,9 +68,8 @@ function DashboardPage() {
 
   const { stats, patient } = data;
 
-  return (
-    <div className="space-y-9">
-      <PageHeader
+  const header = (
+    <PageHeader
         title={`${patient.preferred_name || t("yourPersonFallback")}’s day`}
         description={formatDateLong(new Date(), data.space.timezone, language)}
         actions={
@@ -85,21 +86,24 @@ function DashboardPage() {
               </Button>
             ) : null}
           </>
-        }
+      }
+    />
+  );
+
+  const statsBlock = (
+    <div className="grid gap-4 sm:grid-cols-3">
+      <StatTile label={t("memoriesKept")} value={stats.memories} icon={Images} />
+      <StatTile
+        label={t("doneToday")}
+        value={`${stats.done_today} of ${stats.due_today}`}
+        icon={Check}
+        hint={t("notMedicalRecord")}
       />
+      <StatTile label={t("peopleClose")} value={stats.people} icon={Users} />
+    </div>
+  );
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatTile label={t("memoriesKept")} value={stats.memories} icon={Images} />
-        <StatTile
-          label={t("doneToday")}
-          value={`${stats.done_today} of ${stats.due_today}`}
-          icon={Check}
-          hint={t("notMedicalRecord")}
-        />
-        <StatTile label={t("peopleClose")} value={stats.people} icon={Users} />
-      </div>
-
-      {data.notifications.length ? (
+  const notificationsBlock = data.notifications.length ? (
         <div className="rounded-2xl border border-accent/30 bg-accent/[0.07] px-5 py-4">
           <div className="flex items-start gap-3">
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-accent" strokeWidth={1.8} />
@@ -112,7 +116,7 @@ function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => dismiss.mutate(notification.id)}
-                    className="shrink-0 rounded-full p-1 text-muted-foreground transition-colors hover:bg-accent/20 hover:text-foreground"
+                    className="-my-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent/20 hover:text-foreground"
                     aria-label={t("dismissNotification")}
                   >
                     <X className="h-3.5 w-3.5" strokeWidth={2} />
@@ -122,11 +126,9 @@ function DashboardPage() {
             </div>
           </div>
         </div>
-      ) : null}
+      ) : null;
 
-      <BriefingCard />
-
-      <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+  const remindersSection = (
         <section className="rounded-3xl border border-border/70 bg-card p-6">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-xl text-foreground">{t("todaysReminders")}</h2>
@@ -162,7 +164,9 @@ function DashboardPage() {
             </p>
           )}
         </section>
+  );
 
+  const memorySection = (
         <section className="overflow-hidden rounded-3xl border border-border/70 bg-card">
           <div className="flex items-center justify-between px-6 pt-6">
             <h2 className="font-display text-xl text-foreground">{t("memoryOfDay")}</h2>
@@ -209,9 +213,9 @@ function DashboardPage() {
             </div>
           )}
         </section>
-      </div>
+  );
 
-      {data.recent_memories.length ? (
+  const recentSection = data.recent_memories.length ? (
         <section>
           <div className="flex items-center justify-between">
             <h2 className="font-display text-xl text-foreground">{t("recentlyAdded")}</h2>
@@ -241,9 +245,9 @@ function DashboardPage() {
             ))}
           </div>
         </section>
-      ) : null}
+  ) : null;
 
-      <div className="grid gap-6 lg:grid-cols-[0.85fr_1.15fr]">
+  const circleSection = (
         <section className="rounded-3xl border border-border/70 bg-card p-6">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-xl text-foreground">{t("yourCircle")}</h2>
@@ -267,7 +271,9 @@ function DashboardPage() {
             ))}
           </ul>
         </section>
+  );
 
+  const activitySection = (
         <section className="rounded-3xl border border-border/70 bg-card p-6">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-xl text-foreground">{t("recentActivity")}</h2>
@@ -295,10 +301,55 @@ function DashboardPage() {
             <p className="mt-5 text-sm text-muted-foreground">{t("nothingHasHappenedYetInThis")}</p>
           )}
         </section>
-      </div>
+  );
 
+  const dialogs = (
+    <>
       <MemoryFormDialog open={memoryOpen} onOpenChange={setMemoryOpen} />
       <ReminderDialog open={reminderOpen} onOpenChange={setReminderOpen} />
+    </>
+  );
+
+  // A caregiver on a phone is usually standing up and wants one answer: what
+  // needs me now. So the notices and today's reminders come first, and the
+  // three counts - which nothing acts on - drop below the briefing. This is a
+  // real DOM reorder rather than CSS `order`, so the tab order still matches
+  // what is on screen.
+  if (!ready || isPhone) {
+    return (
+      <div className="space-y-7">
+        {header}
+        {notificationsBlock}
+        {remindersSection}
+        <BriefingCard />
+        {statsBlock}
+        {memorySection}
+        {recentSection}
+        {circleSection}
+        {activitySection}
+        {dialogs}
+      </div>
+    );
+  }
+
+  // With room to compare, the shape that was always here: the counts up top,
+  // then the two side-by-side pairings.
+  return (
+    <div className="space-y-9">
+      {header}
+      {statsBlock}
+      {notificationsBlock}
+      <BriefingCard />
+      <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+        {remindersSection}
+        {memorySection}
+      </div>
+      {recentSection}
+      <div className="grid gap-6 lg:grid-cols-[0.85fr_1.15fr]">
+        {circleSection}
+        {activitySection}
+      </div>
+      {dialogs}
     </div>
   );
 }

@@ -219,3 +219,46 @@
     scroll-behavior: auto !important;
   }
 }
+/* ---------------------------------------------------------------------------
+   Device edges: notches, home indicators and the software keyboard.
+
+   Nothing in the app accounted for these. On an iPhone the patient's bottom
+   navigation sat under the home indicator, so the Help button - the one a
+   person reaches for when they are lost - was partly unreachable. `dvh` is
+   used rather than `vh` because the browser's own chrome collapses as you
+   scroll, and `vh` ignores that: a full-height screen measured in `vh` hides
+   its last control behind the address bar.
+   --------------------------------------------------------------------------- */
+@layer utilities {
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .px-safe {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+  /* A screen that should fill the device, honestly. */
+  .min-h-dvh {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  .h-dvh {
+    height: 100vh;
+    height: 100dvh;
+  }
+  /* Content above a fixed bottom bar, including the home indicator below it. */
+  .pb-nav {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* A horizontal scrollbar on a phone is always a defect here: it means a card,
+   a table or a long Devanagari label is wider than the screen. This stops the
+   page from scrolling sideways while leaving deliberate scrollers alone. */
+html,
+body {
+  overflow-x: clip;
+}

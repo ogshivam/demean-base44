@@ -83,7 +83,7 @@ export default function MomentSlideshow({ items, urls }) {
           <Link
             to="/patient/memories/$memoryId"
             params={{ memoryId: current.id }}
-            className="inline-flex min-h-[2.75rem] items-center text-lg font-medium text-primary underline-offset-4 hover:underline"
+            className="inline-flex min-h-12 items-center text-lg font-medium text-primary underline-offset-4 hover:underline"
           >
             {t("openMemory")}
           </Link>

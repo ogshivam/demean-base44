@@ -77,7 +77,9 @@ function ActivityPage() {
               type="button"
               onClick={() => setFilter(group)}
               className={cn(
-                "rounded-full border px-3 py-1.5 text-xs capitalize transition-colors",
+                // min-h-11: these were 28px-tall filters on the screen a
+                // caregiver scrolls with a thumb.
+                "inline-flex min-h-11 items-center rounded-full border px-3.5 text-xs capitalize transition-colors",
                 filter === group
                   ? "border-primary/30 bg-primary/10 text-primary"
                   : "border-border text-muted-foreground hover:text-foreground",

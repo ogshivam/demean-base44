@@ -8,6 +8,7 @@ import EmptyState from "@/components/common/EmptyState";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import PriorityCard from "@/components/priority/PriorityCard";
 import PriorityDialog from "@/components/priority/PriorityDialog";
+import PriorityList from "@/components/priority/PriorityList";
 import QuadrantColumn from "@/components/priority/QuadrantColumn";
 import ReminderDialog from "@/components/reminders/ReminderDialog";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { archivePriority, listPriority, movePriority, setPriorityStatus } from "@/lib/fns/priority";
 import { QUADRANTS } from "@/lib/priority-quadrants";
 import QueryError from "@/components/common/QueryError";
+import { useViewport } from "@/lib/useViewport";
 import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/priority")({
@@ -25,6 +27,7 @@ export const Route = createFileRoute("/_authed/caregiver/priority")({
 function PriorityPage() {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
+  const { isPhone, ready } = useViewport();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
@@ -138,6 +141,10 @@ function PriorityPage() {
     onCreateReminder: setReminderFor,
   };
 
+  // SSR renders at `mobile`, so an unready viewport gets the list - the safest
+  // first paint, and the one that matches the server's markup.
+  const asList = !ready || isPhone;
+
   const boardCardProps = {
     ...cardProps,
     onMove: moveItem,
@@ -163,7 +170,7 @@ function PriorityPage() {
         }
       />
 
-      {data.can_edit ? (
+      {data.can_edit && !asList ? (
         <p className="text-xs text-muted-foreground">
           {t("dragACardIntoAnotherColumn")} <span className="font-medium">{t("moveTo")}</span> on the card. Only its
           place on the board changes.
@@ -172,7 +179,19 @@ function PriorityPage() {
 
       {data.items.length ? (
         <>
-          <div className="grid gap-5 lg:grid-cols-2">
+          {asList ? (
+            // A phone gets the same items as one list, most pressing first. The
+            // 2x2 board needs two axes of space and a 360px screen has one.
+            <PriorityList
+              items={data.items.filter((item) => item.status !== "done")}
+              // onMove, not plain cardProps: PriorityCard hides "Move to" when
+              // onMove is missing, and without it a phone had no drag and no
+              // menu - nothing on the board could be re-prioritised at all.
+              // moveItem still refuses when data.can_edit is false.
+              cardProps={{ ...cardProps, onMove: moveItem }}
+            />
+          ) : (
+          <div className="grid grid-cols-2 gap-5">
             {QUADRANTS.map((quadrant) => (
               <QuadrantColumn
                 key={quadrant.key}
@@ -195,6 +214,7 @@ function PriorityPage() {
               />
             ))}
           </div>
+          )}
 
           {data.items.some((item) => item.status === "done") ? (
             <section className="rounded-3xl border border-border/70 bg-secondary/25 p-4">

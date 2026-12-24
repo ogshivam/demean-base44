@@ -40,7 +40,7 @@ export function ForgotPasswordPage() {
             <Label htmlFor="forgot-email">{t("emailAddress")}</Label>
             <div className="relative">
               <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input id="forgot-email" type="email" autoComplete="email" autoFocus placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 pl-10" required />
+              <Input id="forgot-email" type="email" autoComplete="email" autoFocus placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 scroll-mt-24 pl-10" required />
             </div>
           </div>
           <SubmitButton busy={busy} busyLabel={t("sendingBusy")}>
@@ -49,7 +49,7 @@ export function ForgotPasswordPage() {
         </form>
       )}
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        <AuthLink to="/login" returnTo={returnTo}>
+        <AuthLink to="/login" returnTo={returnTo} className="inline-flex min-h-11 items-center font-medium text-primary hover:underline sm:min-h-0">
           <ArrowLeft className="mr-1 inline h-3 w-3" aria-hidden="true" />
           {t("backToLogIn")}
         </AuthLink>

@@ -18,10 +18,10 @@ function PlatformPage() {
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["platform"], queryFn: () => getPlatformOverview() });
 
   const tiles = [
-    { label: "Care spaces", value: data?.spaces, icon: HeartHandshake },
-    { label: "Active members", value: data?.members, icon: Activity },
-    { label: "Memories stored", value: data?.memories, icon: Images },
-    { label: "Pending invitations", value: data?.invitations, icon: Mail },
+    { label: t("tileCareSpaces"), value: data?.spaces, icon: HeartHandshake },
+    { label: t("tileActiveMembers"), value: data?.members, icon: Activity },
+    { label: t("tileMemoriesStored"), value: data?.memories, icon: Images },
+    { label: t("tilePendingInvitations"), value: data?.invitations, icon: Mail },
   ];
 
   if (isError) return <QueryError retry={refetch} />;
@@ -34,18 +34,18 @@ function PlatformPage() {
       />
 
       {isLoading || !data ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {[0, 1, 2, 3].map((index) => (
             <Skeleton key={index} className="h-28 rounded-2xl" />
           ))}
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {tiles.map((tile) => (
-            <div key={tile.label} className="rounded-2xl border border-border/70 bg-card px-5 py-4">
-              <div className="flex items-center justify-between">
-                <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{tile.label}</p>
-                <tile.icon className="h-4 w-4 text-primary/60" strokeWidth={1.7} />
+            <div key={tile.label} className="rounded-2xl border border-border/70 bg-card px-4 py-4 sm:px-5">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-[10px] uppercase leading-snug tracking-[0.18em] text-muted-foreground">{tile.label}</p>
+                <tile.icon className="h-4 w-4 shrink-0 text-primary/60" strokeWidth={1.7} />
               </div>
               <p className="mt-2 font-display text-3xl leading-none text-foreground">{tile.value ?? 0}</p>
             </div>
@@ -53,9 +53,9 @@ function PlatformPage() {
         </div>
       )}
 
-      <section className="rounded-3xl border border-border/70 bg-card p-6">
+      <section className="rounded-3xl border border-border/70 bg-card p-5 sm:p-6">
         <h2 className="font-display text-xl text-foreground">{t("whatThisConsoleCanAndCannot")}</h2>
-        <ul className="mt-4 space-y-3 text-sm leading-relaxed text-muted-foreground">
+        <ul className="mt-4 max-w-prose space-y-3 text-sm leading-relaxed text-muted-foreground">
           <li>{t("accountsRolesAndProvisioningAreManaged")}</li>
           <li>There is no public path to administrator access — new administrators are invited by an existing one.</li>
           <li>

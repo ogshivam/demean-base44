@@ -46,11 +46,23 @@ function AdminLayout() {
   if (!isAdmin) return <LoadingScreen label={t("thisAreaIsForAdministrators")} />;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-background">
+      {/* Five sections with icons do not fit one phone-width row. Rather than
+          dropping labels — an administrator needs to know which section is
+          which — the nav becomes its own scrollable strip under the brand and
+          rejoins the header row at `md`. */}
       <header className="border-b border-border/70 bg-card/60">
-        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-4 px-6 py-4">
-          <Brand size="sm" to="/admin/platform" />
-          <nav className="flex flex-1 items-center gap-1">
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-2 px-[max(1.25rem,env(safe-area-inset-left))] py-3 md:flex-row md:flex-wrap md:items-center md:gap-4 md:px-6 md:py-4">
+          <div className="flex items-center justify-between gap-2">
+            <Brand size="sm" to="/admin/platform" />
+            <div className="flex items-center gap-2 md:hidden">
+              <Button variant="ghost" size="sm" className="h-10 rounded-full px-3 text-muted-foreground" onClick={signOut}>
+                <LogOut className="mr-1.5 h-4 w-4" strokeWidth={1.7} />
+                {t("signout")}
+              </Button>
+            </div>
+          </div>
+          <nav className="-mx-1 flex items-center gap-1 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-1 md:overflow-visible md:pb-0">
             {NAV.map((item) => {
               const active = pathname === item.to;
               return (
@@ -58,7 +70,7 @@ function AdminLayout() {
                   key={item.to}
                   to={item.to}
                   className={cn(
-                    "flex items-center gap-2 rounded-full px-3 py-1.5 text-sm transition-colors",
+                    "flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-sm transition-colors md:py-1.5",
                     active ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
@@ -68,8 +80,8 @@ function AdminLayout() {
               );
             })}
           </nav>
-          <div className="flex items-center gap-2">
-            <span className="hidden text-xs text-muted-foreground sm:inline">{data.user.email}</span>
+          <div className="hidden items-center gap-2 md:flex">
+            <span className="hidden max-w-[16rem] truncate text-xs text-muted-foreground lg:inline">{data.user.email}</span>
             <Button variant="ghost" size="sm" className="rounded-full text-muted-foreground" onClick={signOut}>
               <LogOut className="mr-1.5 h-4 w-4" strokeWidth={1.7} />
               {t("signout")}
@@ -77,7 +89,7 @@ function AdminLayout() {
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl px-6 py-10">
+      <main className="mx-auto w-full max-w-5xl px-[max(1.25rem,env(safe-area-inset-left))] py-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-10">
         <Outlet />
       </main>
     </div>

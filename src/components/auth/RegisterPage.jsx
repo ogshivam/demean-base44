@@ -162,7 +162,7 @@ export function RegisterPage() {
           </SubmitButton>
           <p className="mt-4 text-center text-sm text-muted-foreground">
             {t("didntReceiveCode")}{" "}
-            <button type="button" onClick={resend} className="font-medium text-primary hover:underline">
+            <button type="button" onClick={resend} className="min-h-11 font-medium text-primary hover:underline">
               {t("resend")}
             </button>
           </p>
@@ -181,21 +181,21 @@ export function RegisterPage() {
           <Label htmlFor="register-email">{t("email")}</Label>
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input id="register-email" type="email" autoComplete="email" autoFocus placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 pl-10" disabled={busy} required />
+            <Input id="register-email" type="email" autoComplete="email" autoFocus placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 scroll-mt-24 pl-10" disabled={busy} required />
           </div>
         </div>
         <div className="space-y-2">
           <Label htmlFor="register-password">{t("password")}</Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input id="register-password" type="password" autoComplete="new-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 pl-10" disabled={busy} required />
+            <Input id="register-password" type="password" autoComplete="new-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 scroll-mt-24 pl-10" disabled={busy} required />
           </div>
         </div>
         <div className="space-y-2">
           <Label htmlFor="register-confirm">{t("confirmPassword")}</Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            <Input id="register-confirm" type="password" autoComplete="new-password" placeholder="••••••••" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="h-12 pl-10" disabled={busy} required />
+            <Input id="register-confirm" type="password" autoComplete="new-password" placeholder="••••••••" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="h-12 scroll-mt-24 pl-10" disabled={busy} required />
           </div>
         </div>
         <SubmitButton busy={busy} busyLabel={t("creatingAccountBusy")}>
