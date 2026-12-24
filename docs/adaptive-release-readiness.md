@@ -50,6 +50,14 @@ app has never been looked at on any screen, because that needs a sign-in nobody 
 patient, caregiver, contributor and admin routes in that session. Without it every
 authenticated route ships on the strength of a passing build, which is not evidence.
 
+Attempted on 2026-12-24 against the local dev server and blocked: the login screen
+answered **"Invalid app ID"**. `src/lib/app-params.js:37` reads
+`import.meta.env.VITE_BASE44_APP_ID`, and nothing sets it locally, so the dev server
+cannot authenticate against Base44 at all. A local `.env.local` carrying
+`VITE_BASE44_APP_ID=6b104c8e416feec32be711f7` (the id already committed in `.app.jsonc`,
+not a secret) and `VITE_BASE44_APP_BASE_URL` unblocks it. Until then, authenticated
+verification has to happen against the deployed app, after publishing from the builder.
+
 Everything else on the not-done list (physical device, screen reader, contrast, native
 speaker) is work that cannot be done from this machine at all.
 
