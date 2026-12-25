@@ -40,14 +40,17 @@ software keyboard, iOS safe areas, and audio interruption by a phone call.
 
 ## Coverage so far
 
+Updated 2026-12-25 (V3.2). Emulated means desktop Chrome at that viewport size.
+
 | Surface | Emulated | Signed-in | Physical device |
 | --- | --- | --- | --- |
-| Public pages (`/`, `/features`, `/how-it-works`, `/for-families`, `/privacy`, `/terms`) | pending | n/a | no |
-| Auth (`/login`, `/register`, `/forgot-password`) | pending | n/a | no |
-| Patient screens | pending | pending | no |
-| Caregiver screens | pending | pending | no |
-| Contributor | pending | pending | no |
-| Admin | pending | pending | no |
+| Public pages (`/`, `/features`, `/how-it-works`, `/for-families`, `/privacy`, `/terms`, `/unsubscribe`, `/oauth/consent`) | 15 viewports, en; 3 widths, hi and mr | n/a | no |
+| Auth (`/login`, `/register`, `/forgot-password`, `/reset-password`, `/mfa`) | 15 viewports, en; 3 widths, hi and mr | n/a | no |
+| Patient screens | no | no | no |
+| Caregiver screens | no | no | no |
+| Contributor | no | no | no |
+| Admin | no | no | no |
+| Onboarding, invitation, data | no | no | no |
 
-Updated as each workstream reports. Nothing moves to "yes" on the strength of a
-passing build.
+Not run at all: 200% zoom, forced colours, reduced motion, large patient text, WebKit,
+Firefox, installed PWA. The harness has flags for the first three.

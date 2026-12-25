@@ -31,9 +31,9 @@ function PermissionsPage() {
       queryClient.invalidateQueries({ queryKey: ["members"] });
       queryClient.invalidateQueries({ queryKey: ["audit"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      toast.success("Access removed");
+      toast.success(t("accessRemoved"));
     },
-    onError: (mutationError) => toast.error(mutationError?.message || "That could not be changed."),
+    onError: (mutationError) => toast.error(mutationError?.message || t("couldNotBeChanged")),
   });
 
   if (error) {
@@ -64,8 +64,8 @@ function PermissionsPage() {
         title={t("access")}
         description={
           data.isOwner
-            ? "Each person gets exactly the actions you choose — nothing more. Changes take effect on their next request."
-            : "The people in this care space and what they are permitted to do."
+            ? t("eachPersonGetsExactlyTheActions")
+            : t("thePeopleInThisCareSpace")
         }
         actions={
           data.isOwner ? (
@@ -80,7 +80,7 @@ function PermissionsPage() {
       />
 
       <section className="space-y-3">
-        <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Members</h2>
+        <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{t("members")}</h2>
         {data.members
           .filter((member) => member.role !== "patient")
           .map((member) => (

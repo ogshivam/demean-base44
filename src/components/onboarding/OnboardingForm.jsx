@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
@@ -11,7 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { TIMEZONES } from "@/lib/datetime";
 import { createCareSpace } from "@/lib/fns/access";
-import { useLanguage } from "@/lib/language";
+import { LanguageSelect, useLanguage } from "@/lib/language";
+import { ONBOARDING_DRAFT_FIELDS, canPersist, clearDraft, deviceStorage, readDraft, sweepDrafts, validateOnboarding, writeDraft } from "@/lib/localDraft";
+import { useSignOut } from "@/lib/useSignOut";
 
 const initial = {
   space_name: "",
@@ -25,13 +27,36 @@ const initial = {
   confirmed_authority: false,
 };
 
-/** Creating the first (and only) care space for one person. */
+/** Creating the first care space for one person. */
 export default function OnboardingForm({ user }) {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const signOut = useSignOut();
   const [form, setForm] = useState(initial);
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState({});
+  const [restored, setRestored] = useState(false);
+  const formRef = useRef(null);
+  const userId = user?.id;
+
+  // What can be resumed, and for how long, is decided in src/lib/localDraft.js:
+  // four fields, one day, this account only, never the agreement. Read in an
+  // effect, never during render: storage only exists in the browser.
+  const [loadedFor, setLoadedFor] = useState(null);
+  useEffect(() => {
+    const storage = deviceStorage();
+    if (!userId) {
+      setLoadedFor(null);
+      return;
+    }
+    // A different account on this device: the last person's draft is deleted.
+    sweepDrafts(storage, { userId });
+    const draft = readDraft(storage, "onboarding", userId, ONBOARDING_DRAFT_FIELDS);
+    // Whatever the form held belonged to whoever was signed in before.
+    setForm((current) => ({ ...initial, timezone: current.timezone, ...(draft || {}) }));
+    setRestored(Boolean(draft));
+    setLoadedFor(userId);
+  }, [userId]);
 
   useEffect(() => {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -40,13 +65,20 @@ export default function OnboardingForm({ user }) {
     }
   }, []);
 
-  const set = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
+  const update = (next) => {
+    setForm(next);
+    if (canPersist(loadedFor, userId)) writeDraft(deviceStorage(), "onboarding", userId, ONBOARDING_DRAFT_FIELDS, next);
+  };
+  const set = (key) => (event) => {
+    update({ ...form, [key]: event.target.value });
+    if (errors[key]) setErrors((current) => ({ ...current, [key]: undefined, form: undefined }));
+  };
 
   const mutation = useMutation({
     mutationFn: () =>
       createCareSpace({
         data: {
-          space_name: form.space_name.trim() || `${form.preferred_name.trim()}'s care space`,
+          space_name: form.space_name.trim() || t("onbDefaultSpaceName", { name: form.preferred_name.trim() }),
           preferred_name: form.preferred_name.trim(),
           full_name: form.full_name.trim() || undefined,
           birth_year: form.birth_year ? Number(form.birth_year) : undefined,
@@ -58,86 +90,141 @@ export default function OnboardingForm({ user }) {
         },
       }),
     onSuccess: async () => {
+      clearDraft(deviceStorage(), "onboarding", userId);
       await queryClient.invalidateQueries();
       navigate({ to: "/caregiver/dashboard", replace: true });
     },
-    onError: (mutationError) => setError(mutationError?.message || "That could not be saved."),
+    // What was typed stays on screen and in the draft, so a failed save costs
+    // one more press, not the whole form.
+    onError: (mutationError) => setErrors({ form: mutationError?.message || t("saveError") }),
   });
 
   const submit = (event) => {
     event.preventDefault();
-    if (!form.preferred_name.trim()) return setError("Please add the name this person likes to be called.");
-    if (!form.confirmed_authority) return setError("Please confirm you are authorised to create this care space.");
-    setError("");
+    if (mutation.isPending) return;
+    const found = Object.fromEntries(Object.entries(validateOnboarding(form)).map(([key, message]) => [key, t(message)]));
+    setErrors(found);
+    const first = Object.keys(found)[0];
+    if (first) {
+      // Take the person to the field that needs them, rather than leaving a
+      // message at the bottom of a long form on a phone.
+      formRef.current?.querySelector(`#${first}`)?.focus();
+      return;
+    }
     mutation.mutate();
   };
 
+  const field = (key) => ({
+    "aria-invalid": errors[key] ? true : undefined,
+    "aria-describedby": errors[key] ? `${key}-error` : undefined,
+  });
+  const fieldError = (key) =>
+    errors[key] ? (
+      <p id={`${key}-error`} role="alert" className="text-sm text-destructive">
+        {errors[key]}
+      </p>
+    ) : null;
+  const optional = <span className="font-normal text-muted-foreground"> · {t("onbOptional")}</span>;
+  const inputClass = "h-12 scroll-mt-24 sm:h-11";
+
   return (
-    <div className="min-h-screen bg-background">
-      <header className="mx-auto w-full max-w-4xl px-6 py-7">
+    <div className="min-h-dvh bg-background">
+      <header className="mx-auto flex w-full max-w-4xl flex-wrap items-end justify-between gap-3 gutter-safe pb-5 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] sm:[--gutter:1.5rem] sm:pb-7">
         <Brand />
+        {/* The first screen a family sees: the language is chosen here, not
+            after they have filled in a form they could not comfortably read. */}
+        <LanguageSelect />
       </header>
 
-      <main className="mx-auto w-full max-w-4xl px-6 pb-20">
-        <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr]">
-          <div className="max-w-sm">
+      <main className="mx-auto w-full max-w-4xl gutter-safe pb-[calc(5rem+env(safe-area-inset-bottom,0px))] sm:[--gutter:1.5rem]">
+        <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-12">
+          <div className="max-w-prose lg:max-w-sm">
             <p className="text-[10px] uppercase tracking-[0.26em] text-muted-foreground">{t("firstSteps")}</p>
-            <h1 className="mt-5 font-display text-4xl leading-[1.1] text-foreground">
+            <h1 className="mt-4 font-display text-[2rem] leading-[1.1] text-foreground sm:mt-5 sm:text-4xl">
               {t("letSSetUpOneCalm")}
             </h1>
-            <p className="mt-5 text-[15px] leading-relaxed text-muted-foreground">
-              A care space holds one person’s memories, routines and the people close to them. You will be its owner,
-              and you can invite family whenever you are ready.
-            </p>
-            <div className="mt-8 space-y-4 text-sm leading-relaxed text-muted-foreground">
-              <p className="border-l-2 border-accent/60 pl-4">
-                Nothing is shared until you invite someone. Every change is recorded, and you can remove access at any
-                time.
-              </p>
-              <p className="text-xs text-muted-foreground/80">
-                Signed in as {user?.email || "your account"}.
-              </p>
+            <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground sm:mt-5">{t("onbIntro")}</p>
+            <div className="mt-6 space-y-4 text-sm leading-relaxed text-muted-foreground sm:mt-8">
+              <p className="border-l-2 border-accent/60 pl-4">{t("onbNothingShared")}</p>
+              {user?.email ? (
+                <p className="text-xs text-muted-foreground">
+                  <span className="break-all">{t("onbSignedInAs", { email: user.email })}</span>{" "}
+                  <button type="button" onClick={signOut} className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 lg:min-h-6">
+                    {t("onbWrongAccount")}
+                  </button>
+                </p>
+              ) : null}
             </div>
           </div>
 
-          <form onSubmit={submit} className="space-y-7 rounded-3xl border border-border/70 bg-card p-6 shadow-lift sm:p-8">
-            <div className="space-y-4">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-accent">{t("thePersonYouCareFor")}</p>
+          <form ref={formRef} onSubmit={submit} noValidate className="space-y-7 rounded-3xl border border-border/70 bg-card p-5 shadow-lift sm:p-8">
+            {restored ? (
+              <p role="status" className="rounded-2xl bg-secondary/60 p-4 text-sm leading-relaxed text-foreground">
+                {t("onbDraftRestored")}{" "}
+                <button
+                  type="button"
+                  className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 lg:min-h-6"
+                  onClick={() => {
+                    clearDraft(deviceStorage(), "onboarding", userId);
+                    setForm({ ...initial, timezone: form.timezone });
+                    setRestored(false);
+                    setErrors({});
+                  }}
+                >
+                  {t("onbDraftDiscard")}
+                </button>
+              </p>
+            ) : null}
+
+            <fieldset className="space-y-4">
+              <legend className="text-[10px] uppercase tracking-[0.22em] text-accent">{t("thePersonYouCareFor")}</legend>
               <div className="space-y-2">
                 <Label htmlFor="preferred_name">{t("whatDoTheyLikeToBe")}</Label>
                 <Input
                   id="preferred_name"
+                  className={inputClass}
                   value={form.preferred_name}
                   onChange={set("preferred_name")}
                   placeholder={t("margaret")}
                   maxLength={60}
+                  required
+                  autoComplete="off"
+                  autoCapitalize="words"
+                  {...field("preferred_name")}
                 />
+                {fieldError("preferred_name")}
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="full_name">{t("fullName")}</Label>
-                  <Input id="full_name" value={form.full_name} onChange={set("full_name")} placeholder={t("margaretEllis")} maxLength={120} />
+                  <Label htmlFor="full_name">{t("fullName")}{optional}</Label>
+                  <Input id="full_name" className={inputClass} value={form.full_name} onChange={set("full_name")} placeholder={t("margaretEllis")} maxLength={120} autoComplete="off" autoCapitalize="words" />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="birth_year">{t("yearOfBirth")}</Label>
+                  <Label htmlFor="birth_year">{t("yearOfBirth")}{optional}</Label>
                   <Input
                     id="birth_year"
+                    className={inputClass}
                     inputMode="numeric"
+                    pattern="[0-9]*"
                     value={form.birth_year}
                     onChange={set("birth_year")}
                     placeholder="1943"
                     maxLength={4}
+                    autoComplete="off"
+                    {...field("birth_year")}
                   />
+                  {fieldError("birth_year")}
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="home_town">{t("whereIsHome")}</Label>
-                <Input id="home_town" value={form.home_town} onChange={set("home_town")} placeholder={t("whitby")} maxLength={120} />
+                <Label htmlFor="home_town">{t("whereIsHome")}{optional}</Label>
+                <Input id="home_town" className={inputClass} value={form.home_town} onChange={set("home_town")} placeholder={t("whitby")} maxLength={120} autoComplete="off" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="about">{t("aLittleAboutThem")}</Label>
+                <Label htmlFor="about">{t("aLittleAboutThem")}{optional}</Label>
                 <Textarea
                   id="about"
+                  className="scroll-mt-24 text-base md:text-sm"
                   value={form.about}
                   onChange={set("about")}
                   rows={3}
@@ -145,24 +232,26 @@ export default function OnboardingForm({ user }) {
                   maxLength={2000}
                 />
               </div>
-            </div>
+            </fieldset>
 
-            <div className="space-y-4 border-t border-border/70 pt-6">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-accent">{t("theCareSpace")}</p>
-              <div className="space-y-2">
-                <Label htmlFor="space_name">{t("nameOfThisSpace")}</Label>
+            <fieldset className="space-y-4 border-t border-border/70 pt-6">
+              <legend className="float-left w-full text-[10px] uppercase tracking-[0.22em] text-accent">{t("theCareSpace")}</legend>
+              <div className="clear-both space-y-2 pt-4">
+                <Label htmlFor="space_name">{t("nameOfThisSpace")}{optional}</Label>
                 <Input
                   id="space_name"
+                  className={inputClass}
                   value={form.space_name}
                   onChange={set("space_name")}
-                  placeholder={t("margaretSCareSpace")}
+                  placeholder={form.preferred_name.trim() ? t("onbDefaultSpaceName", { name: form.preferred_name.trim() }) : t("margaretSCareSpace")}
                   maxLength={80}
+                  autoComplete="off"
                 />
               </div>
               <div className="space-y-2">
-                <Label>{t("theirTimezone")}</Label>
-                <Select value={form.timezone} onValueChange={(value) => setForm((current) => ({ ...current, timezone: value }))}>
-                  <SelectTrigger>
+                <Label id="timezone-label" htmlFor="timezone">{t("theirTimezone")}</Label>
+                <Select value={form.timezone} onValueChange={(value) => update({ ...form, timezone: value })}>
+                  <SelectTrigger id="timezone" aria-labelledby="timezone-label" className={inputClass}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="max-h-72">
@@ -175,45 +264,56 @@ export default function OnboardingForm({ user }) {
                 </Select>
                 <p className="text-xs text-muted-foreground">{t("remindersFollowThisTimezoneNotThe")}</p>
               </div>
-            </div>
+            </fieldset>
 
-            <div className="space-y-4 border-t border-border/70 pt-6">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-accent">{t("theirSignIn")}</p>
-              <div className="space-y-2">
+            <fieldset className="space-y-4 border-t border-border/70 pt-6">
+              <legend className="float-left w-full text-[10px] uppercase tracking-[0.22em] text-accent">{t("theirSignIn")}</legend>
+              <div className="clear-both space-y-2 pt-4">
                 <Label htmlFor="patient_email">{t("theirEmailOptional")}</Label>
                 <Input
                   id="patient_email"
+                  className={inputClass}
                   type="email"
+                  inputMode="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  autoComplete="off"
                   value={form.patient_email}
                   onChange={set("patient_email")}
                   placeholder="margaret@example.com"
                   maxLength={160}
+                  {...field("patient_email")}
                 />
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  We will send them an invitation. Their screen stays simple — they only ever see Today, their memories
-                  and their people.
-                </p>
+                {fieldError("patient_email")}
+                <p className="text-xs leading-relaxed text-muted-foreground">{t("onbPatientEmailHelp")}</p>
               </div>
+            </fieldset>
+
+            <div className="space-y-2">
+              <div className="flex items-start gap-3 rounded-2xl bg-secondary/60 p-4">
+                <Checkbox
+                  id="authority"
+                  checked={form.confirmed_authority}
+                  onCheckedChange={(checked) => {
+                    setForm((current) => ({ ...current, confirmed_authority: checked === true }));
+                    setErrors((current) => ({ ...current, authority: undefined }));
+                  }}
+                  className="mt-0.5 h-6 w-6 shrink-0"
+                  {...field("authority")}
+                />
+                <Label htmlFor="authority" className="py-0.5 text-sm font-normal leading-relaxed text-foreground">
+                  {t("onbAuthority")}
+                </Label>
+              </div>
+              {fieldError("authority")}
             </div>
 
-            <div className="flex items-start gap-3 rounded-2xl bg-secondary/60 p-4">
-              <Checkbox
-                id="authority"
-                checked={form.confirmed_authority}
-                onCheckedChange={(checked) => setForm((current) => ({ ...current, confirmed_authority: checked === true }))}
-                className="mt-0.5"
-              />
-              <Label htmlFor="authority" className="text-sm font-normal leading-relaxed text-foreground">
-                I am authorised to create this care space for this person, and I have their agreement or that of whoever
-                speaks for them. I understand this is recorded as a consent record.
-              </Label>
-            </div>
+            {errors.form ? <p role="alert" className="text-sm text-destructive">{errors.form}</p> : null}
 
-            {error ? <p className="text-sm text-destructive">{error}</p> : null}
-
-            <Button type="submit" className="h-12 w-full rounded-full text-[15px]" disabled={mutation.isPending}>
-              {mutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              Create the care space
+            <Button type="submit" className="h-12 w-full rounded-full text-[15px]" disabled={mutation.isPending} aria-busy={mutation.isPending}>
+              {mutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+              {mutation.isPending ? t("onbCreating") : t("onbCreate")}
             </Button>
           </form>
         </div>

@@ -63,27 +63,27 @@ export default function OtherAddresses({ addresses = [], canEdit, canRemove, onC
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="font-medium text-foreground">{address.label}</p>
                     <Badge variant="outline">
-                      {address.patient_visible ? "Patient can see this" : "Care team only"}
+                      {address.patient_visible ? t("patientCanSeeThis") : t("careTeamOnly")}
                     </Badge>
                   </div>
                   <p className="mt-1 whitespace-pre-line text-sm text-foreground">{address.address}</p>
                   <p className="mt-2 text-xs text-muted-foreground">
                     {address.reviewed_at
                       ? `Checked ${formatDateTime(address.reviewed_at)}${address.reviewed_by_name ? ` by ${address.reviewed_by_name}` : ""}`
-                      : "Not checked yet"}
+                      : t("notCheckedYet")}
                   </p>
                 </div>
                 <div className="flex items-center gap-1">
                   {canEdit ? (
                     <Button variant="ghost" size="sm" onClick={() => openEdit(address)}>
                       <Pencil className="h-4 w-4" />
-                      Edit
+                      {t("edit")}
                     </Button>
                   ) : null}
                   {canRemove ? (
                     <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setPendingRemove(address)}>
                       <Trash2 className="h-4 w-4" />
-                      Remove
+                      {t("remove")}
                     </Button>
                   ) : null}
                 </div>
@@ -103,7 +103,7 @@ export default function OtherAddresses({ addresses = [], canEdit, canRemove, onC
         open={!!pendingRemove}
         onOpenChange={(open) => !open && setPendingRemove(null)}
         title={t("removeThisAddress")}
-        description={`"${pendingRemove?.label || "This address"}" will be taken off the patient's screen. The change is recorded in the care space history.`}
+        description={`"${pendingRemove?.label || t("thisAddress")}" will be taken off the patient's screen. The change is recorded in the care space history.`}
         confirmLabel="Remove"
         destructive
         onConfirm={confirmRemove}

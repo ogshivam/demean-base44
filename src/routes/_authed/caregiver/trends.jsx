@@ -29,7 +29,7 @@ function CareTrendsPage() {
     queryKey: ["trends", days],
     queryFn: () => getCareTrends({ data: { days } }),
   });
-  const who = data?.who || "The person you care for";
+  const who = data?.who || t("thePersonYouCareFor");
 
   if (isError) return <QueryError retry={refetch} />;
 
@@ -55,7 +55,7 @@ function CareTrendsPage() {
       {/* Not yet in en.json: see docs/pending-keys-care.json (trendsWindowLabel,
           trendsWindowDays). Plain English here until that merges, so the
           literal-key coverage test does not fail on a key it cannot see yet. */}
-      <div role="radiogroup" aria-label="Choose how many days to show" className="flex gap-2">
+      <div role="radiogroup" aria-label={t("trendsWindowLabel")} className="flex gap-2">
         {WINDOWS.map((option) => (
           <Button
             key={option}

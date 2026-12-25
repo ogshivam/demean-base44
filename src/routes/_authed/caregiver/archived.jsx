@@ -39,18 +39,18 @@ function ArchivedPage() {
     mutationFn: (id) => restoreMemory({ data: { memory_id: id } }),
     onSuccess: () => {
       refresh();
-      toast.success("Memory restored");
+      toast.success(t("memoryRestored"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be restored."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBeRestored")),
   });
 
   const restoreRem = useMutation({
     mutationFn: (id) => restoreReminder({ data: { reminder_id: id } }),
     onSuccess: () => {
       refresh();
-      toast.success("Reminder restored");
+      toast.success(t("reminderRestored"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be restored."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBeRestored")),
   });
 
   const restoreRout = useMutation({
@@ -58,9 +58,9 @@ function ArchivedPage() {
     onSuccess: () => {
       refresh();
       queryClient.invalidateQueries({ queryKey: ["routines"] });
-      toast.success("Routine restored");
+      toast.success(t("routineRestored"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be restored."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBeRestored")),
   });
 
   const restorePrio = useMutation({
@@ -68,9 +68,9 @@ function ArchivedPage() {
     onSuccess: () => {
       refresh();
       queryClient.invalidateQueries({ queryKey: ["priority"] });
-      toast.success("Item restored");
+      toast.success(t("itemRestored"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be restored."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBeRestored")),
   });
 
   if (isError) return <QueryError retry={refetch} />;
@@ -100,7 +100,7 @@ function ArchivedPage() {
 
       {data.memories.length ? (
         <section className="space-y-3">
-          <h2 className="font-display text-2xl">Memories</h2>
+          <h2 className="font-display text-2xl">{t("caregiverMemories")}</h2>
           <ul className="space-y-3">
             {data.memories.map((memory) => (
               <li key={memory.id} className="rounded-2xl border border-border bg-card px-5 py-4">
@@ -126,7 +126,7 @@ function ArchivedPage() {
                     disabled={restoreMem.isPending}
                   >
                     <RotateCcw className="mr-2 h-4 w-4" strokeWidth={1.8} />
-                    Restore
+                    {t("restore")}
                   </Button>
                 </div>
               </li>
@@ -137,7 +137,7 @@ function ArchivedPage() {
 
       {data.reminders.length ? (
         <section className="space-y-3">
-          <h2 className="font-display text-2xl">Reminders</h2>
+          <h2 className="font-display text-2xl">{t("reminders")}</h2>
           <ul className="space-y-3">
             {data.reminders.map((reminder) => (
               <li key={reminder.id} className="rounded-2xl border border-border bg-card px-5 py-4">
@@ -162,7 +162,7 @@ function ArchivedPage() {
                     disabled={restoreRem.isPending}
                   >
                     <RotateCcw className="mr-2 h-4 w-4" strokeWidth={1.8} />
-                    Restore
+                    {t("restore")}
                   </Button>
                 </div>
               </li>
@@ -173,7 +173,7 @@ function ArchivedPage() {
 
       {data.routines.length ? (
         <section className="space-y-3">
-          <h2 className="font-display text-2xl">Routines</h2>
+          <h2 className="font-display text-2xl">{t("routines")}</h2>
           <ul className="space-y-3">
             {data.routines.map((routine) => (
               <ArchivedRow

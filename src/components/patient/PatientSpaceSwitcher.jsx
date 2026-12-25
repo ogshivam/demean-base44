@@ -30,7 +30,7 @@ export default function PatientSpaceSwitcher({ spaces = [], to = "/patient/today
           className="flex min-h-[3rem] items-center gap-2 rounded-full border border-border bg-card px-4 text-base font-medium text-foreground transition-colors hover:border-primary/40"
         >
           <MapPin className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.8} />
-          <span className="max-w-[9rem] truncate">{current?.name || "My place"}</span>
+          <span className="max-w-[9rem] truncate">{current?.name || t("myPlace")}</span>
           <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={2} />
         </button>
       </DropdownMenuTrigger>

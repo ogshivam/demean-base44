@@ -130,7 +130,7 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
       }
       setPhotos((current) => [...current, ...prepared]);
     } catch {
-      setError("That photograph could not be uploaded. Please try again.");
+      setError(t("thatPhotographCouldNotBeUploaded2"));
     } finally {
       setUploading(false);
       if (fileInput.current) fileInput.current.value = "";
@@ -163,15 +163,15 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
       queryClient.invalidateQueries({ queryKey: ["memory"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["today"] });
-      toast.success(memory ? "Memory updated" : "Memory saved");
+      toast.success(memory ? t("memoryUpdated") : t("memorySaved"));
       onOpenChange(false);
     },
-    onError: (mutationError) => setError(mutationError?.message || "That could not be saved."),
+    onError: (mutationError) => setError(mutationError?.message || t("saveError")),
   });
 
   const submit = async () => {
     if (!form.title.trim()) {
-      setError("Please give this memory a name.");
+      setError(t("pleaseGiveThisMemoryAName"));
       return;
     }
     setError("");
@@ -205,7 +205,7 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
     <Dialog open={open} onOpenChange={(next) => { if (!uploading || next) onOpenChange(next); }}>
       <DialogContent className="max-h-[92vh] overflow-y-auto rounded-2xl sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">{memory ? "Edit memory" : "Add a memory"}</DialogTitle>
+          <DialogTitle className="font-display text-2xl">{memory ? t("editMemory") : t("addMemory")}</DialogTitle>
           <DialogDescription className="leading-relaxed">
             {t("onlyTheDetailsYouEnterAre")}
           </DialogDescription>
@@ -258,7 +258,7 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
                 ) : (
                   <Sparkles className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.8} />
                 )}
-                Help me find the words
+                {t("helpMeFindTheWords")}
               </Button>
             </div>
             <Textarea
@@ -298,7 +298,7 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
                     {t("useThisDraft")}
                   </Button>
                   <Button type="button" size="sm" variant="ghost" className="rounded-full" onClick={() => setDraft("")}>
-                    Discard
+                    {t("discard")}
                   </Button>
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">{t("nothingIsSavedUnlessYouUse")}</p>
@@ -308,28 +308,28 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-2">
-              <Label htmlFor="memory-date">When</Label>
+              <Label htmlFor="memory-date">{t("columnWhen")}</Label>
               <Input id="memory-date" value={form.memory_date} onChange={set("memory_date")} placeholder={t("summer")} maxLength={40} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="memory-era">Era</Label>
+              <Label htmlFor="memory-era">{t("era")}</Label>
               <Input id="memory-era" value={form.era} onChange={set("era")} placeholder="1970s" maxLength={40} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="memory-place">Where</Label>
+              <Label htmlFor="memory-place">{t("where")}</Label>
               <Input id="memory-place" value={form.place} onChange={set("place")} placeholder={t("theGardenAtHome")} maxLength={120} />
             </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="memory-people">People</Label>
+              <Label htmlFor="memory-people">{t("caregiverPeople")}</Label>
               <Input id="memory-people" value={form.people} onChange={set("people")} placeholder={t("margaretTom")} />
               <p className="text-xs text-muted-foreground">{t("separateNamesWithCommas")}</p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="memory-tags">Tags</Label>
-              <Input id="memory-tags" value={form.tags} onChange={set("tags")} placeholder="garden, family" />
+              <Label htmlFor="memory-tags">{t("tags")}</Label>
+              <Input id="memory-tags" value={form.tags} onChange={set("tags")} placeholder={t("gardenFamily")} />
               {tagSuggestions.length ? (
                 <p className="truncate text-xs text-muted-foreground">Used before: {tagSuggestions.slice(0, 6).join(", ")}</p>
               ) : null}
@@ -337,12 +337,12 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
           </div>
 
           <div className="space-y-3">
-            <Label>Photographs</Label>
+            <Label>{t("photographs")}</Label>
             <div className="flex flex-wrap gap-3">
               {visibleExisting.map((asset) => (
                 <div key={asset.id} className="relative h-24 w-24 overflow-hidden rounded-xl border border-border bg-secondary">
                   {existingUrls[asset.id] ? (
-                    <img src={existingUrls[asset.id]} alt={asset.caption || "Photograph"} className="h-full w-full object-cover" />
+                    <img src={existingUrls[asset.id]} alt={asset.caption || t("photograph")} className="h-full w-full object-cover" />
                   ) : null}
                   <button
                     type="button"
@@ -378,7 +378,7 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
                 ) : (
                   <ImagePlus className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
                 )}
-                {uploading ? "Adding" : "Add photo"}
+                {uploading ? "Adding" : t("addPhoto")}
               </button>
               <input ref={fileInput} type="file" accept="image/*" multiple className="hidden" onChange={handleFiles} />
             </div>
@@ -426,13 +426,13 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
 
         <DialogFooter className="mt-2 gap-2">
           <Button variant="ghost" className="rounded-full" onClick={() => onOpenChange(false)} disabled={mutation.isPending || uploading}>
-            Cancel
+            {t("cancel")}
           </Button>
           <Button className="rounded-full px-6" onClick={submit} disabled={mutation.isPending || uploading || checkingSimilar}>
             {mutation.isPending || checkingSimilar ? (
               <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
             ) : null}
-            {memory ? "Save changes" : "Save memory"}
+            {memory ? t("saveChanges") : t("saveMemory")}
           </Button>
         </DialogFooter>
       </DialogContent>

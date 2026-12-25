@@ -41,9 +41,9 @@ function ResponsibilitiesPage() {
     onSuccess: (result) => {
       refresh();
       setDialogOpen(false);
-      toast.success(result.notified ? "Asked, and they were notified." : "Asked — but they were not notified. They will still see it next time they open Demean.");
+      toast.success(result.notified ? t("askedAndNotified") : t("askedButTheyWereNotNotified"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be sent."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBeSent")),
   });
 
   const respond = useMutation({
@@ -51,25 +51,25 @@ function ResponsibilitiesPage() {
     onSuccess: (result, variables) => {
       refresh();
       if (variables.action === "accept" && !result.notified) {
-        toast.message("Accepted — but they were not notified yet.");
+        toast.message(t("acceptedButTheyWereNotNotified"));
       }
     },
-    onError: (error) => toast.error(error?.message || "That could not be saved."),
+    onError: (error) => toast.error(error?.message || t("saveError")),
   });
 
   const complete = useMutation({
     mutationFn: (id) => completeResponsibility({ data: { id } }),
     onSuccess: refresh,
-    onError: (error) => toast.error(error?.message || "That could not be saved."),
+    onError: (error) => toast.error(error?.message || t("saveError")),
   });
 
   const handOff = useMutation({
     mutationFn: ({ id, to_member_id }) => handOffResponsibility({ data: { id, to_member_id } }),
     onSuccess: (result) => {
       refresh();
-      toast.success(result.notified ? "Handed off, and they were notified." : "Handed off — but they were not notified yet.");
+      toast.success(result.notified ? t("handedOffAndTheyWereNotified") : t("handedOffButTheyWereNot"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be handed off."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBeHandedOff")),
   });
 
   if (isError) return <QueryError retry={refetch} />;

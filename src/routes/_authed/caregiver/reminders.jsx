@@ -63,18 +63,18 @@ function RemindersPage() {
       }),
     onSuccess: () => {
       refresh();
-      toast.success("Reminder updated");
+      toast.success(t("reminderUpdated"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be saved."),
+    onError: (error) => toast.error(error?.message || t("saveError")),
   });
 
   const removal = useMutation({
     mutationFn: (id) => deleteReminder({ data: { reminder_id: id } }),
     onSuccess: () => {
       refresh();
-      toast.success("Reminder archived");
+      toast.success(t("reminderArchived"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be archived."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBeArchived")),
   });
 
   // "Later" and "not today" change only where today's occurrence stands: the
@@ -83,18 +83,18 @@ function RemindersPage() {
     mutationFn: ({ id, minutes }) => snoozeReminder({ data: { reminder_id: id, minutes } }),
     onSuccess: () => {
       refresh();
-      toast.success("Put off for an hour");
+      toast.success(t("putOffForAnHour"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be put off."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBePutOff")),
   });
 
   const dismiss = useMutation({
     mutationFn: (id) => dismissReminder({ data: { reminder_id: id } }),
     onSuccess: () => {
       refresh();
-      toast.success("Set aside for today");
+      toast.success(t("setAsideForToday"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be set aside."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBeSetAside")),
   });
 
   if (isError) return <QueryError retry={refetch} />;
@@ -223,13 +223,13 @@ function ReminderGroup({ title, reminders, data, onEdit, onDelete, onToggle, onS
             </div>
             <div className="flex items-center gap-2">
               {reminder.priority === "high" ? (
-                <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-[11px] font-medium text-destructive">Important</span>
+                <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-[11px] font-medium text-destructive">{t("important")}</span>
               ) : null}
               {reminder.acknowledged_today ? (
                 <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary">{t("doneToday")}</span>
               ) : null}
               {reminder.snoozed ? (
-                <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-secondary-foreground">Later</span>
+                <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-secondary-foreground">{t("later2")}</span>
               ) : null}
               {reminder.dismissed_today ? (
                 <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-secondary-foreground">{t("vcNotToday")}</span>
@@ -264,7 +264,7 @@ function ReminderGroup({ title, reminders, data, onEdit, onDelete, onToggle, onS
                 <Switch
                   checked={reminder.active}
                   onCheckedChange={() => onToggle(reminder)}
-                  aria-label={reminder.active ? "Pause reminder" : "Activate reminder"}
+                  aria-label={reminder.active ? t("pauseReminder") : t("activateReminder")}
                 />
               ) : null}
               {data.can_edit ? (

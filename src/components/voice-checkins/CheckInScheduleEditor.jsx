@@ -26,9 +26,9 @@ export default function CheckInScheduleEditor({ schedule }) {
     mutationFn: () => saveCheckInSchedule({ data: form }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["voice-checkin-setup"] });
-      toast.success("Check-in schedule saved");
+      toast.success(t("checkInScheduleSaved"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be saved."),
+    onError: (error) => toast.error(error?.message || t("saveError")),
   });
 
   const toggleDay = (day) =>
@@ -43,7 +43,7 @@ export default function CheckInScheduleEditor({ schedule }) {
     <section className="rounded-3xl border border-border bg-card px-5 py-5">
       <p className="font-display text-xl text-foreground">{t("whenTheChatIsOffered")}</p>
       <p className="mt-1 text-base leading-relaxed text-muted-foreground">
-        Nothing is ever forced: the person can always choose "Not today", and their own opt-out always wins.
+        {t("nothingIsEverForcedThePerson")}
       </p>
 
       <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl bg-secondary/50 px-4 py-3">
@@ -92,7 +92,7 @@ export default function CheckInScheduleEditor({ schedule }) {
       </div>
 
       <fieldset className="mt-4">
-        <legend className="text-sm font-medium text-muted-foreground">Days</legend>
+        <legend className="text-sm font-medium text-muted-foreground">{t("days")}</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {WEEKDAYS.map((label, day) => (
             <button

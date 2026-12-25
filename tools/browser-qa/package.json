@@ -1,0 +1,14 @@
+{
+  "name": "demean-qa",
+  "private": true,
+  "description": "Browser QA harness. Isolated from the app: nothing here ships, and the app's package.json does not depend on it.",
+  "type": "commonjs",
+  "scripts": {
+    "session": "node session.js",
+    "matrix": "node matrix.js",
+    "routes": "node routes.js"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
+  }
+}

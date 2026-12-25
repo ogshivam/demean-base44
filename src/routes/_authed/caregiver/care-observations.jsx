@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import QueryError from "@/components/common/QueryError";
+import { useLanguage } from "@/lib/language";
 import {
   getFunctioningActivities,
   listCareObservations,
@@ -25,10 +26,10 @@ export const Route = createFileRoute("/_authed/caregiver/care-observations")({
 });
 
 const FUNCTIONING_OPTIONS = [
-  { value: "independent", label: "Independent" },
-  { value: "reminder", label: "Needed a reminder" },
-  { value: "assistance", label: "Needed assistance" },
-  { value: "not_observed", label: "Not observed" },
+  { value: "independent", label: "functioningIndependent" },
+  { value: "reminder", label: "functioningReminder" },
+  { value: "assistance", label: "functioningAssistance" },
+  { value: "not_observed", label: "functioningNotObserved" },
 ];
 
 const OBSERVATION_FIELDS = [
@@ -52,6 +53,7 @@ const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0
  * server already gates and tests cover.
  */
 function CareObservationsPage() {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const from = daysAgo(29);
   const to = today();
@@ -79,22 +81,22 @@ function CareObservationsPage() {
       setNewActivity("");
       refreshActivities();
     },
-    onError: (error) => toast.error(error?.message || "That activity could not be added."),
+    onError: (error) => toast.error(error?.message || t("thatActivityCouldNotBeAdded")),
   });
 
   const logActivity = useMutation({
     mutationFn: ({ activityId, status }) => saveFunctioningLog({ data: { activity_id: activityId, on_date: today(), status } }),
     onSuccess: refreshLogs,
-    onError: (error) => toast.error(error?.message || "That could not be saved."),
+    onError: (error) => toast.error(error?.message || t("saveError")),
   });
 
   const saveObservation = useMutation({
     mutationFn: () => saveCareObservation({ data: { on_date: today(), ...observation } }),
     onSuccess: () => {
-      toast.success("Today's observation saved.");
+      toast.success(t("observationSavedToday"));
       queryClient.invalidateQueries({ queryKey: ["care-observations"] });
     },
-    onError: (error) => toast.error(error?.message || "That could not be saved."),
+    onError: (error) => toast.error(error?.message || t("saveError")),
   });
 
   const logsByActivity = new Map();
@@ -115,7 +117,7 @@ function CareObservationsPage() {
       link.click();
       URL.revokeObjectURL(url);
     } catch (error) {
-      toast.error(error?.message || "The report could not be prepared.");
+      toast.error(error?.message || t("theReportCouldNotBePrepared"));
     } finally {
       setReportBusy(false);
     }
@@ -128,16 +130,16 @@ function CareObservationsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Caregiver observations"
-        description="What a caregiver noticed, recorded day by day. Never the person's own words."
+        title={t("careObservations")}
+        description={t("careObservationsDescription")}
       />
 
       <p className="rounded-2xl border border-border bg-secondary/40 px-5 py-4 text-base leading-relaxed text-muted-foreground">
-        This is a record, not an assessment. Nothing here scores, diagnoses or predicts.
+        {t("thisIsARecordNotAn")}
       </p>
 
       <section className="space-y-3 rounded-3xl border border-border bg-card p-5">
-        <h2 className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Today's observation</h2>
+        <h2 className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{t("todaySObservation")}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           {OBSERVATION_FIELDS.map(([key, label]) => (
             <Input
@@ -151,20 +153,20 @@ function CareObservationsPage() {
           ))}
         </div>
         <Textarea
-          placeholder="Context (optional)"
-          aria-label="Context"
+          placeholder={t("contextOptional")}
+          aria-label={t("context")}
           value={observation.context || ""}
           onChange={(event) => setObservation((current) => ({ ...current, context: event.target.value }))}
           maxLength={1000}
         />
         <Button onClick={() => saveObservation.mutate()} disabled={saveObservation.isPending}>
           {saveObservation.isPending ? <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" /> : null}
-          Save today's observation
+          {t("saveTodaySObservation")}
         </Button>
       </section>
 
       <section className="space-y-3 rounded-3xl border border-border bg-card p-5">
-        <h2 className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Daily functioning</h2>
+        <h2 className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{t("functioningHistory")}</h2>
         {activitiesQuery.isLoading ? (
           <Skeleton className="h-24 rounded-2xl" />
         ) : (
@@ -181,15 +183,15 @@ function CareObservationsPage() {
                     className="rounded-full"
                     onClick={() => logActivity.mutate({ activityId: activity.id, status: option.value })}
                   >
-                    {option.label}
+                    {t(option.label)}
                   </Button>
                 ))}
               </div>
             ))}
             <div className="flex gap-2">
               <Input
-                placeholder="Add an activity to track (e.g. walking, dressing)"
-                aria-label="New activity"
+                placeholder={t("addAnActivityToTrackE")}
+                aria-label={t("newActivity")}
                 value={newActivity}
                 onChange={(event) => setNewActivity(event.target.value)}
                 maxLength={80}
@@ -203,13 +205,13 @@ function CareObservationsPage() {
       </section>
 
       <section className="space-y-3 rounded-3xl border border-border bg-card p-5">
-        <h2 className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Consultation report</h2>
+        <h2 className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{t("consultationReport")}</h2>
         <p className="text-sm text-muted-foreground">
           A dated summary for an appointment, covering the last 30 days: {from} to {to}. No scores, no diagnosis.
         </p>
         <Button onClick={downloadReport} disabled={reportBusy}>
           {reportBusy ? <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" /> : null}
-          Download report
+          {t("downloadReport")}
         </Button>
       </section>
     </div>

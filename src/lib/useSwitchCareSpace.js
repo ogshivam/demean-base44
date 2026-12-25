@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { switchCareSpace } from "@/lib/fns/access";
+import { useLanguage } from "@/lib/language";
 import { clearOfflineCopies } from "@/lib/useOfflineCopy";
 
 /**
@@ -15,6 +16,7 @@ import { clearOfflineCopies } from "@/lib/useOfflineCopy";
 export function useSwitchCareSpace(to) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   return useMutation({
     mutationFn: (careSpaceId) => switchCareSpace({ data: { care_space_id: careSpaceId } }),
@@ -22,8 +24,8 @@ export function useSwitchCareSpace(to) {
       queryClient.clear();
       clearOfflineCopies();
       navigate({ to, replace: true });
-      toast.success("Care space changed");
+      toast.success(t("careSpaceChanged"));
     },
-    onError: (error) => toast.error(error?.message || "That care space could not be opened."),
+    onError: (error) => toast.error(error?.message || t("careSpaceNotOpened")),
   });
 }

@@ -1,5 +1,13 @@
 # Accessibility review — adaptive experience release
 
+> **Updated by V3.2 (2026-12-25).** Contrast is no longer "not reviewed" on the public
+> surface: it was measured, three failures were found (error text 4.45:1, footer 3.79:1,
+> two placeholders) and fixed. Keyboard focus was walked on 11 public routes. The claim
+> below that a grep for English literals "returns only route titles" was wrong: it covered
+> three directories. A proper scan found 583 candidates in 110 files; 482 are fixed.
+> Screen readers and every authenticated screen are still not reviewed. Current state:
+> [v3.2-product-quality.md](v3.2-product-quality.md).
+
 Date: 2026-12-24. Branch `release/adaptive-experience`.
 
 Scope: the 12 public and auth routes that can be reached without signing in, plus the

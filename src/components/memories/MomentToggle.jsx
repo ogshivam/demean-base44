@@ -6,9 +6,9 @@ import { setMomentPreference } from "@/lib/fns/moments";
 import { useLanguage } from "@/lib/language";
 
 const MODES = [
-  { value: "auto", label: "In the rotation", hint: "Appears in Moments like every other memory.", icon: Sparkles },
-  { value: "pinned", label: "Pin to the top", hint: "Always the first thing Moments shows.", icon: Pin },
-  { value: "excluded", label: "Keep out", hint: "Never shown in Moments. Everything else stays as it is.", icon: EyeOff },
+  { value: "auto", label: "inTheRotation", hint: "appearsInMomentsLikeEveryOther", icon: Sparkles },
+  { value: "pinned", label: "pinToTheTop", hint: "alwaysTheFirstThingMomentsShows", icon: Pin },
+  { value: "excluded", label: "keepOut", hint: "neverShownInMomentsEverythingElse", icon: EyeOff },
 ];
 
 /**
@@ -26,9 +26,9 @@ export default function MomentToggle({ memoryId, pinned, excluded }) {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["moments"] });
       await queryClient.invalidateQueries({ queryKey: ["memory", memoryId] });
-      toast.success("Moments updated");
+      toast.success(t("momentsUpdated"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be saved."),
+    onError: (error) => toast.error(error?.message || t("saveError")),
   });
 
   return (
@@ -58,9 +58,9 @@ export default function MomentToggle({ memoryId, pinned, excluded }) {
               />
               <span className="min-w-0">
                 <span className={cn("block text-sm", active ? "font-semibold text-foreground" : "text-foreground")}>
-                  {mode.label}
+                  {t(mode.label)}
                 </span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{mode.hint}</span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{t(mode.hint)}</span>
               </span>
             </button>
           );

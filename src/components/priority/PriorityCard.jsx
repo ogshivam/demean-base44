@@ -72,7 +72,7 @@ export default function PriorityCard({
           type="button"
           onClick={() => data.can_edit && onToggle(item)}
           disabled={!data.can_edit}
-          aria-label={done ? "Mark as open again" : "Mark done"}
+          aria-label={done ? t("markAsOpenAgain") : t("markDone")}
           className={cn(
             "flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors",
             done ? "text-primary" : "text-muted-foreground hover:text-primary",

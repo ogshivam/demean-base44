@@ -6,6 +6,7 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { GOOGLE_CALENDAR_CONNECTOR_ID } from "@/lib/calendar-connector";
 import { clearCalendarSync, getCalendarSync, syncRoutinesToCalendar } from "@/lib/fns/calendar-sync";
+import { useLanguage } from "@/lib/language";
 
 const when = (iso) => {
   if (!iso) return "";
@@ -26,6 +27,7 @@ const when = (iso) => {
  * Routines screen behind the app's sign-in gate.
  */
 export default function CalendarSyncCard() {
+  const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState("");
@@ -42,12 +44,12 @@ export default function CalendarSyncCard() {
       if (result?.connected) {
         toast.success(
           result.synced === 0
-            ? "No planned routines to add yet."
+            ? t("noPlannedRoutinesToAddYet")
             : `${result.synced} routine${result.synced === 1 ? "" : "s"} in your Google Calendar.`,
         );
       }
     },
-    onError: (err) => setError(err?.message || "Your calendar could not be updated just now."),
+    onError: (err) => setError(err?.message || t("yourCalendarCouldNotBeUpdated")),
   });
 
   const disconnect = useMutation({
@@ -64,10 +66,10 @@ export default function CalendarSyncCard() {
           `Disconnected, but ${result.pending_removal} event${result.pending_removal === 1 ? "" : "s"} could not be removed from your calendar. Reconnect and sync to try again, or delete them yourself.`,
         );
       } else {
-        toast.success("Your Google Calendar is no longer connected.");
+        toast.success(t("yourGoogleCalendarIsNoLonger"));
       }
     },
-    onError: (err) => setError(err?.message || "The calendar could not be disconnected just now."),
+    onError: (err) => setError(err?.message || t("theCalendarCouldNotBeDisconnected")),
   });
 
   // The consent tab reports back only by closing, so the card watches for that.
@@ -85,7 +87,7 @@ export default function CalendarSyncCard() {
       }, 500);
     } catch (err) {
       setConnecting(false);
-      setError(err?.message || "Google Calendar could not be opened.");
+      setError(err?.message || t("googleCalendarCouldNotBeOpened"));
     }
   }
 
@@ -98,13 +100,13 @@ export default function CalendarSyncCard() {
       <div className="flex items-start gap-3">
         <CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-accent" strokeWidth={1.8} aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <p className="font-medium text-foreground">Your Google Calendar</p>
+          <p className="font-medium text-foreground">{t("yourGoogleCalendar")}</p>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
             {data.connected
               ? count
                 ? `${count} routine${count === 1 ? "" : "s"} from this care space ${count === 1 ? "is" : "are"} in your own calendar.`
                 : "Connected. Sync to add the planned routines to your own calendar."
-              : "Keep these routines in your own Google Calendar, alongside everything else in your day."}
+              : t("keepTheseRoutinesInYourOwn")}
           </p>
           {data.pending_removal ? (
             <p role="status" className="mt-2 text-sm text-warm-foreground">
@@ -161,7 +163,7 @@ export default function CalendarSyncCard() {
             ) : (
               <CalendarDays className="mr-2 h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
             )}
-            {connecting ? "Opening Google…" : "Connect Google Calendar"}
+            {connecting ? t("openingGoogle") : t("connectGoogleCalendar")}
           </Button>
         )}
       </div>

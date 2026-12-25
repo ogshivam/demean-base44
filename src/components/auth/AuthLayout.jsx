@@ -28,7 +28,7 @@ export function AuthLayout({ icon: Icon, title, subtitle, footer, children }) {
           visual viewport halves. `min-h-dvh` rather than `vh` so the last
           control is not left under the browser's own address bar. */}
       <section
-        className="flex min-h-dvh flex-col items-stretch justify-start px-[max(1.25rem,env(safe-area-inset-left))] pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:items-center sm:px-8 sm:py-10 lg:justify-center lg:px-12"
+        className="flex min-h-dvh flex-col items-stretch justify-start gutter-safe pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:items-center sm:[--gutter:2rem] sm:py-10 lg:justify-center lg:[--gutter:3rem]"
         aria-labelledby="auth-title"
       >
         <div className="w-full max-w-md">

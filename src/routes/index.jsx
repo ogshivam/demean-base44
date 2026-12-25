@@ -62,7 +62,7 @@ function WelcomePage() {
 
       {/* Horizontal padding carries the landscape notch inset: `px-safe` would
           replace the padding rather than add to it. */}
-      <header className="relative mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-[max(1.25rem,env(safe-area-inset-left))] py-3 sm:px-6 sm:py-7">
+      <header className="relative mx-auto flex w-full max-w-6xl items-center justify-between gap-3 gutter-safe py-3 sm:[--gutter:1.5rem] sm:py-7">
         <Brand />
         <div className="flex items-center gap-2">
           <Button
@@ -80,7 +80,7 @@ function WelcomePage() {
         </div>
       </header>
 
-      <main className="relative mx-auto w-full max-w-6xl px-[max(1.25rem,env(safe-area-inset-left))] pb-16 sm:px-6 sm:pb-20">
+      <main className="relative mx-auto w-full max-w-6xl gutter-safe pb-16 sm:[--gutter:1.5rem] sm:pb-20">
         {/* On a phone this is one column that leads with the headline and the
             single action that matters; the product preview follows underneath
             rather than fighting it for the fold. The two-column composition
@@ -170,9 +170,9 @@ function WelcomePage() {
             <h2 id="together-heading" className="mt-4 font-display text-[1.75rem] leading-tight sm:text-4xl">{t("careFeelsLighterWhenTheLittle")}</h2>
             <p className="mt-5 max-w-prose text-base leading-relaxed text-muted-foreground lg:max-w-xl">{t("whetherFamilyIsNearbyOrIn")}</p>
             <ol className="mt-7 space-y-4 text-sm leading-relaxed text-foreground">
-              <li><strong>1. Create a care space.</strong> {t("setUpASharedPlaceAround")}</li>
-              <li><strong>2. Invite trusted people.</strong> {t("chooseWhoCanContributeAndWhat")}</li>
-              <li><strong>3. Build familiar routines.</strong> {t("addRemindersPhotographsAndStoriesOver")}</li>
+              <li><strong>{t("homeStep1")}</strong> {t("setUpASharedPlaceAround")}</li>
+              <li><strong>{t("homeStep2")}</strong> {t("chooseWhoCanContributeAndWhat")}</li>
+              <li><strong>{t("homeStep3")}</strong> {t("addRemindersPhotographsAndStoriesOver")}</li>
             </ol>
           </div>
           <div className="[perspective:900px]" aria-label={t("anExampleOfAFamilyCare")}>
@@ -180,7 +180,7 @@ function WelcomePage() {
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">{t("aDayTogether")}</p>
               <p className="mt-3 font-display text-2xl">{t("aLittleMoreFamiliar")}</p>
               <div className="mt-6 space-y-3">
-                <div className="rounded-2xl bg-secondary p-4"><p className="text-xs text-muted-foreground">MORNING</p><p className="mt-1 font-medium">{t("teaAndAFamiliarRoutine")}</p></div>
+                <div className="rounded-2xl bg-secondary p-4"><p className="text-xs uppercase text-muted-foreground">{t("homeMorningLabel")}</p><p className="mt-1 font-medium">{t("teaAndAFamiliarRoutine")}</p></div>
                 <div className="rounded-2xl bg-accent/10 p-4"><p className="text-xs text-muted-foreground">{t("aFamilyMemory")}</p><p className="mt-1 font-medium">{t("storiesWorthHearingAgain")}</p></div>
                 <div className="rounded-2xl border border-border p-4"><p className="text-xs text-muted-foreground">{t("familyCircle")}</p><p className="mt-1 font-medium">{t("aSharedPlaceForLovedOnes")}</p></div>
               </div>
@@ -198,15 +198,15 @@ function WelcomePage() {
               pages on a phone, so they get touch-sized rows rather than a
               dense wrap. */}
           <nav className="flex flex-col gap-y-1 sm:flex-row sm:flex-wrap sm:gap-x-6 sm:gap-y-2">
-            <Link to="/how-it-works" className="inline-flex min-h-11 items-center hover:text-foreground sm:min-h-0">{t("navHowItWorks")}</Link>
-            <Link to="/features" className="inline-flex min-h-11 items-center hover:text-foreground sm:min-h-0">{t("navWhatsInside")}</Link>
-            <Link to="/for-families" className="inline-flex min-h-11 items-center hover:text-foreground sm:min-h-0">{t("navForFamilies")}</Link>
-            <Link to="/privacy" className="inline-flex min-h-11 items-center hover:text-foreground sm:min-h-0">{t("navPrivacy")}</Link>
-            <Link to="/terms" className="inline-flex min-h-11 items-center hover:text-foreground sm:min-h-0">{t("navTerms")}</Link>
+            <Link to="/how-it-works" className="inline-flex min-h-11 min-w-6 items-center hover:text-foreground lg:min-h-6">{t("navHowItWorks")}</Link>
+            <Link to="/features" className="inline-flex min-h-11 min-w-6 items-center hover:text-foreground lg:min-h-6">{t("navWhatsInside")}</Link>
+            <Link to="/for-families" className="inline-flex min-h-11 min-w-6 items-center hover:text-foreground lg:min-h-6">{t("navForFamilies")}</Link>
+            <Link to="/privacy" className="inline-flex min-h-11 min-w-6 items-center hover:text-foreground lg:min-h-6">{t("navPrivacy")}</Link>
+            <Link to="/terms" className="inline-flex min-h-11 min-w-6 items-center hover:text-foreground lg:min-h-6">{t("navTerms")}</Link>
           </nav>
           <div className="mt-5 flex flex-col gap-2 pb-safe sm:flex-row sm:items-center sm:justify-between">
             <p>{t("demeanIsACompanionNotA")}</p>
-            <p className="text-muted-foreground/80">© Demean</p>
+            <p className="text-muted-foreground">© Demean</p>
           </div>
         </footer>
       </main>

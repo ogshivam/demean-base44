@@ -115,7 +115,7 @@ function Verify({ session, challenge, returnTo, onDone }) {
           </Button>
         )}
         <div className="text-center">
-          <a href={returnTo && returnTo !== "/" ? "/login?returnTo=" + encodeURIComponent(returnTo) : "/login"} className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:underline sm:min-h-0">{t("backToLogIn")}</a>
+          <a href={returnTo && returnTo !== "/" ? "/login?returnTo=" + encodeURIComponent(returnTo) : "/login"} className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:underline lg:min-h-6">{t("backToLogIn")}</a>
         </div>
       </div>
     </>

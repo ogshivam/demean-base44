@@ -56,7 +56,7 @@ function CaregiverProfilePage() {
           <p className="rounded-2xl border border-border bg-secondary/40 px-4 py-3 text-sm text-muted-foreground">
             {data.profile?.reviewed_at
               ? `Last checked ${formatDateTime(data.profile.reviewed_at)}${data.profile.reviewed_by_name ? ` by ${data.profile.reviewed_by_name}` : ""}.`
-              : "This profile has not been checked yet. Nothing here reaches the patient until you save it."}
+              : t("thisProfileHasNotBeenChecked")}
           </p>
 
           {data.needs_review ? (

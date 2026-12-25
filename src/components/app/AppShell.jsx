@@ -32,34 +32,34 @@ const GROUPS = [
 
 function navItemsFor(membership) {
   return [
-    { to: "/caregiver/dashboard", label: "Overview", labelKey: "overview", group: "overview", icon: LayoutDashboard, show: true },
-    { to: "/caregiver/search", label: "Search", labelKey: "search", group: "memories", icon: Search, show: can(membership, "memories", "view") },
-    { to: "/caregiver/memories", label: "Memories", labelKey: "memories", group: "memories", icon: Images, show: can(membership, "memories", "view") },
-    { to: "/caregiver/review", label: "Stories to review", labelKey: "stories", group: "memories", icon: Inbox, show: can(membership, "stories", "review") },
-    { to: "/caregiver/reminders", label: "Reminders", labelKey: "reminders", group: "daily", icon: BellRing, show: can(membership, "reminders", "view") },
-    { to: "/caregiver/routines", label: "Routines", labelKey: "routines", group: "daily", icon: Sunrise, show: can(membership, "routines", "view") },
-    { to: "/caregiver/priority", label: "Priority board", labelKey: "priority", group: "daily", icon: ListChecks, show: can(membership, "priority", "view") },
-    { to: "/caregiver/responsibilities", label: "Responsibilities", labelKey: "responsibilities", group: "daily", icon: HandHeart, show: true },
+    { to: "/caregiver/dashboard", labelKey: "overview", group: "overview", icon: LayoutDashboard, show: true },
+    { to: "/caregiver/search", labelKey: "search", group: "memories", icon: Search, show: can(membership, "memories", "view") },
+    { to: "/caregiver/memories", labelKey: "memories", group: "memories", icon: Images, show: can(membership, "memories", "view") },
+    { to: "/caregiver/review", labelKey: "stories", group: "memories", icon: Inbox, show: can(membership, "stories", "review") },
+    { to: "/caregiver/reminders", labelKey: "reminders", group: "daily", icon: BellRing, show: can(membership, "reminders", "view") },
+    { to: "/caregiver/routines", labelKey: "routines", group: "daily", icon: Sunrise, show: can(membership, "routines", "view") },
+    { to: "/caregiver/priority", labelKey: "priority", group: "daily", icon: ListChecks, show: can(membership, "priority", "view") },
+    { to: "/caregiver/responsibilities", labelKey: "responsibilities", group: "daily", icon: HandHeart, show: true },
     { to: "/caregiver/checkins", label: "Check-ins", labelKey: "checkins", group: "daily", icon: Heart, show: can(membership, "checkins", "view") },
-    { to: "/caregiver/voice-checkins", label: "Check-in chats", labelKey: "chats", group: "daily", icon: Mic, show: can(membership, "checkins", "view") },
-    { to: "/caregiver/engagement", label: "Care engagement", labelKey: "engagement", group: "insights", icon: Activity, show: can(membership, "checkins", "view") },
-    { to: "/caregiver/trends", label: "Care trends", labelKey: "trends", group: "insights", icon: TrendingUp, show: can(membership, "checkins", "view") },
-    { to: "/caregiver/profile", label: "Care profile", labelKey: "careProfile", group: "family", icon: UserRound, show: can(membership, "contacts", "view") },
-    { to: "/caregiver/contacts", label: "Help & contacts", labelKey: "help", group: "family", icon: PhoneCall, show: can(membership, "contacts", "view") },
-    { to: "/caregiver/health", label: "Health information", labelKey: "myHealth", group: "insights", icon: HeartPulse, show: can(membership, "health", "view") },
-    { to: "/caregiver/permissions", label: "People & access", labelKey: "access", group: "family", icon: Users, show: can(membership, "invitations", "view") },
-    { to: "/caregiver/invitations", label: "Invitations", labelKey: "invitations", group: "family", icon: Mail, show: can(membership, "invitations", "view") },
+    { to: "/caregiver/voice-checkins", labelKey: "chats", group: "daily", icon: Mic, show: can(membership, "checkins", "view") },
+    { to: "/caregiver/engagement", labelKey: "engagement", group: "insights", icon: Activity, show: can(membership, "checkins", "view") },
+    { to: "/caregiver/trends", labelKey: "trends", group: "insights", icon: TrendingUp, show: can(membership, "checkins", "view") },
+    { to: "/caregiver/profile", labelKey: "careProfile", group: "family", icon: UserRound, show: can(membership, "contacts", "view") },
+    { to: "/caregiver/contacts", labelKey: "help", group: "family", icon: PhoneCall, show: can(membership, "contacts", "view") },
+    { to: "/caregiver/health", labelKey: "myHealth", group: "insights", icon: HeartPulse, show: can(membership, "health", "view") },
+    { to: "/caregiver/permissions", labelKey: "access", group: "family", icon: Users, show: can(membership, "invitations", "view") },
+    { to: "/caregiver/invitations", labelKey: "invitations", group: "family", icon: Mail, show: can(membership, "invitations", "view") },
     {
       to: "/caregiver/activity",
-      label: "Activity",
+      label: "activity",
       labelKey: "activity",
       group: "manage",
       icon: History,
       show: can(membership, "activity", "view") || can(membership, "audit", "view"),
     },
-    { to: "/caregiver/archived", label: "Archived", labelKey: "archived", group: "manage", icon: Archive, show: membership?.role === "owner" },
-    { to: "/caregiver/settings", label: "Care space", labelKey: "space", group: "manage", icon: Settings, show: true },
-    { to: "/data", label: "Your data", labelKey: "data", group: "manage", icon: Download, show: true },
+    { to: "/caregiver/archived", labelKey: "archived", group: "manage", icon: Archive, show: membership?.role === "owner" },
+    { to: "/caregiver/settings", labelKey: "space", group: "manage", icon: Settings, show: true },
+    { to: "/data", labelKey: "data", group: "manage", icon: Download, show: true },
   ].filter((item) => item.show);
 }
 
@@ -202,9 +202,9 @@ function AccountFooter({ user, signOut, compact = false }) {
   }
 
   return (
-    <div className="border-t border-sidebar-border p-4">
+    <div className="border-t border-sidebar-border p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
       <div className="mb-3 px-1">
-        <p className="truncate text-sm font-medium text-sidebar-foreground">{user.full_name || "Signed in"}</p>
+        <p className="truncate text-sm font-medium text-sidebar-foreground">{user.full_name || t("signedInAccount")}</p>
         <p className="truncate text-xs text-sidebar-foreground/75">{user.email}</p>
       </div>
       <Link
@@ -298,7 +298,7 @@ export default function AppShell({ membership, user, spaces = [], children }) {
           </div>
         ) : null}
         {drawer ? (
-          <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-border/70 bg-background/90 px-5 py-3 backdrop-blur pt-safe">
+          <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-border/70 bg-background/90 gutter-safe pb-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] backdrop-blur">
             <Brand size="sm" to="/caregiver/dashboard" />
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
               <SheetTrigger asChild>
@@ -307,7 +307,7 @@ export default function AppShell({ membership, user, spaces = [], children }) {
                 </Button>
               </SheetTrigger>
               <SheetContent side="left" className="flex w-72 max-w-[85vw] flex-col overflow-y-auto border-sidebar-border bg-sidebar p-0 text-sidebar-foreground">
-                <SheetTitle className="sr-only">Navigation</SheetTitle>
+                <SheetTitle className="sr-only">{t("navigationMenu")}</SheetTitle>
                 <div className="px-6 py-6">
                   <Brand size="sm" tone="sidebar" to="/caregiver/dashboard" />
                 </div>
@@ -315,15 +315,10 @@ export default function AppShell({ membership, user, spaces = [], children }) {
                 <div className="mt-6 px-3">
                   <NavList membership={membership} onNavigate={() => setMenuOpen(false)} />
                 </div>
-                <div className="mt-8 border-t border-sidebar-border p-4 pb-safe">
-                  <Button
-                    variant="ghost"
-                    className="min-h-[2.75rem] w-full justify-start gap-2 rounded-xl px-3 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                    onClick={signOut}
-                  >
-                    <LogOut className="h-4 w-4" strokeWidth={1.7} />
-                    {t("signout")}
-                  </Button>
+                {/* Same footer as the sidebar: a phone also sees who is signed in
+                    and keeps the way into the patient preview. */}
+                <div className="mt-8">
+                  <AccountFooter user={user} signOut={signOut} />
                 </div>
               </SheetContent>
             </Sheet>
@@ -333,7 +328,7 @@ export default function AppShell({ membership, user, spaces = [], children }) {
         <main
           id="caregiver-main"
           tabIndex="-1"
-          className="mx-auto w-full max-w-6xl px-4 py-6 pb-safe px-safe sm:px-8 sm:py-10"
+          className="mx-auto w-full max-w-6xl gutter-safe [--gutter:1rem] pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] pt-6 sm:[--gutter:2rem] sm:pb-[calc(2.5rem+env(safe-area-inset-bottom,0px))] sm:pt-10"
         >
           {children}
         </main>

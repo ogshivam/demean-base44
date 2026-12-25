@@ -22,7 +22,7 @@ export default function ReviewCard({ story, busy, onApprove, onEdit, onReturn, o
           </p>
         </div>
         <span className="rounded-full bg-warm/25 px-2.5 py-0.5 text-[11px] font-medium text-warm-foreground">
-          {story.status === "returned" ? "Sent back" : "Needs review"}
+          {story.status === "returned" ? t("sentBack") : t("needsReview")}
         </span>
       </div>
 
@@ -44,7 +44,7 @@ export default function ReviewCard({ story, busy, onApprove, onEdit, onReturn, o
             <Image
               key={asset.id}
               src={asset.url}
-              alt={asset.caption || "A photograph shared with the story"}
+              alt={asset.caption || t("aPhotographSharedWithTheStory")}
               className="h-28 w-full rounded-xl object-cover"
             />
           ))}
@@ -79,7 +79,7 @@ export default function ReviewCard({ story, busy, onApprove, onEdit, onReturn, o
           onClick={() => onReturn(story, "reject")}
         >
           <X className="mr-1.5 h-4 w-4" strokeWidth={2} />
-          Reject
+          {t("reject")}
         </Button>
       </div>
     </article>

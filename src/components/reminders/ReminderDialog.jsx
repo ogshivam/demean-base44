@@ -94,18 +94,18 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
       queryClient.invalidateQueries({ queryKey: ["today"] });
       // The priority board shows the link on its own card once this lands.
       queryClient.invalidateQueries({ queryKey: ["priority"] });
-      toast.success(reminder ? "Reminder updated" : "Reminder added");
+      toast.success(reminder ? t("reminderUpdated") : t("reminderAdded"));
       onOpenChange(false);
     },
-    onError: (mutationError) => setError(mutationError?.message || "That could not be saved."),
+    onError: (mutationError) => setError(mutationError?.message || t("saveError")),
   });
 
   const submit = () => {
-    if (!form.title.trim()) return setError("Please give this reminder a name.");
-    if (form.recurrence === "once" && !form.date) return setError("Choose the date for this one-off reminder.");
-    if (form.recurrence === "custom" && !form.date) return setError("Choose the date it should start from.");
+    if (!form.title.trim()) return setError(t("pleaseGiveThisReminderAName"));
+    if (form.recurrence === "once" && !form.date) return setError(t("chooseTheDateForThisOne"));
+    if (form.recurrence === "custom" && !form.date) return setError(t("chooseTheDateItShouldStart"));
     if (form.recurrence !== "once" && form.end_date && form.date && form.end_date < form.date) {
-      return setError("The last day cannot come before the day it starts.");
+      return setError(t("theLastDayCannotComeBefore"));
     }
     setError("");
     mutation.mutate();
@@ -115,7 +115,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] overflow-y-auto rounded-2xl sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">{reminder ? "Edit reminder" : "New reminder"}</DialogTitle>
+          <DialogTitle className="font-display text-2xl">{reminder ? t("editReminder") : t("newReminder")}</DialogTitle>
           <DialogDescription className="leading-relaxed">
             {t("aReminderShowsOnTheToday")}
           </DialogDescription>
@@ -146,7 +146,7 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="reminder-time">Time</Label>
+              <Label htmlFor="reminder-time">{t("time")}</Label>
               <Input
                 id="reminder-time"
                 type="time"
@@ -230,14 +230,14 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
                 </Select>
               </div>
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Counted from the starting date — every second Sunday is two weeks from a Sunday.
+                {t("countedFromTheStartingDateEvery")}
               </p>
             </div>
           ) : null}
 
           {form.recurrence === "once" || form.recurrence === "custom" ? (
             <div className="space-y-2">
-              <Label htmlFor="reminder-date">{form.recurrence === "once" ? "Date" : "Starting from"}</Label>
+              <Label htmlFor="reminder-date">{form.recurrence === "once" ? "Date" : t("startingFrom")}</Label>
               <Input id="reminder-date" type="date" value={form.date} onChange={(event) => set("date")(event.target.value)} />
             </div>
           ) : null}
@@ -255,21 +255,21 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
               <p className="text-xs text-muted-foreground">
                 {form.end_date
                   ? `This reminder stops after ${form.end_date}.`
-                  : "Leave this empty and the reminder keeps going. Set it for a course of medicine that ends."}
+                  : t("leaveThisEmptyAndTheReminder")}
               </p>
             </div>
           )}
 
           <div className="space-y-2">
-            <Label>Priority</Label>
+            <Label>{t("priority2")}</Label>
             <Select value={form.priority} onValueChange={set("priority")}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="low">Gentle</SelectItem>
-                <SelectItem value="normal">Normal</SelectItem>
-                <SelectItem value="high">Important</SelectItem>
+                <SelectItem value="low">{t("gentle")}</SelectItem>
+                <SelectItem value="normal">{t("normalSpeed")}</SelectItem>
+                <SelectItem value="high">{t("important")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -277,14 +277,14 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
           <div className="flex items-center justify-between rounded-xl border border-border/70 px-4 py-3">
             <div>
               <p className="text-sm font-medium text-foreground">{t("askToConfirmWhenDone")}</p>
-              <p className="text-xs text-muted-foreground">Shows a large “I’ve done this” button.</p>
+              <p className="text-xs text-muted-foreground">{t("showsALargeIVeDone")}</p>
             </div>
             <Switch checked={form.requires_ack} onCheckedChange={set("requires_ack")} />
           </div>
 
           <div className="flex items-center justify-between rounded-xl border border-border/70 px-4 py-3">
             <div>
-              <p className="text-sm font-medium text-foreground">Active</p>
+              <p className="text-sm font-medium text-foreground">{t("active")}</p>
               <p className="text-xs text-muted-foreground">{t("pausedRemindersStaySavedButAre")}</p>
             </div>
             <Switch checked={form.active} onCheckedChange={set("active")} />
@@ -295,11 +295,11 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
 
         <DialogFooter className="mt-2 gap-2">
           <Button variant="ghost" className="rounded-full" onClick={() => onOpenChange(false)} disabled={mutation.isPending}>
-            Cancel
+            {t("cancel")}
           </Button>
           <Button className="rounded-full px-6" onClick={submit} disabled={mutation.isPending}>
             {mutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            {reminder ? "Save changes" : "Add reminder"}
+            {reminder ? t("saveChanges") : t("addReminder")}
           </Button>
         </DialogFooter>
       </DialogContent>

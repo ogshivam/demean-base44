@@ -76,17 +76,17 @@ export default function PriorityDialog({ open, onOpenChange, item = null, owners
       queryClient.invalidateQueries({ queryKey: ["priority"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["briefing"] });
-      toast.success(item ? "Item updated" : "Added to the board");
+      toast.success(item ? t("itemUpdated") : t("addedToTheBoard"));
       onOpenChange(false);
     },
-    onError: (err) => setError(err?.message || "That could not be saved."),
+    onError: (err) => setError(err?.message || t("saveError")),
   });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{item ? "Edit this item" : "Add to the board"}</DialogTitle>
+          <DialogTitle>{item ? t("editThisItem") : t("addToTheBoard")}</DialogTitle>
           <DialogDescription>
             {t("somethingACaregiverWantsToKeep")}
           </DialogDescription>
@@ -128,7 +128,7 @@ export default function PriorityDialog({ open, onOpenChange, item = null, owners
                   aria-pressed={form.is_urgent}
                   onClick={() => set("is_urgent")(!form.is_urgent)}
                 >
-                  Urgent
+                  {t("urgentShort")}
                 </Button>
                 <Button
                   type="button"
@@ -138,7 +138,7 @@ export default function PriorityDialog({ open, onOpenChange, item = null, owners
                   aria-pressed={form.is_important}
                   onClick={() => set("is_important")(!form.is_important)}
                 >
-                  Important
+                  {t("important")}
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">{t("chooseEitherBothOrNeitherYou")}</p>
@@ -162,7 +162,7 @@ export default function PriorityDialog({ open, onOpenChange, item = null, owners
                   <SelectValue placeholder={t("anyone")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Anyone</SelectItem>
+                  <SelectItem value="none">{t("anyone")}</SelectItem>
                   {owners.map((owner) => (
                     <SelectItem key={owner.id} value={owner.id}>
                       {owner.name}
@@ -178,7 +178,7 @@ export default function PriorityDialog({ open, onOpenChange, item = null, owners
 
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("cancel")}
           </Button>
           <Button onClick={() => mutation.mutate()} disabled={!form.title.trim() || mutation.isPending}>
             {mutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}

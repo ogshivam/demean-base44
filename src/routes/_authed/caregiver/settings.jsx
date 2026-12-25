@@ -23,6 +23,8 @@ export const Route = createFileRoute("/_authed/caregiver/settings")({
 
 function SettingsPage() {
   const { t } = useLanguage();
+  // One sentence with the page's name styled inside it; each language puts it where it belongs.
+  const leaveNote = t("leaveRemoveData", { page: "\u0000" }).split("\u0000");
   const { data, isLoading } = useCareSpace();
   const signOut = useSignOut();
   const queryClient = useQueryClient();
@@ -34,23 +36,23 @@ function SettingsPage() {
     onSuccess: (result) => {
       setUpdateResults(result.results);
       const landed = result.results.filter((row) => row.sent).length;
-      toast.success(`Sent to ${landed} of ${result.results.length} family member${result.results.length === 1 ? "" : "s"}.`);
+      toast.success(t("sentToFamilyCount", { sent: landed, total: result.results.length }));
     },
-    onError: (error) => toast.error(error?.message || "That could not be sent."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBeSent")),
   });
 
   const leave = useMutation({
     mutationFn: () => leaveCareSpace(),
     onSuccess: async () => {
       await queryClient.invalidateQueries();
-      toast.success("You have left this care space");
+      toast.success(t("youHaveLeftThisCareSpace"));
       signOut();
     },
-    onError: (error) => toast.error(error?.message || "That could not be done."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBeDone")),
   });
 
   if (isLoading || !membership) {
-    return <p className="text-sm text-muted-foreground">Loading…</p>;
+    return <p className="text-sm text-muted-foreground">{t("loadingEllipsis")}</p>;
   }
 
   const isOwner = membership.role === "owner";
@@ -61,8 +63,8 @@ function SettingsPage() {
         title={t("space")}
         description={
           isOwner
-            ? "The details that shape what everyone sees — including the name and timezone used on the Today screen."
-            : "What this care space contains. Only the owner can change these details."
+            ? t("theDetailsThatShapeWhatEveryone")
+            : t("whatThisCareSpaceContainsOnly")
         }
       />
 
@@ -82,9 +84,7 @@ function SettingsPage() {
           <section className="rounded-3xl border border-border bg-card p-6">
             <h2 className="font-display text-xl">{t("weeklyFamilyUpdate")}</h2>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-              Sends each family member their own slice of the week — only what their own permissions let
-              them see. Someone whose permissions cover nothing new this week is skipped, not told "nothing
-              happened".
+              {t("sendsEachFamilyMemberTheirOwn")}
             </p>
             <Button
               className="mt-4 rounded-full"
@@ -125,14 +125,10 @@ function SettingsPage() {
           <div className="rounded-3xl border border-border/70 bg-card p-6">
             <h2 className="font-display text-lg text-foreground">{t("leaveThisCareSpace")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              You will lose access immediately. The owner can invite you again later. The memories,
-              photographs and reminders in this care space stay where they are — they belong to
-              everyone in it.
+              {t("youWillLoseAccessImmediatelyThe")}
             </p>
             <p className="mt-2 text-sm text-muted-foreground">
-              If you also want your own name and email removed from this care space, ask for that
-              first from <span className="font-medium text-foreground">{t("data")}</span>: once you
-              leave, that page is no longer open to you.
+              {leaveNote[0]}<span className="font-medium text-foreground">{t("data")}</span>{leaveNote[1]}
             </p>
             <Button
               variant="outline"
@@ -141,7 +137,7 @@ function SettingsPage() {
               disabled={leave.isPending}
             >
               <LogOut className="mr-2 h-4 w-4" strokeWidth={1.8} />
-              Leave
+              {t("leave")}
             </Button>
           </div>
         </>

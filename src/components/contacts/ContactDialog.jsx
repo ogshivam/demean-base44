@@ -11,11 +11,11 @@ import { saveContact } from "@/lib/fns/contacts";
 import { useLanguage } from "@/lib/language";
 
 const AUTHORITIES = [
-  { value: "family", label: "Family" },
-  { value: "friend", label: "Friend" },
-  { value: "clinician", label: "Doctor or clinic" },
-  { value: "emergency", label: "Emergency number" },
-  { value: "other", label: "Someone else" },
+  { value: "family", label: "navGroupFamily" },
+  { value: "friend", label: "friend" },
+  { value: "clinician", label: "kindClinician" },
+  { value: "emergency", label: "emergencyNumber" },
+  { value: "other", label: "someoneElse" },
 ];
 
 const blank = { name: "", relation: "", phone: "", authority: "family", note: "", patient_visible: true };
@@ -66,7 +66,7 @@ export default function ContactDialog({ open, onOpenChange, contact, onSaved }) 
       onSaved();
       onOpenChange(false);
     } catch (problem) {
-      setError(problem?.message || "That could not be saved.");
+      setError(problem?.message || t("saveError"));
     } finally {
       setSaving(false);
     }
@@ -76,7 +76,7 @@ export default function ContactDialog({ open, onOpenChange, contact, onSaved }) 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{contact ? "Edit this contact" : "Add a trusted contact"}</DialogTitle>
+          <DialogTitle>{contact ? t("editThisContact") : t("addATrustedContact")}</DialogTitle>
           <DialogDescription>
             {t("onlyAPhoneNumberTheCare")}
           </DialogDescription>
@@ -84,7 +84,7 @@ export default function ContactDialog({ open, onOpenChange, contact, onSaved }) 
 
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="contact-name">Name</Label>
+            <Label htmlFor="contact-name">{t("name")}</Label>
             <Input
               id="contact-name"
               value={form.name}
@@ -122,7 +122,7 @@ export default function ContactDialog({ open, onOpenChange, contact, onSaved }) 
                   onClick={() => set("phone")("+91 ")}
                   className="text-xs font-medium text-primary underline-offset-2 hover:underline"
                 >
-                  Start with +91
+                  {t("phoneStartHint")}
                 </button>
               ) : null}
             </div>
@@ -137,7 +137,7 @@ export default function ContactDialog({ open, onOpenChange, contact, onSaved }) 
               <SelectContent>
                 {AUTHORITIES.map((item) => (
                   <SelectItem key={item.value} value={item.value}>
-                    {item.label}
+                    {t(item.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -180,7 +180,7 @@ export default function ContactDialog({ open, onOpenChange, contact, onSaved }) 
 
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("cancel")}
             </Button>
             <Button type="submit" disabled={saving || !form.name.trim() || !form.phone.trim()}>
               {saving ? "Saving…" : "Save"}

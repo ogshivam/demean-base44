@@ -28,9 +28,9 @@ export default function RoutineAdviceCard() {
     mutationFn: () => getRoutineAdvice({ data: { force: true, language } }),
     onSuccess: (result) => {
       queryClient.setQueryData(["routine-advice"], result);
-      if (result?.limited) toast.message("The daily summary limit has been reached for now.");
+      if (result?.limited) toast.message(t("theDailySummaryLimitHasBeen"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be refreshed."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBeRefreshed")),
   });
 
   if (isError) return <QueryError retry={refetch} />;

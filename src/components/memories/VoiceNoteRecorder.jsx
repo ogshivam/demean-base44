@@ -77,7 +77,7 @@ export default function VoiceNoteRecorder({ memoryId, open, onOpenChange }) {
   const start = async () => {
     setError("");
     if (typeof window === "undefined" || !window.MediaRecorder) {
-      setError("This browser cannot record audio. Try Chrome, Safari or Edge.");
+      setError(t("thisBrowserCannotRecordAudioTry"));
       return;
     }
     try {
@@ -108,7 +108,7 @@ export default function VoiceNoteRecorder({ memoryId, open, onOpenChange }) {
         if (elapsed >= MAX_SECONDS) stop();
       }, 1000);
     } catch {
-      setError("Demean could not reach the microphone. Allow microphone access for this site and try again.");
+      setError(t("demeanCouldNotReachTheMicrophone"));
       stopTracks();
       setStatus("idle");
     }
@@ -133,10 +133,10 @@ export default function VoiceNoteRecorder({ memoryId, open, onOpenChange }) {
       queryClient.invalidateQueries({ queryKey: ["memory"] });
       queryClient.invalidateQueries({ queryKey: ["memories"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      toast.success("Voice note saved");
+      toast.success(t("voiceNoteSaved"));
       onOpenChange(false);
     },
-    onError: () => setError("That recording could not be saved. Please try again."),
+    onError: () => setError(t("thatRecordingCouldNotBeSaved")),
   });
 
   return (
@@ -145,8 +145,7 @@ export default function VoiceNoteRecorder({ memoryId, open, onOpenChange }) {
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">{t("addAVoiceNote")}</DialogTitle>
           <DialogDescription className="leading-relaxed">
-            Speak the way you would to them. Recordings are stored privately (stored privately) and stay inside this care
-            space.
+            {t("voiceNoteHowTo")}
           </DialogDescription>
         </DialogHeader>
 
@@ -169,7 +168,7 @@ export default function VoiceNoteRecorder({ memoryId, open, onOpenChange }) {
               </p>
               <Button variant="outline" className="mt-5 rounded-full" onClick={stop}>
                 <Square className="mr-2 h-3.5 w-3.5" strokeWidth={2} />
-                Stop
+                {t("stop")}
               </Button>
             </div>
           ) : null}
@@ -189,11 +188,11 @@ export default function VoiceNoteRecorder({ memoryId, open, onOpenChange }) {
 
         <DialogFooter className="mt-2 gap-2">
           <Button variant="ghost" className="rounded-full" onClick={() => onOpenChange(false)} disabled={save.isPending}>
-            Cancel
+            {t("cancel")}
           </Button>
           <Button className="rounded-full px-6" onClick={() => save.mutate()} disabled={!clip || save.isPending}>
             {save.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            Save voice note
+            {t("saveVoiceNote")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -36,11 +36,11 @@ export default function ProfileDayCard({ form, set, disabled }) {
 
         <div className="grid gap-4 sm:grid-cols-4">
           <div className="space-y-2">
-            <Label htmlFor="profile-wake">Wakes</Label>
+            <Label htmlFor="profile-wake">{t("wakes")}</Label>
             <Input id="profile-wake" {...time("wake_time")} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="profile-sleep">Sleeps</Label>
+            <Label htmlFor="profile-sleep">{t("sleeps")}</Label>
             <Input id="profile-sleep" {...time("sleep_time")} />
           </div>
           <div className="space-y-2">

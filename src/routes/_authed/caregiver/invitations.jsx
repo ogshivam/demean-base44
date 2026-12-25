@@ -67,9 +67,9 @@ function InvitationsPage() {
       setEmail("");
       queryClient.invalidateQueries({ queryKey: ["invitations"] });
       queryClient.invalidateQueries({ queryKey: ["audit"] });
-      toast.success("Invitation created");
+      toast.success(t("invitationCreated"));
     },
-    onError: (mutationError) => setError(mutationError?.message || "That invitation could not be created."),
+    onError: (mutationError) => setError(mutationError?.message || t("thatInvitationCouldNotBeCreated")),
   });
 
   const revoke = useMutation({
@@ -77,17 +77,17 @@ function InvitationsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["invitations"] });
       queryClient.invalidateQueries({ queryKey: ["audit"] });
-      toast.success("Invitation cancelled");
+      toast.success(t("invitationCancelled"));
     },
-    onError: (mutationError) => toast.error(mutationError?.message || "That could not be cancelled."),
+    onError: (mutationError) => toast.error(mutationError?.message || t("erasureCancelFailed")),
   });
 
   const copy = async (link) => {
     try {
       await navigator.clipboard.writeText(link);
-      toast.success("Link copied");
+      toast.success(t("linkCopied"));
     } catch {
-      toast.error("Could not copy — select the link and copy it manually.");
+      toast.error(t("couldNotCopySelectTheLink"));
     }
   };
 
@@ -126,7 +126,7 @@ function InvitationsPage() {
           className="space-y-5 rounded-3xl border border-border/70 bg-card p-6"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!email.trim()) return setError("Please enter their email address.");
+            if (!email.trim()) return setError(t("pleaseEnterTheirEmailAddress"));
             setError("");
             setIssued(null);
             create.mutate();
@@ -148,8 +148,8 @@ function InvitationsPage() {
             <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{t("whatKindOfInvitation")}</p>
             <div className="grid grid-cols-2 gap-2">
               {[
-                { value: "caregiver", label: "Caregiver", hint: "Help run the care space" },
-                { value: "contributor", label: "Contributor", hint: "Share stories only" },
+                { value: "caregiver", label: t("caregiver"), hint: t("helpRunTheCareSpace") },
+                { value: "contributor", label: t("contributor"), hint: t("shareStoriesOnly") },
               ].map((option) => (
                 <button
                   key={option.value}
@@ -177,9 +177,7 @@ function InvitationsPage() {
             </div>
           ) : (
             <p className="rounded-2xl bg-secondary/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-              A contributor can share stories and read back their own submissions. They cannot open memories,
-              reminders, routines, invitations or the audit history. A caregiver reviews everything they share before
-              the patient sees it.
+              {t("aContributorCanShareStoriesAnd")}
             </p>
           )}
 
@@ -187,7 +185,7 @@ function InvitationsPage() {
 
           <Button type="submit" className="w-full rounded-full" disabled={create.isPending}>
             <Mail className="mr-2 h-4 w-4" strokeWidth={1.9} />
-            {create.isPending ? "Creating invitation…" : "Create invitation"}
+            {create.isPending ? t("creatingInvitation") : t("createInvitation")}
           </Button>
         </form>
 

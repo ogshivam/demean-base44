@@ -42,17 +42,17 @@ function AcceptInvitationPage() {
         }
         setState({
           status: "error",
-          message: error?.message || "This invitation could not be accepted.",
+          message: error?.message || t("thisInvitationCouldNotBeAccepted"),
         });
       });
   }, [token, queryClient, navigate, attempt]);
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <header className="mx-auto w-full max-w-3xl px-[max(1.25rem,env(safe-area-inset-left))] py-5 sm:px-6 sm:py-7">
+      <header className="mx-auto w-full max-w-3xl gutter-safe py-5 sm:[--gutter:1.5rem] sm:py-7">
         <Brand />
       </header>
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-[max(1.25rem,env(safe-area-inset-left))] pb-[max(4rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-24">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gutter-safe pb-[max(4rem,env(safe-area-inset-bottom))] sm:[--gutter:1.5rem] sm:pb-24">
         <div className="rounded-3xl border border-border/70 bg-card p-6 text-center shadow-lift sm:p-8">
           {state.status === "error" ? (
             <>
@@ -62,8 +62,7 @@ function AcceptInvitationPage() {
               <h1 className="mt-5 font-display text-2xl text-foreground">{t("thisLinkCannotBeUsed")}</h1>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{state.message}</p>
               <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-                Invitations expire after seven days and only work once, for the email address they were sent to. Ask the
-                owner of the care space for a fresh one.
+                {t("invitationsExpireAfterSevenDaysAnd")}
               </p>
               <div className="mt-6 grid gap-2">
                 <Button className="h-12 rounded-full" onClick={() => { started.current = false; setAttempt((value) => value + 1); }}>{t("retry")}</Button>
@@ -78,7 +77,7 @@ function AcceptInvitationPage() {
                 <Check className="h-5 w-5" strokeWidth={2} />
               </span>
               <h1 className="mt-5 font-display text-2xl text-foreground">{t("youReIn")}</h1>
-              <p className="mt-3 text-sm text-muted-foreground">Opening the care space…</p>
+              <p className="mt-3 text-sm text-muted-foreground">{t("openingTheCareSpace")}</p>
             </>
           ) : !token ? (
             <>
@@ -91,7 +90,7 @@ function AcceptInvitationPage() {
             <>
               <Loader2 className="mx-auto h-6 w-6 animate-spin text-primary" />
               <h1 className="mt-5 font-display text-2xl text-foreground">{t("joiningTheCareSpace")}</h1>
-              <p className="mt-3 text-sm text-muted-foreground">Checking your invitation…</p>
+              <p className="mt-3 text-sm text-muted-foreground">{t("checkingYourInvitation")}</p>
             </>
           )}
         </div>

@@ -52,7 +52,7 @@ export default function PatientVoiceRecorder({ clip, onChange }) {
   const start = async () => {
     setError("");
     if (typeof window === "undefined" || !window.MediaRecorder) {
-      setError("This browser cannot record sound. You can still type your memory, or use Chrome or Safari.");
+      setError(t("thisBrowserCannotRecordSoundYou"));
       return;
     }
     try {
@@ -82,7 +82,7 @@ export default function PatientVoiceRecorder({ clip, onChange }) {
         if (elapsed >= MAX_SECONDS) stop();
       }, 1000);
     } catch {
-      setError("Demean could not reach the microphone. Allow the microphone for this site, then try again.");
+      setError(t("demeanCouldNotReachTheMicrophone2"));
       stopTracks();
       setRecording(false);
     }

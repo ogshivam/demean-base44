@@ -42,9 +42,9 @@ function RoutinesPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["routines"] });
       queryClient.invalidateQueries({ queryKey: ["today"] });
-      toast.success("Routine archived");
+      toast.success(t("routineArchived"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be archived."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBeArchived")),
   });
 
   if (isError) return <QueryError retry={refetch} />;
@@ -136,7 +136,7 @@ function RoutinesPage() {
               ) : null}
 
               {!routine.active ? (
-                <p className="mt-4 rounded-full bg-secondary px-2.5 py-1 text-[11px] text-muted-foreground">Paused</p>
+                <p className="mt-4 rounded-full bg-secondary px-2.5 py-1 text-[11px] text-muted-foreground">{t("paused")}</p>
               ) : null}
             </article>
           ))}

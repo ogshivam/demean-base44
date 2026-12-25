@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Camera, Loader2, Plus, X } from "lucide-react";
@@ -13,6 +13,8 @@ import { base44 } from "@/api/base44Client";
 import { compressImage } from "@/lib/imageCompression";
 import { createMemory } from "@/lib/fns/memories";
 import { useLanguage } from "@/lib/language";
+import { useCareSpace } from "@/lib/useCareSpace";
+import { MEMORY_DRAFT_FIELDS, canPersist, clearDraft, deviceStorage, readDraft, sweepDrafts, writeDraft } from "@/lib/localDraft";
 
 export const Route = createFileRoute("/_authed/patient/memories/new")({
   head: () => ({ meta: [{ title: "Add a memory — Demean" }] }),
@@ -20,11 +22,11 @@ export const Route = createFileRoute("/_authed/patient/memories/new")({
 });
 
 /** A name taken from the person's own words, so nothing has to be decided. */
-function nameFor(title, story) {
+function nameFor(title, story, fallback) {
   const given = title.trim();
   if (given) return given.slice(0, 160);
   const words = story.trim().split(/\s+/).filter(Boolean).slice(0, 6).join(" ");
-  return words ? words.slice(0, 160) : "A memory I recorded";
+  return words ? words.slice(0, 160) : fallback;
 }
 
 function PatientNewMemoryPage() {
@@ -40,6 +42,59 @@ function PatientNewMemoryPage() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
+  const [restored, setRestored] = useState(false);
+
+  const { data: bootstrap } = useCareSpace();
+  const scope =
+    bootstrap?.user?.id && bootstrap?.membership?.care_space_id ? `${bootstrap.user.id}:${bootstrap.membership.care_space_id}` : null;
+  const spaceIds = bootstrap?.spaces?.length ? bootstrap.spaces.map((space) => space.id) : bootstrap?.membership ? [bootstrap.membership.care_space_id] : null;
+  const spaceList = spaceIds ? spaceIds.join(",") : "";
+
+  // The words are kept on the device while they are being written: a phone
+  // call, a closed tab or a tap on the wrong button must not cost someone a
+  // story they may not be able to tell twice. Only the text is kept, for a
+  // week, under this account and this care space (src/lib/localDraft.js). A
+  // recording and a photograph are never stored here.
+  //
+  // `loadedScope` names the scope whose draft is on screen. It is state, not a
+  // ref, so the persisting effect below cannot run with it set until the
+  // restored words have rendered: the first, empty render never writes over a
+  // saved draft, and the render in which the account or care space changes
+  // never writes the old words under the new scope.
+  const [loadedScope, setLoadedScope] = useState(null);
+  const previousScope = useRef(null);
+  useEffect(() => {
+    const storage = deviceStorage();
+    if (bootstrap?.user?.id) sweepDrafts(storage, { userId: bootstrap.user.id, spaceIds: spaceList ? spaceList.split(",") : null });
+    const changed = previousScope.current !== null && previousScope.current !== scope;
+    previousScope.current = scope;
+    if (!scope) {
+      setLoadedScope(null);
+      return;
+    }
+    const draft = readDraft(storage, "memory", scope, MEMORY_DRAFT_FIELDS);
+    if (draft) {
+      setTitle(draft.title);
+      setStory(draft.story);
+    } else if (changed) {
+      setTitle("");
+      setStory("");
+    }
+    if (changed) {
+      // Nothing chosen in one care space follows the person into another.
+      setClip(null);
+      setPhoto(null);
+      setError("");
+    }
+    setRestored(Boolean(draft));
+    setLoadedScope(scope);
+  }, [scope, bootstrap?.user?.id, spaceList]);
+  useEffect(() => {
+    if (canPersist(loadedScope, scope)) writeDraft(deviceStorage(), "memory", scope, MEMORY_DRAFT_FIELDS, { title, story });
+  }, [loadedScope, scope, title, story]);
+
+  // A preview is a blob URL, which the browser holds until it is told to let go.
+  useEffect(() => () => { if (photo?.preview) URL.revokeObjectURL(photo.preview); }, [photo]);
 
   const handlePhoto = async (event) => {
     const file = event.target.files?.[0];
@@ -69,10 +124,11 @@ function PatientNewMemoryPage() {
         assets.push({ file_uri, kind: "audio" });
       }
       return createMemory({
-        data: { title: nameFor(title, story), body: story.trim(), assets },
+        data: { title: nameFor(title, story, t("memoryDefaultTitle")), body: story.trim(), assets },
       });
     },
     onSuccess: (created) => {
+      clearDraft(deviceStorage(), "memory", scope);
       queryClient.invalidateQueries({ queryKey: ["memories"] });
       queryClient.invalidateQueries({ queryKey: ["today"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
@@ -113,6 +169,24 @@ function PatientNewMemoryPage() {
         </p>
       </header>
 
+      {restored ? (
+        <div role="status" className="rounded-3xl border-2 border-border bg-card px-5 py-4">
+          <p className="text-lg leading-relaxed text-foreground">{t("memoryDraftRestored")}</p>
+          <button
+            type="button"
+            onClick={() => {
+              clearDraft(deviceStorage(), "memory", scope);
+              setTitle("");
+              setStory("");
+              setRestored(false);
+            }}
+            className="mt-3 flex min-h-[3.5rem] w-full items-center justify-center rounded-2xl border-2 border-border px-4 text-lg font-medium text-foreground transition-colors hover:border-primary/40"
+          >
+            {t("memoryDraftClear")}
+          </button>
+        </div>
+      ) : null}
+
       <PatientVoiceRecorder clip={clip} onChange={setClip} />
 
       <div className="space-y-3">
@@ -125,7 +199,7 @@ function PatientNewMemoryPage() {
           onChange={(event) => setTitle(event.target.value)}
           maxLength={160}
           placeholder={t("placeExample")}
-          className="min-h-[4rem] w-full rounded-2xl border-2 border-input bg-card px-5 text-xl text-foreground placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:outline-none"
+          className="min-h-[4rem] w-full rounded-2xl border-2 border-input bg-card px-5 text-xl text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none"
         />
         <DictateButton label={t("sayTheNameInstead")} onTranscript={(text) => setTitle((current) => [current, text].filter(Boolean).join(" ").slice(0, 160))} />
         <p className="text-base leading-relaxed text-muted-foreground">
@@ -144,14 +218,14 @@ function PatientNewMemoryPage() {
           rows={7}
           maxLength={6000}
           placeholder={t("storyExample")}
-          className="min-h-[12rem] rounded-2xl border-2 border-input bg-card px-5 py-4 text-xl leading-relaxed text-foreground placeholder:text-muted-foreground/70 focus-visible:border-primary"
+          className="min-h-[12rem] rounded-2xl border-2 border-input bg-card px-5 py-4 text-xl leading-relaxed text-foreground placeholder:text-muted-foreground focus-visible:border-primary"
         />
         <DictateButton
           label={t("sayTheStoryInstead")}
           onTranscript={(text) => setStory((current) => [current, text].filter(Boolean).join(" ").slice(0, 6000))}
         />
         <p className="text-base leading-relaxed text-muted-foreground">
-          {t("readBackBeforeSaving")}
+          {t("readBackBeforeSaving")} {t("memoryDraftKept")}
         </p>
       </div>
 

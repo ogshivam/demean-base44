@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Outlet, createFileRoute } from "@tanstack/react-router";
 import { AuthGateError, requireSignedIn } from "@/components/auth/AuthGate";
 import { trackSignupConversion } from "@/lib/google-ads";
+import { deviceStorage, sweepDrafts } from "@/lib/localDraft";
 
 export const Route = createFileRoute("/_authed")({
   ssr: false,
@@ -37,6 +38,13 @@ function AuthedLayout() {
     // guard, not something that is sent anywhere.
     trackSignupConversion();
   }, [user]);
+
+  // Unfinished forms kept on this device (src/lib/localDraft.js) are swept on
+  // every signed-in load, not only when their own form is opened: expired
+  // ones go, and so does anything a previous account left behind.
+  useEffect(() => {
+    if (user?.id) sweepDrafts(deviceStorage(), { userId: user.id });
+  }, [user?.id]);
 
   return <Outlet />;
 }

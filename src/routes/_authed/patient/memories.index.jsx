@@ -111,8 +111,8 @@ function PatientMemoriesPage() {
       ) : groups.length ? (
         <div className="space-y-9">
           {groups.map(([era, memories]) => (
-            <section key={era} aria-label={era}>
-              <h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">{era}</h2>
+            <section key={era} aria-label={era === "Moments" ? t("moments") : era}>
+              <h2 className="text-sm font-semibold uppercase tracking-[0.16em] text-muted-foreground">{era === "Moments" ? t("moments") : era}</h2>
               <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {memories.map((memory) => (
                   <MemoryTile

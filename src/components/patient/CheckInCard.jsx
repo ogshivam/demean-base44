@@ -11,9 +11,9 @@ import { useLanguage } from "@/lib/language";
 import QueryError from "@/components/common/QueryError";
 
 const MOODS = [
-  { value: "good", label: "Good", icon: Sun },
-  { value: "okay", label: "Okay", icon: Cloud },
-  { value: "hard", label: "A hard day", icon: CloudRain },
+  { value: "good", label: "good", icon: Sun },
+  { value: "okay", label: "okay", icon: Cloud },
+  { value: "hard", label: "hard", icon: CloudRain },
 ];
 
 /**

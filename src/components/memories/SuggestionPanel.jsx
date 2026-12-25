@@ -35,7 +35,7 @@ export default function SuggestionPanel({ memoryId, canEdit }) {
   const ask = useMutation({
     mutationFn: () => suggestForMemory({ data: { memory_id: memoryId, language } }),
     onSuccess: refresh,
-    onError: (error) => toast.error(error?.message || "No ideas could be put together just now."),
+    onError: (error) => toast.error(error?.message || t("noIdeasCouldBePutTogether")),
   });
 
   const apply = useMutation({
@@ -44,13 +44,13 @@ export default function SuggestionPanel({ memoryId, canEdit }) {
       refresh();
       toast.success(`Added ${result.applied}`);
     },
-    onError: (error) => toast.error(error?.message || "That could not be added."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBeAdded")),
   });
 
   const dismiss = useMutation({
     mutationFn: (id) => dismissSuggestion({ data: { suggestion_id: id } }),
     onSuccess: refresh,
-    onError: (error) => toast.error(error?.message || "That could not be set aside."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBeSetAside")),
   });
 
   if (!canEdit) return null;
@@ -71,7 +71,7 @@ export default function SuggestionPanel({ memoryId, canEdit }) {
           disabled={ask.isPending}
         >
           <Sparkles className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.8} />
-          {ask.isPending ? "Thinking…" : items.length ? "Suggest again" : "Suggest details"}
+          {ask.isPending ? "Thinking…" : items.length ? t("suggestAgain") : t("suggestDetails")}
         </Button>
       </div>
 
@@ -80,7 +80,7 @@ export default function SuggestionPanel({ memoryId, canEdit }) {
           {items.map((item) => (
             <li key={item.id} className="rounded-2xl border border-accent/40 bg-accent/[0.06] p-4">
               <p className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
-                Suggestion — nothing is saved yet
+                {t("suggestionNothingIsSavedYet")}
               </p>
 
               {item.tags.length ? (
@@ -148,8 +148,7 @@ export default function SuggestionPanel({ memoryId, canEdit }) {
         </ul>
       ) : (
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Demean can read this memory and suggest tags, the people and place it names, a date it states, or a routine
-          worth remembering. Nothing is saved until you accept it.
+          {t("demeanCanReadThisMemoryAnd")}
         </p>
       )}
     </section>

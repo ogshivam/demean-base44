@@ -41,7 +41,7 @@ export default function MarketingShell({ eyebrow, title, intro, children }) {
         className="pointer-events-none absolute inset-x-0 top-0 h-[32rem] bg-[radial-gradient(60%_60%_at_50%_0%,hsl(var(--accent)/0.12),transparent_70%)]"
       />
 
-      <header className="relative mx-auto flex w-full max-w-5xl items-center justify-between gap-2 px-[max(1.25rem,env(safe-area-inset-left))] py-4 sm:px-6 sm:py-7">
+      <header className="relative mx-auto flex w-full max-w-5xl items-center justify-between gap-2 gutter-safe py-4 sm:[--gutter:1.5rem] sm:py-7">
         <Brand />
         <div className="flex items-center gap-1 sm:gap-2">
           <Button
@@ -59,7 +59,7 @@ export default function MarketingShell({ eyebrow, title, intro, children }) {
         </div>
       </header>
 
-      <main className="relative mx-auto w-full max-w-5xl px-[max(1.25rem,env(safe-area-inset-left))] pb-16 sm:px-6 sm:pb-20">
+      <main className="relative mx-auto w-full max-w-5xl gutter-safe pb-16 sm:[--gutter:1.5rem] sm:pb-20">
         <section className="max-w-2xl pb-8 pt-2 sm:pb-10 sm:pt-6">
           <p className="text-[10px] uppercase tracking-[0.28em] text-accent">{eyebrow}</p>
           <h1 className="mt-3 font-display text-[2rem] leading-[1.1] text-foreground min-[375px]:text-[2.25rem] sm:mt-4 sm:text-5xl">{title}</h1>
@@ -89,17 +89,17 @@ export default function MarketingShell({ eyebrow, title, intro, children }) {
               a phone, so each link is a row they can hit, not a word in a wrap. */}
           <nav className="flex flex-col gap-y-1 sm:flex-row sm:flex-wrap sm:gap-x-6 sm:gap-y-2">
             {pages.map((page) => (
-              <Link key={page.to} to={page.to} className="inline-flex min-h-11 items-center hover:text-foreground sm:min-h-0">
+              <Link key={page.to} to={page.to} className="inline-flex min-h-11 min-w-6 items-center hover:text-foreground lg:min-h-6">
                 {page.label}
               </Link>
             ))}
-            <Link to="/terms" className="inline-flex min-h-11 items-center hover:text-foreground sm:min-h-0">
+            <Link to="/terms" className="inline-flex min-h-11 min-w-6 items-center hover:text-foreground lg:min-h-6">
               {t("navTerms")}
             </Link>
           </nav>
           <div className="mt-5 flex flex-col gap-2 pb-safe sm:flex-row sm:items-center sm:justify-between">
             <p>{t("demeanIsACompanionNotA")}</p>
-            <p className="text-muted-foreground/80">© Demean</p>
+            <p className="text-muted-foreground">© Demean</p>
           </div>
         </footer>
       </main>

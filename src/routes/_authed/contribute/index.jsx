@@ -32,9 +32,9 @@ function ContributePage() {
     mutationFn: (id) => declineStoryRequest({ data: { id } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["story-requests"] });
-      toast.success("Let them know you can't help with this one.");
+      toast.success(t("declinedStoryRequest"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be saved."),
+    onError: (error) => toast.error(error?.message || t("saveError")),
   });
 
   const create = useMutation({
@@ -42,7 +42,7 @@ function ContributePage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["stories"] });
       queryClient.invalidateQueries({ queryKey: ["story-requests"] });
-      toast.success("Sent for review — a caregiver will read it soon.");
+      toast.success(t("sentForReviewACaregiverWill"));
       setAnswering(null);
     },
   });
@@ -53,20 +53,20 @@ function ContributePage() {
     onSuccess: (result, variables) => {
       refreshResponsibilities();
       if (variables.action === "accept" && !result.notified) {
-        toast.message("Accepted — but they were not notified yet.");
+        toast.message(t("acceptedButTheyWereNotNotified"));
       }
     },
-    onError: (error) => toast.error(error?.message || "That could not be saved."),
+    onError: (error) => toast.error(error?.message || t("saveError")),
   });
   const complete = useMutation({
     mutationFn: (id) => completeResponsibility({ data: { id } }),
     onSuccess: refreshResponsibilities,
-    onError: (error) => toast.error(error?.message || "That could not be saved."),
+    onError: (error) => toast.error(error?.message || t("saveError")),
   });
   const handOff = useMutation({
     mutationFn: ({ id, to_member_id }) => handOffResponsibility({ data: { id, to_member_id } }),
     onSuccess: refreshResponsibilities,
-    onError: (error) => toast.error(error?.message || "That could not be handed off."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBeHandedOff")),
   });
 
   return (
@@ -74,8 +74,7 @@ function ContributePage() {
       <header>
         <h1 className="font-display text-2xl text-foreground sm:text-3xl">{t("shareAStory")}</h1>
         <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">
-          A memory you would tell at the table: who was there, where it happened, the detail everyone remembers. A
-          caregiver reads it before it is added to the care space.
+          {t("aMemoryYouWouldTellAt")}
         </p>
       </header>
 

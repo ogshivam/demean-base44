@@ -1,5 +1,11 @@
 # Responsive regression report — `release/adaptive-experience`
 
+> **Superseded in part by V3.2 (2026-12-25).** The scripts this report describes as living
+> outside the repo are now `tools/browser-qa/` and are tracked. The public matrix was rerun
+> there with the overflow clip lifted: 13 routes x 15 viewports, 195/195 PASS, plus Hindi and
+> Marathi at three widths. Authenticated routes are still unverified. Current state:
+> [v3.2-product-quality.md](v3.2-product-quality.md).
+
 Branch `release/adaptive-experience`, integration commit `15dddc1` plus the
 accessibility fixes recorded below. Date: 2026-12-24.
 
