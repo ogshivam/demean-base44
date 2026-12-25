@@ -13,10 +13,10 @@ import QueryError from "@/components/common/QueryError";
 import { useLanguage } from "@/lib/language";
 
 const CAPACITY_LABEL = {
-  self: "The person themselves",
-  family_representative: "Family representative",
-  attorney: "Lasting power of attorney",
-  other: "Other",
+  self: "thePersonThemselves",
+  family_representative: "familyRepresentative",
+  attorney: "lastingPowerOfAttorney",
+  other: "kindOther",
 };
 
 /** Who agreed to what — and the ability to withdraw it. */
@@ -46,24 +46,24 @@ export default function ConsentSection({ patientName }) {
     onSuccess: () => {
       refresh();
       setForm((current) => ({ ...current, scope: "", note: "" }));
-      toast.success("Consent recorded");
+      toast.success(t("consentRecorded"));
     },
-    onError: (mutationError) => setError(mutationError?.message || "That could not be recorded."),
+    onError: (mutationError) => setError(mutationError?.message || t("couldNotBeRecorded")),
   });
 
   const withdraw = useMutation({
     mutationFn: (id) => withdrawConsent({ data: { consent_id: id } }),
     onSuccess: () => {
       refresh();
-      toast.success("Consent withdrawn");
+      toast.success(t("consentWithdrawn"));
     },
-    onError: (mutationError) => toast.error(mutationError?.message || "That could not be changed."),
+    onError: (mutationError) => toast.error(mutationError?.message || t("couldNotBeChanged")),
   });
 
   const submit = (event) => {
     event.preventDefault();
-    if (!form.subject_name.trim()) return setError("Whose consent is this?");
-    if (!form.scope.trim()) return setError("Please describe what is being agreed to.");
+    if (!form.subject_name.trim()) return setError(t("whoseConsentIsThis"));
+    if (!form.scope.trim()) return setError(t("pleaseDescribeWhatIsBeingAgreed"));
     setError("");
     save.mutate();
   };
@@ -83,14 +83,14 @@ export default function ConsentSection({ patientName }) {
       </div>
 
       {isLoading ? (
-        <p className="mt-5 text-sm text-muted-foreground">Loading consent records…</p>
+        <p className="mt-5 text-sm text-muted-foreground">{t("loadingConsentRecords")}</p>
       ) : (
         <ul className="mt-5 space-y-3">
           {(data?.records || []).map((record) => (
             <li key={record.id} className="rounded-2xl bg-secondary/50 px-4 py-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-medium text-foreground">
-                  {record.subject_name} · {CAPACITY_LABEL[record.capacity] || record.capacity}
+                  {record.subject_name} · {CAPACITY_LABEL[record.capacity] ? t(CAPACITY_LABEL[record.capacity]) : record.capacity}
                 </p>
                 <span
                   className={
@@ -99,7 +99,7 @@ export default function ConsentSection({ patientName }) {
                       : "rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground"
                   }
                 >
-                  {record.granted ? "In place" : "Withdrawn"}
+                  {record.granted ? t("inPlace") : "Withdrawn"}
                 </span>
               </div>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{record.scope}</p>
@@ -116,7 +116,7 @@ export default function ConsentSection({ patientName }) {
                   disabled={withdraw.isPending}
                 >
                   <Undo2 className="mr-1 h-3 w-3" strokeWidth={1.8} />
-                  Withdraw
+                  {t("withdraw")}
                 </Button>
               ) : null}
             </li>
@@ -178,7 +178,7 @@ export default function ConsentSection({ patientName }) {
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
           <Button type="submit" size="sm" className="rounded-full px-4" disabled={save.isPending}>
             <Check className="mr-1.5 h-3.5 w-3.5" strokeWidth={2.2} />
-            {save.isPending ? "Recording…" : "Record consent"}
+            {save.isPending ? "Recording…" : t("recordConsent")}
           </Button>
         </form>
       ) : null}

@@ -16,16 +16,16 @@ export const Route = createFileRoute("/_authed/caregiver/activity")({
 });
 
 const GROUP_LABELS = {
-  memory: "Memories",
-  reminder: "Reminders",
-  member: "People",
-  invitation: "Invitations",
-  permissions: "Permissions",
-  priority: "Priority board",
-  story: "Family stories",
-  consent: "Consent",
-  care_space: "Care space",
-  patient_profile: "Patient details",
+  memory: "caregiverMemories",
+  reminder: "reminders",
+  member: "caregiverPeople",
+  invitation: "invitations",
+  permissions: "permissions",
+  priority: "priority",
+  story: "familyStories",
+  consent: "consentGroup",
+  care_space: "space",
+  patient_profile: "patientDetails",
 };
 
 function ActivityPage() {
@@ -64,7 +64,7 @@ function ActivityPage() {
         title={t("activity")}
         description={
           data.can_view_audit
-            ? "Every access and change in this care space, with who did it and when. Records are written by the server, never by the browser."
+            ? t("everyAccessAndChangeInThis")
             : "A short recent feed of what has changed. Full audit history has not been granted to you."
         }
       />
@@ -85,7 +85,7 @@ function ActivityPage() {
                   : "border-border text-muted-foreground hover:text-foreground",
               )}
             >
-              {group === "all" ? "Everything" : GROUP_LABELS[group] || group}
+              {group === "all" ? t("everything") : GROUP_LABELS[group] ? t(GROUP_LABELS[group]) : group}
             </button>
           ))}
         </div>

@@ -32,7 +32,7 @@ export default function HomeAddressCard({ address, reviewedAt, reviewedByName, o
       setSaved(true);
       onSaved();
     } catch (problem) {
-      setError(problem?.message || "That could not be saved.");
+      setError(problem?.message || t("saveError"));
     } finally {
       setSaving(false);
     }
@@ -50,7 +50,7 @@ export default function HomeAddressCard({ address, reviewedAt, reviewedByName, o
             <p className="text-xs text-muted-foreground">
               {reviewedAt
                 ? `Last checked ${formatDateTime(reviewedAt)}${reviewedByName ? ` by ${reviewedByName}` : ""}`
-                : "Not checked yet — the patient cannot see it until you confirm it"}
+                : t("notCheckedYetThePatientCannot")}
             </p>
           </div>
         </div>
@@ -69,7 +69,7 @@ export default function HomeAddressCard({ address, reviewedAt, reviewedByName, o
           />
           <div className="mt-3 flex items-center gap-3">
             <Button onClick={submit} disabled={saving}>
-              {saving ? "Saving…" : "Save and confirm"}
+              {saving ? "Saving…" : t("saveAndConfirm")}
             </Button>
             {saved ? <p className="text-sm text-success">{t("savedThisIsNowTheAddress")}</p> : null}
             {error ? (
@@ -83,7 +83,7 @@ export default function HomeAddressCard({ address, reviewedAt, reviewedByName, o
           </p>
         </>
       ) : (
-        <p className="mt-4 whitespace-pre-line text-sm text-foreground">{address || "No address saved."}</p>
+        <p className="mt-4 whitespace-pre-line text-sm text-foreground">{address || t("noAddressSaved")}</p>
       )}
     </section>
   );

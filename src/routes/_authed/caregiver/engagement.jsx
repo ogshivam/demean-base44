@@ -41,17 +41,16 @@ function CareEngagementPage() {
             {/* Caregiver-reported observations, daily functioning and the
                 consultation report — never the patient's own check-ins. */}
             <Button asChild variant="outline" className="rounded-full">
-              <Link to="/caregiver/care-observations">Observations</Link>
+              <Link to="/caregiver/care-observations">{t("observations")}</Link>
             </Button>
           </>
         }
       />
 
       <p className="rounded-2xl border border-border bg-secondary/40 px-5 py-4 text-base leading-relaxed text-muted-foreground">
-        This is an activity observation, not medical advice. Nothing here measures memory, thinking or health, and
-        nothing is sent automatically to anyone.
+        {t("thisIsAnActivityObservationNot")}
       </p>
-      {dismissedCount ? <Button variant="outline" onClick={() => setShowDismissed(!showDismissed)}>{showDismissed ? "Hide dismissed" : `Show dismissed (${dismissedCount})`}</Button> : null}
+      {dismissedCount ? <Button variant="outline" onClick={() => setShowDismissed(!showDismissed)}>{showDismissed ? t("hideDismissed") : `Show dismissed (${dismissedCount})`}</Button> : null}
 
       {isLoading ? (
         <>

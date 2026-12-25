@@ -255,8 +255,7 @@ export default function StoryForm({ onSubmit, busy = false, defaultTitle = "", r
       {voice.error ? <p className="text-xs text-destructive">{t(voice.error)}</p> : null}
 
       <p className="text-xs leading-relaxed text-muted-foreground">
-        Photographs and recordings are stored privately, with the rest of this care space. A caregiver reads your story
-        before it appears anywhere.
+        {t("photographsAndRecordingsAreStoredPrivately")}
       </p>
 
       {error ? <p className="text-sm text-destructive">{error}</p> : null}

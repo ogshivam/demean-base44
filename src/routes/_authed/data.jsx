@@ -51,8 +51,7 @@ function DataPage() {
             {t("exportingIsNotPartOfYour")}
           </h2>
           <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">
-            Being able to see this care space does not include taking a copy of it. Only the owner, or
-            someone the owner has given the data export permission to, can prepare an export.
+            {t("beingAbleToSeeThisCare")}
           </p>
           <p className="mt-2 flex items-start gap-2 text-sm text-muted-foreground">
             <Download className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.7} aria-hidden="true" />

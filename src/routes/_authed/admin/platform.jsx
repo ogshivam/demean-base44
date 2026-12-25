@@ -57,10 +57,9 @@ function PlatformPage() {
         <h2 className="font-display text-xl text-foreground">{t("whatThisConsoleCanAndCannot")}</h2>
         <ul className="mt-4 max-w-prose space-y-3 text-sm leading-relaxed text-muted-foreground">
           <li>{t("accountsRolesAndProvisioningAreManaged")}</li>
-          <li>There is no public path to administrator access — new administrators are invited by an existing one.</li>
+          <li>{t("thereIsNoPublicPathTo")}</li>
           <li>
-            There is no way to open a family’s memories from here. Support access to content would be a separate,
-            one-time, consented and audited workflow, and does not exist yet.
+            {t("thereIsNoWayToOpen")}
           </li>
         </ul>
         {data ? <p className="mt-5 text-xs text-muted-foreground">Counts taken {formatDateTime(data.generated_at)}.</p> : null}

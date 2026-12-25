@@ -31,9 +31,9 @@ export default function BriefingCard() {
     mutationFn: () => getCaregiverBriefing({ data: { force: true, language } }),
     onSuccess: (result) => {
       queryClient.setQueryData(["briefing", language], result);
-      if (result?.limited) toast.message("The daily summary limit has been reached for now.");
+      if (result?.limited) toast.message(t("theDailySummaryLimitHasBeen"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be refreshed."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBeRefreshed")),
   });
 
   if (isError) return <QueryError retry={refetch} />;
@@ -97,8 +97,7 @@ export default function BriefingCard() {
       ) : null}
 
       <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
-        Written from what is recorded here, and reused while those records stay the same. A reminder not marked done is
-        not evidence of anything.
+        {t("writtenFromWhatIsRecordedHere")}
       </p>
     </section>
   );

@@ -39,32 +39,32 @@ export default function EditStoryDialog({ story, open, onOpenChange, onApprove, 
 
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="edit-story-title">Title</Label>
+            <Label htmlFor="edit-story-title">{t("storyTitleLabel")}</Label>
             <Input id="edit-story-title" value={form.title} onChange={set("title")} maxLength={120} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="edit-story-body">Story</Label>
+            <Label htmlFor="edit-story-body">{t("story")}</Label>
             <Textarea id="edit-story-body" value={form.body} onChange={set("body")} rows={8} maxLength={6000} />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="edit-story-date">When</Label>
+              <Label htmlFor="edit-story-date">{t("columnWhen")}</Label>
               <Input id="edit-story-date" type="date" value={form.memory_date} onChange={set("memory_date")} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="edit-story-place">Where</Label>
+              <Label htmlFor="edit-story-place">{t("where")}</Label>
               <Input id="edit-story-place" value={form.place} onChange={set("place")} maxLength={120} />
             </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="edit-story-people">People</Label>
+            <Label htmlFor="edit-story-people">{t("caregiverPeople")}</Label>
             <Input id="edit-story-people" value={form.people} onChange={set("people")} maxLength={300} />
           </div>
         </div>
 
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="ghost" className="rounded-full" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("cancel")}
           </Button>
           <Button
             className="rounded-full"
@@ -82,7 +82,7 @@ export default function EditStoryDialog({ story, open, onOpenChange, onApprove, 
               })
             }
           >
-            {busy ? "Publishing…" : "Approve & publish"}
+            {busy ? "Publishing…" : t("approvePublish")}
           </Button>
         </div>
       </DialogContent>

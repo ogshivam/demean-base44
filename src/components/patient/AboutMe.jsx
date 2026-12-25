@@ -44,7 +44,7 @@ export default function AboutMe({ profile }) {
       <section className="rounded-3xl border border-border bg-card p-6 shadow-soft">
         <p className="text-lg text-muted-foreground">{t("thisIsYou")}</p>
         <h1 className="mt-2 font-display text-4xl leading-tight text-foreground">
-          {profile?.preferred_name || "About me"}
+          {profile?.preferred_name || t("aboutMe")}
         </h1>
         {profile?.familiar_address ? (
           <p className="mt-2 text-2xl text-foreground">They call you {profile.familiar_address}</p>

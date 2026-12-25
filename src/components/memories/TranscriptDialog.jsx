@@ -33,10 +33,10 @@ export default function TranscriptDialog({ open, onOpenChange, assetId, draft, o
       queryClient.invalidateQueries({ queryKey: ["memory"] });
       queryClient.invalidateQueries({ queryKey: ["memories"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      toast.success(appendToBody ? "Added to the story" : "Transcript saved");
+      toast.success(appendToBody ? t("addedToTheStory") : t("transcriptSaved"));
       onOpenChange(false);
     },
-    onError: () => setError("That transcript could not be saved. Please try again."),
+    onError: () => setError(t("thatTranscriptCouldNotBeSaved")),
   });
 
   return (
@@ -45,8 +45,7 @@ export default function TranscriptDialog({ open, onOpenChange, assetId, draft, o
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">{t("checkTheTranscript")}</DialogTitle>
           <DialogDescription className="leading-relaxed">
-            A transcription service wrote this from the recording, so it may mishear names or places. Edit anything that is
-            wrong. Nothing is kept until you choose.
+            {t("aTranscriptionServiceWroteThisFrom")}
           </DialogDescription>
         </DialogHeader>
 
@@ -63,7 +62,7 @@ export default function TranscriptDialog({ open, onOpenChange, assetId, draft, o
 
         <DialogFooter className="mt-2 flex-wrap gap-2">
           <Button variant="ghost" className="rounded-full" onClick={() => onOpenChange(false)} disabled={save.isPending}>
-            Discard
+            {t("discard")}
           </Button>
           <Button
             variant="outline"
@@ -75,7 +74,7 @@ export default function TranscriptDialog({ open, onOpenChange, assetId, draft, o
           </Button>
           <Button className="rounded-full px-6" onClick={() => save.mutate(true)} disabled={!draft.trim() || save.isPending}>
             {save.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            Add to the story
+            {t("addToTheStory")}
           </Button>
         </DialogFooter>
       </DialogContent>

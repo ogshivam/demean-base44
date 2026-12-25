@@ -50,7 +50,7 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
       setResult(parsed);
       setProposal(parsed.understood ? { ...parsed.reminder } : null);
     },
-    onError: (parseError) => setError(parseError?.message || "That could not be worked out just now."),
+    onError: (parseError) => setError(parseError?.message || t("thatCouldNotBeWorkedOut")),
   });
 
   const save = useMutation({
@@ -80,11 +80,11 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
       queryClient.invalidateQueries({ queryKey: ["today"] });
       onSaved?.(saved);
-      if (saved.notice_pending) toast.warning("Reminder added, but the notification could not be confirmed.");
-      else toast.success("Reminder added");
+      if (saved.notice_pending) toast.warning(t("reminderAddedButTheNotificationCould"));
+      else toast.success(t("reminderAdded"));
       onOpenChange(false);
     },
-    onError: (saveError) => setError(saveError?.message || "That reminder could not be saved."),
+    onError: (saveError) => setError(saveError?.message || t("reminderDraftSaveFailed")),
   });
 
   const ready = proposal && proposal.title.trim() && /^([01]\d|2[0-3]):[0-5]\d$/.test(proposal.time_of_day);
@@ -95,8 +95,7 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">{t("describeItInYourOwnWords")}</DialogTitle>
           <DialogDescription className="leading-relaxed">
-            For example: “Remind me to call my daughter tomorrow at 6 PM.” You will see what was understood before
-            anything is saved.
+            {t("forExampleRemindMeToCall")}
           </DialogDescription>
         </DialogHeader>
 
@@ -129,11 +128,11 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
             ) : (
               <Sparkles className="mr-2 h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
             )}
-            {parse.isPending ? "Working it out…" : "Work out the reminder"}
+            {parse.isPending ? t("workingItOut") : t("workOutTheReminder")}
           </Button>
 
           <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
-            {parse.isPending ? "Reading what you wrote." : ""}
+            {parse.isPending ? t("readingWhatYouWrote") : ""}
           </p>
 
           {result && !result.understood ? (
@@ -144,7 +143,7 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
               </p>
               <p className="mt-1.5 text-sm leading-relaxed text-foreground/85">{result.question}</p>
               <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                Add that to your sentence above and work it out again — nothing has been saved.
+                {t("addThatToYourSentenceAbove")}
               </p>
             </div>
           ) : null}
@@ -159,7 +158,7 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
               <div className="mt-3 space-y-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="proposed-title" className="text-xs">
-                    Reminder
+                    {t("reminder")}
                   </Label>
                   <Input
                     id="proposed-title"
@@ -172,7 +171,7 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label htmlFor="proposed-time" className="text-xs">
-                      Time
+                      {t("time")}
                     </Label>
                     <Input
                       id="proposed-time"
@@ -183,7 +182,7 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="proposed-date" className="text-xs">
-                      Repeats
+                      {t("repeats")}
                     </Label>
                     <p
                       id="proposed-date"
@@ -197,7 +196,7 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
                 {proposal.recurrence === "once" || proposal.recurrence === "custom" ? (
                   <div className="space-y-1.5">
                     <Label htmlFor="proposed-date-input" className="text-xs">
-                      {proposal.recurrence === "once" ? "Date" : "Starting from"}
+                      {proposal.recurrence === "once" ? "Date" : t("startingFrom")}
                     </Label>
                     <Input
                       id="proposed-date-input"
@@ -228,7 +227,7 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
 
         <DialogFooter className="mt-2 gap-2">
           <Button variant="ghost" className="rounded-full" onClick={() => onOpenChange(false)} disabled={save.isPending}>
-            Cancel
+            {t("cancel")}
           </Button>
           <Button
             className="rounded-full px-6"

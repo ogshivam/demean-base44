@@ -25,36 +25,36 @@ export default function VoiceCheckInRow({ entry, canReview }) {
     mutationFn: () => summarizeVoiceCheckIn({ data: { check_in_id: entry.id, language } }),
     onSuccess: () => {
       refresh();
-      toast.success("A draft summary is ready for you to read");
+      toast.success(t("aDraftSummaryIsReadyFor"));
     },
-    onError: (error) => toast.error(error?.message || "A draft could not be written."),
+    onError: (error) => toast.error(error?.message || t("aDraftCouldNotBeWritten")),
   });
 
   const approve = useMutation({
     mutationFn: () => approveVoiceCheckInSummary({ data: { check_in_id: entry.id } }),
     onSuccess: () => {
       refresh();
-      toast.success("Approved");
+      toast.success(t("statusApprovedLabel"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be approved."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBeApproved")),
   });
 
   const keep = useMutation({
     mutationFn: () => convertVoiceCheckInToMemory({ data: { check_in_id: entry.id } }),
     onSuccess: () => {
       refresh();
-      toast.success("Kept as a memory");
+      toast.success(t("keptAsAMemory"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be kept."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBeKept")),
   });
 
   const saveNote = useMutation({
     mutationFn: () => addVoiceCheckInNote({ data: { check_in_id: entry.id, note } }),
     onSuccess: () => {
       refresh();
-      toast.success("Your note is saved");
+      toast.success(t("yourNoteIsSaved"));
     },
-    onError: (error) => toast.error(error?.message || "That note could not be saved."),
+    onError: (error) => toast.error(error?.message || t("thatNoteCouldNotBeSaved")),
   });
 
   return (
@@ -62,10 +62,10 @@ export default function VoiceCheckInRow({ entry, canReview }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="font-display text-xl text-foreground">
-            {entry.on_date} · {entry.status === "skipped" ? "Set aside" : "Completed"}
+            {entry.on_date} · {entry.status === "skipped" ? t("setAside") : "Completed"}
           </p>
           <p className="text-sm text-muted-foreground">
-            {entry.created_by_name || "Recorded by the patient"}
+            {entry.created_by_name || t("recordedByThePatient")}
             {entry.followup_requested ? " · asked for help" : ""}
           </p>
         </div>
@@ -103,7 +103,7 @@ export default function VoiceCheckInRow({ entry, canReview }) {
               <p className="text-sm font-medium text-foreground">{t("aiDraftSummary")}</p>
               <p className="mt-1 text-base leading-relaxed text-foreground">{entry.ai_summary}</p>
               <p className="mt-2 text-sm text-muted-foreground">
-                {entry.summary_approved ? "Approved by a caregiver." : "Not approved yet. Read it before relying on it."}
+                {entry.summary_approved ? t("approvedByACaregiver") : t("notApprovedYetReadItBefore")}
               </p>
               {canReview && !entry.summary_approved ? (
                 <Button
@@ -113,7 +113,7 @@ export default function VoiceCheckInRow({ entry, canReview }) {
                   disabled={approve.isPending}
                 >
                   {approve.isPending ? <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" aria-hidden="true" /> : null}
-                  Approve this draft
+                  {t("approveThisDraft")}
                 </Button>
               ) : null}
             </div>
@@ -130,7 +130,7 @@ export default function VoiceCheckInRow({ entry, canReview }) {
                   disabled={summarize.isPending || !entry.transcript}
                 >
                   {summarize.isPending ? <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" aria-hidden="true" /> : null}
-                  {entry.ai_summary ? "Write a new draft" : "Draft a summary"}
+                  {entry.ai_summary ? t("writeANewDraft") : t("draftASummary")}
                 </Button>
                 <Button
                   variant="outline"
@@ -139,7 +139,7 @@ export default function VoiceCheckInRow({ entry, canReview }) {
                   onClick={() => keep.mutate()}
                   disabled={keep.isPending || entry.converted_memory_id || !entry.transcript}
                 >
-                  {entry.converted_memory_id ? "Already a memory" : "Keep as a memory"}
+                  {entry.converted_memory_id ? t("alreadyAMemory") : t("keepAsAMemory")}
                 </Button>
               </div>
 

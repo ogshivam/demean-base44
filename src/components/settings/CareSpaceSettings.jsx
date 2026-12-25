@@ -37,9 +37,9 @@ export default function CareSpaceSettings({ membership }) {
     mutationFn: () => updateCareSpace({ data: { name: space.name.trim(), timezone: space.timezone } }),
     onSuccess: () => {
       refresh();
-      toast.success("Care space updated");
+      toast.success(t("careSpaceUpdated"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be saved."),
+    onError: (error) => toast.error(error?.message || t("saveError")),
   });
 
   const savePatient = useMutation({
@@ -56,9 +56,9 @@ export default function CareSpaceSettings({ membership }) {
       }),
     onSuccess: () => {
       refresh();
-      toast.success("Patient details updated");
+      toast.success(t("patientDetailsUpdated"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be saved."),
+    onError: (error) => toast.error(error?.message || t("saveError")),
   });
 
   return (
@@ -67,17 +67,17 @@ export default function CareSpaceSettings({ membership }) {
         className="space-y-4 rounded-3xl border border-border/70 bg-card p-6"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!space.name.trim()) return toast.error("Please give this care space a name.");
+          if (!space.name.trim()) return toast.error(t("pleaseGiveThisCareSpaceA"));
           saveSpace.mutate();
         }}
       >
         <h2 className="font-display text-xl text-foreground">{t("theCareSpace")}</h2>
         <div className="space-y-2">
-          <Label htmlFor="space-name">Name</Label>
+          <Label htmlFor="space-name">{t("name")}</Label>
           <Input id="space-name" value={space.name} onChange={(event) => setSpace((c) => ({ ...c, name: event.target.value }))} maxLength={80} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="care-space-timezone">Timezone</Label>
+          <Label htmlFor="care-space-timezone">{t("timezone")}</Label>
           <Select value={space.timezone} onValueChange={(value) => setSpace((c) => ({ ...c, timezone: value }))}>
             <SelectTrigger id="care-space-timezone">
               <SelectValue />
@@ -90,10 +90,10 @@ export default function CareSpaceSettings({ membership }) {
               ))}
             </SelectContent>
           </Select>
-          <p className="text-xs text-muted-foreground">Reminders and “today” follow this timezone for everyone.</p>
+          <p className="text-xs text-muted-foreground">{t("remindersAndTodayFollowThisTimezone")}</p>
         </div>
         <Button type="submit" className="rounded-full" disabled={saveSpace.isPending}>
-          {saveSpace.isPending ? "Saving…" : "Save care space"}
+          {saveSpace.isPending ? "Saving…" : t("saveCareSpace")}
         </Button>
       </form>
 
@@ -101,14 +101,14 @@ export default function CareSpaceSettings({ membership }) {
         className="space-y-4 rounded-3xl border border-border/70 bg-card p-6"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!patient.preferred_name.trim()) return toast.error("Please add the name they like to be called.");
+          if (!patient.preferred_name.trim()) return toast.error(t("pleaseAddTheNameTheyLike"));
           savePatient.mutate();
         }}
       >
         <h2 className="font-display text-xl text-foreground">{t("thePerson")}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="preferred">Called</Label>
+            <Label htmlFor="preferred">{t("called")}</Label>
             <Input
               id="preferred"
               value={patient.preferred_name}
@@ -157,7 +157,7 @@ export default function CareSpaceSettings({ membership }) {
           <p className="text-xs text-muted-foreground">{t("shownUnderTheGreetingOnThe")}</p>
         </div>
         <Button type="submit" className="rounded-full" disabled={savePatient.isPending}>
-          {savePatient.isPending ? "Saving…" : "Save details"}
+          {savePatient.isPending ? "Saving…" : t("saveDetails")}
         </Button>
       </form>
     </div>

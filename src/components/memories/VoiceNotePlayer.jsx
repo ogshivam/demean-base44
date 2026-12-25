@@ -28,9 +28,9 @@ export default function VoiceNotePlayer({ asset, src, canEdit = false }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["memory"] });
       queryClient.invalidateQueries({ queryKey: ["memories"] });
-      toast.success("Recording removed");
+      toast.success(t("recordingRemoved"));
     },
-    onError: () => toast.error("That recording could not be removed."),
+    onError: () => toast.error(t("thatRecordingCouldNotBeRemoved")),
   });
 
   const transcribe = async () => {
@@ -39,13 +39,13 @@ export default function VoiceNotePlayer({ asset, src, canEdit = false }) {
     try {
       const { transcript } = await transcribeVoiceNote({ data: { asset_id: asset.id } });
       if (!transcript) {
-        setError("Nothing was heard in that recording.");
+        setError(t("nothingWasHeardInThatRecording"));
         return;
       }
       setDraft(transcript);
       setTranscriptOpen(true);
     } catch {
-      setError("That recording could not be transcribed.");
+      setError(t("thatRecordingCouldNotBeTranscribed"));
     } finally {
       setBusy(false);
     }
@@ -54,27 +54,27 @@ export default function VoiceNotePlayer({ asset, src, canEdit = false }) {
   return (
     <div className="rounded-2xl border border-border bg-card px-4 py-3">
       {src ? (
-        <audio controls preload="none" src={src} className="w-full" aria-label={asset.caption || "Voice note"} />
+        <audio controls preload="none" src={src} className="w-full" aria-label={asset.caption || t("voiceNote")} />
       ) : (
         <div className="h-10 w-full animate-pulse rounded-lg bg-secondary" />
       )}
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
-          {asset.caption || "Voice note"}
+          {asset.caption || t("voiceNote")}
           {asset.duration_seconds ? ` · ${clock(asset.duration_seconds)}` : ""}
         </p>
         <div className="flex items-center gap-1">
           {asset.transcript ? (
             <Button variant="ghost" size="sm" className="rounded-full" onClick={() => setShowTranscript((current) => !current)}>
-              {showTranscript ? "Hide transcript" : "Show transcript"}
+              {showTranscript ? t("hideTranscript") : t("showTranscript")}
             </Button>
           ) : null}
           {canEdit ? (
             <>
               <Button variant="ghost" size="sm" className="rounded-full" onClick={transcribe} disabled={busy}>
                 {busy ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Sparkles className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.8} />}
-                {asset.transcript ? "Transcribe again" : "Transcribe"}
+                {asset.transcript ? t("transcribeAgain") : "Transcribe"}
               </Button>
               <Button
                 variant="ghost"

@@ -23,7 +23,7 @@ export default function SpaceSwitcher({ membership, spaces = [] }) {
   const switchTo = useSwitchCareSpace("/caregiver/dashboard");
 
   const current = spaces.find((space) => space.active);
-  const name = current?.name || membership?.space?.name || "Care space";
+  const name = current?.name || membership?.space?.name || t("space");
   const patientName = current?.patient_name || membership?.patient?.preferred_name;
 
   const card = (content) => (

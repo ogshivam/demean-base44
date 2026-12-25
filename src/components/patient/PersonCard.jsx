@@ -2,9 +2,11 @@ import { Link } from "@tanstack/react-router";
 import { Images, MessageCircle } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { initials } from "@/lib/datetime";
+import { useLanguage } from "@/lib/language";
 
 /** A face, a relationship, the memories you share — and a way to ask about them. */
 export default function PersonCard({ person }) {
+  const { t } = useLanguage();
   const firstName = (person.full_name || "").split(" ")[0] || person.full_name;
 
   return (
@@ -20,7 +22,7 @@ export default function PersonCard({ person }) {
         <div className="min-w-0">
           <p className="break-words text-2xl font-medium text-foreground">{person.full_name}</p>
           <p className="mt-0.5 text-lg capitalize text-muted-foreground">
-            {person.relation || (person.role === "owner" ? "Family" : "Someone close")}
+            {person.relation || (person.role === "owner" ? "Family" : t("someoneClose"))}
           </p>
         </div>
       </div>

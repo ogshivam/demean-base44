@@ -40,8 +40,7 @@ function CaregiverVoiceCheckInsPage() {
 
       {setup.data?.schedule?.patient_opt_out ? (
         <p className="rounded-2xl border border-warm/40 bg-warm/10 px-5 py-4 text-base leading-relaxed text-foreground">
-          The person has switched these chats off. Their choice stands, and nothing will be offered until they turn them
-          back on.
+          {t("thePersonHasSwitchedTheseChats")}
         </p>
       ) : null}
 

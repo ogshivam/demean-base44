@@ -20,18 +20,18 @@ export default function ObservationCard({ observation }) {
     mutationFn: () => dismissObservation({ data: { key: observation.key, dismissed: !observation.dismissed } }),
     onSuccess: () => {
       refresh();
-      toast.success(observation.dismissed ? "Observation restored" : "Observation dismissed");
+      toast.success(observation.dismissed ? t("observationRestored") : t("observationDismissed"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be dismissed."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBeDismissed")),
   });
 
   const saveNote = useMutation({
     mutationFn: () => saveObservationContext({ data: { key: observation.key, note } }),
     onSuccess: () => {
       refresh();
-      toast.success("Your context is saved");
+      toast.success(t("yourContextIsSaved"));
     },
-    onError: (error) => toast.error(error?.message || "That note could not be saved."),
+    onError: (error) => toast.error(error?.message || t("thatNoteCouldNotBeSaved")),
   });
 
   return (
@@ -44,7 +44,7 @@ export default function ObservationCard({ observation }) {
           className="h-9 shrink-0 rounded-full text-muted-foreground"
           onClick={() => dismiss.mutate()}
           disabled={dismiss.isPending}
-          aria-label={observation.dismissed ? "Restore this observation" : "Dismiss this observation"}
+          aria-label={observation.dismissed ? t("restoreThisObservation") : t("dismissThisObservation")}
         >
           {dismiss.isPending ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : observation.dismissed ? "Restore" : <X className="h-4 w-4" />}
         </Button>
@@ -76,7 +76,7 @@ export default function ObservationCard({ observation }) {
           maxLength={500}
         />
         <Button size="sm" className="rounded-full" onClick={() => saveNote.mutate()} disabled={saveNote.isPending || !note.trim()}>
-          Save
+          {t("save")}
         </Button>
       </div>
     </article>

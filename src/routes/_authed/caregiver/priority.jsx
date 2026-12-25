@@ -47,16 +47,16 @@ function PriorityPage() {
     mutationFn: (item) =>
       setPriorityStatus({ data: { id: item.id, status: item.status === "done" ? "open" : "done" } }),
     onSuccess: refresh,
-    onError: (error) => toast.error(error?.message || "That could not be updated."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBeUpdated")),
   });
 
   const removal = useMutation({
     mutationFn: (id) => archivePriority({ data: { id } }),
     onSuccess: () => {
       refresh();
-      toast.success("Item archived");
+      toast.success(t("itemArchived"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be archived."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBeArchived")),
   });
 
   // The card lands where it was dropped straight away; the server confirms, and
@@ -91,7 +91,7 @@ function PriorityPage() {
     onError: (error, _variables, context) => {
       if (context?.previous) queryClient.setQueryData(["priority"], context.previous);
       toast.error(
-        error?.message || "That move could not be saved. The card is back where it was — please try again.",
+        error?.message || t("thatMoveCouldNotBeSaved"),
       );
     },
     onSuccess: (_result, { item, quadrant }) => {

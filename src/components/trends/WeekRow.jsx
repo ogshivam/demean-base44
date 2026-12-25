@@ -4,10 +4,10 @@ import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/language";
 
 const KIND = {
-  routines: { icon: Sunrise, label: "Routine" },
-  checkins: { icon: Heart, label: "Check-in" },
-  chats: { icon: Mic, label: "Chat" },
-  memories: { icon: Images, label: "Memory" },
+  routines: { icon: Sunrise, count: "trendCountRoutines" },
+  checkins: { icon: Heart, count: "trendCountCheckins" },
+  chats: { icon: Mic, count: "trendCountChats" },
+  memories: { icon: Images, count: "trendCountMemories" },
 };
 
 /**
@@ -34,10 +34,10 @@ export default function WeekRow({ week, isCurrent }) {
       >
         <div className="min-w-0">
           <p className="text-sm font-medium text-foreground">
-            {isCurrent ? "This week" : week.label}
+            {isCurrent ? t("thisWeek") : week.label}
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {counts.map((count) => `${count.value} ${KIND[count.key].label.toLowerCase()}${count.value === 1 ? "" : "s"}`).join(" · ")}
+            {counts.map((count) => t(KIND[count.key].count, { count: count.value })).join(" · ")}
           </p>
         </div>
         <ChevronDown

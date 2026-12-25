@@ -78,7 +78,7 @@ export default function CareProfileForm({ profile, canEdit, onSaved }) {
       setSaved(true);
       onSaved?.();
     } catch (problem) {
-      setError(problem?.message || "That could not be saved.");
+      setError(problem?.message || t("saveError"));
     } finally {
       setSaving(false);
     }
@@ -103,7 +103,7 @@ export default function CareProfileForm({ profile, canEdit, onSaved }) {
         <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card/95 px-4 py-3 shadow-soft backdrop-blur">
           <Button type="submit" disabled={saving || !String(form.preferred_name || "").trim()}>
             {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            {saving ? "Saving…" : "Save and confirm"}
+            {saving ? "Saving…" : t("saveAndConfirm")}
           </Button>
           {saved ? <p className="text-sm text-success">{t("savedThisIsWhatTheCare")}</p> : null}
           <p className="text-xs text-muted-foreground">{t("savingMarksTheProfileAsChecked")}</p>

@@ -1,9 +1,11 @@
 import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/datetime";
+import { useLanguage } from "@/lib/language";
 
 /** One archived record, with the provenance of its archiving kept visible. */
 export default function ArchivedRow({ record, onRestore, pending }) {
+  const { t } = useLanguage();
   return (
     <li className="rounded-2xl border border-border bg-card px-5 py-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -27,7 +29,7 @@ export default function ArchivedRow({ record, onRestore, pending }) {
           disabled={pending}
         >
           <RotateCcw className="mr-2 h-4 w-4" strokeWidth={1.8} />
-          Restore
+          {t("restore")}
         </Button>
       </div>
     </li>

@@ -191,7 +191,7 @@ function DashboardPage() {
                 <p className="font-display text-lg leading-snug text-foreground">{data.memory_of_the_day.title}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {[data.memory_of_the_day.place, data.memory_of_the_day.era].filter(Boolean).join(" · ") ||
-                    "Shown to " + (patient.preferred_name || t("yourPersonFallback")) + " today"}
+                    t("shownTo") + (patient.preferred_name || t("yourPersonFallback")) + " today"}
                 </p>
               </div>
             </Link>

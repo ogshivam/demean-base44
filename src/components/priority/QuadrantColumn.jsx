@@ -60,7 +60,7 @@ export default function QuadrantColumn({
           ))
         ) : (
           <p className="px-1 py-6 text-center text-xs text-muted-foreground">
-            {droppable ? "Nothing here — drag a card in, or use Move to." : "Nothing here"}
+            {droppable ? t("nothingHereDragACardIn") : t("nothingHere2")}
           </p>
         )}
       </div>

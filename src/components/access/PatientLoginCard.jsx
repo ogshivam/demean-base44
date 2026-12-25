@@ -23,9 +23,9 @@ export default function PatientLoginCard({ currentEmail }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
       queryClient.invalidateQueries({ queryKey: ["members"] });
-      toast.success("Patient sign-in set up");
+      toast.success(t("patientSignInSetUp"));
     },
-    onError: (error) => toast.error(error?.message || "That could not be saved."),
+    onError: (error) => toast.error(error?.message || t("saveError")),
   });
 
   return (
@@ -35,14 +35,13 @@ export default function PatientLoginCard({ currentEmail }) {
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-xl text-foreground">{t("patientSignIn")}</h2>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            They sign in once on their own device and stay signed in. Their screen only ever shows Today, their memories
-            and their people.
+            {t("theySignInOnceOnTheir")}
           </p>
           <form
             className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end"
             onSubmit={(event) => {
               event.preventDefault();
-              if (!email.trim()) return toast.error("Please enter their email address.");
+              if (!email.trim()) return toast.error(t("pleaseEnterTheirEmailAddress"));
               save.mutate();
             }}
           >
@@ -58,7 +57,7 @@ export default function PatientLoginCard({ currentEmail }) {
               />
             </div>
             <Button type="submit" variant="outline" className="rounded-full" disabled={save.isPending}>
-              {save.isPending ? "Saving…" : currentEmail ? "Update" : "Send invitation"}
+              {save.isPending ? "Saving…" : currentEmail ? "Update" : t("sendInvitation")}
             </Button>
           </form>
           {currentEmail ? (

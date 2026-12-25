@@ -30,8 +30,7 @@ export default function ProfileNotesCard({ form, set, disabled }) {
         </span>
       </div>
       <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-        These are for the family and other caregivers. They are not shown on the patient's screen and are not read by the
-        companion.
+        {t("theseAreForTheFamilyAnd")}
       </p>
 
       <div className="mt-5 space-y-4">

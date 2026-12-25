@@ -107,17 +107,17 @@ export default function RoutineDialog({ open, onOpenChange, routine = null }) {
       queryClient.invalidateQueries({ queryKey: ["routines"] });
       queryClient.invalidateQueries({ queryKey: ["today"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      toast.success(routine ? "Routine updated" : "Routine added");
+      toast.success(routine ? t("routineUpdated") : t("routineAdded"));
       onOpenChange(false);
     },
-    onError: (err) => setError(err?.message || "That could not be saved."),
+    onError: (err) => setError(err?.message || t("saveError")),
   });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{routine ? "Edit this routine" : "Add a routine"}</DialogTitle>
+          <DialogTitle>{routine ? t("editThisRoutine") : t("addARoutine")}</DialogTitle>
           <DialogDescription>
             {t("theFamiliarShapeOfADay")}
           </DialogDescription>
@@ -125,7 +125,7 @@ export default function RoutineDialog({ open, onOpenChange, routine = null }) {
 
         <div className="max-h-[65vh] space-y-4 overflow-y-auto pr-1">
           <div className="space-y-1.5">
-            <Label htmlFor="routine-name">Name</Label>
+            <Label htmlFor="routine-name">{t("name")}</Label>
             <Input
               id="routine-name"
               value={form.name}
@@ -177,7 +177,7 @@ export default function RoutineDialog({ open, onOpenChange, routine = null }) {
               ))}
             </div>
             <p className="text-[11px] text-muted-foreground">
-              {form.days_of_week.length ? "Only these days." : "No days chosen — shown every day."}
+              {form.days_of_week.length ? t("onlyTheseDays") : t("noDaysChosenShownEveryDay")}
             </p>
           </div>
 
@@ -264,11 +264,11 @@ export default function RoutineDialog({ open, onOpenChange, routine = null }) {
 
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("cancel")}
           </Button>
           <Button onClick={() => mutation.mutate()} disabled={!form.name.trim() || mutation.isPending}>
             {mutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            {routine ? "Save" : "Add routine"}
+            {routine ? "Save" : t("addRoutine")}
           </Button>
         </DialogFooter>
       </DialogContent>

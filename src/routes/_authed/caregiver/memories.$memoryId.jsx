@@ -43,10 +43,10 @@ function MemoryDetailPage() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["memories"] });
       await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      toast.success("Memory archived");
+      toast.success(t("memoryArchived"));
       navigate({ to: "/caregiver/memories" });
     },
-    onError: (error) => toast.error(error?.message || "That could not be removed."),
+    onError: (error) => toast.error(error?.message || t("thatCouldNotBeRemoved")),
   });
 
   if (isError) return <QueryError retry={refetch} />;
@@ -124,7 +124,7 @@ function MemoryDetailPage() {
           <div>
             <h1 className="font-display text-3xl leading-tight text-foreground">{memory.title}</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              {[memory.memory_date, memory.era].filter(Boolean).join(" · ") || "No date recorded"}
+              {[memory.memory_date, memory.era].filter(Boolean).join(" · ") || t("noDateRecorded")}
             </p>
           </div>
 
@@ -136,7 +136,7 @@ function MemoryDetailPage() {
 
           <div className="space-y-3 border-t border-border/70 pt-5">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Voices</h2>
+              <h2 className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{t("voices")}</h2>
               {data.can_edit ? (
                 <Button variant="ghost" size="sm" className="rounded-full" onClick={() => setRecorderOpen(true)}>
                   <Mic className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.8} />
@@ -162,7 +162,7 @@ function MemoryDetailPage() {
               <div className="flex items-start gap-3">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.7} />
                 <div>
-                  <dt className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Where</dt>
+                  <dt className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{t("where")}</dt>
                   <dd className="mt-0.5 text-foreground">{memory.place}</dd>
                 </div>
               </div>
@@ -171,7 +171,7 @@ function MemoryDetailPage() {
               <div className="flex items-start gap-3">
                 <Users className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.7} />
                 <div>
-                  <dt className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">People</dt>
+                  <dt className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{t("caregiverPeople")}</dt>
                   <dd className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-foreground">
                     {memory.people.map((name, index) => {
                       // A confirmed link to a real Member is marked; a plain
@@ -222,7 +222,7 @@ function MemoryDetailPage() {
 
           <p className="border-t border-border/70 pt-5 text-xs leading-relaxed text-muted-foreground">
             Added by {memory.created_by_name || "a caregiver"}.{" "}
-            {memory.ai_generated ? "This entry includes AI-generated text." : "Everything here was written by hand."}
+            {memory.ai_generated ? t("thisEntryIncludesAiGeneratedText") : t("everythingHereWasWrittenByHand")}
           </p>
         </article>
       </div>

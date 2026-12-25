@@ -2,12 +2,14 @@ import { Link } from "@tanstack/react-router";
 import { Image as ImageIcon } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/language";
 
 /**
  * One memory as a photograph with a quiet caption. Used by the caregiver
  * library and by the patient's simplified grid, at different scales.
  */
 export default function MemoryTile({ memory, url, to, params, large = false }) {
+  const { t } = useLanguage();
   return (
     <Link
       to={to}
@@ -30,7 +32,7 @@ export default function MemoryTile({ memory, url, to, params, large = false }) {
       <div className={cn("px-4", large ? "py-4" : "py-3")}>
         <p className={cn("truncate text-foreground", large ? "text-xl" : "text-sm font-medium")}>{memory.title}</p>
         <p className={cn("truncate text-muted-foreground", large ? "mt-1 text-base" : "mt-0.5 text-xs")}>
-          {[memory.place, memory.memory_date].filter(Boolean).join(" · ") || "No date yet"}
+          {[memory.place, memory.memory_date].filter(Boolean).join(" · ") || t("noDateYet")}
         </p>
       </div>
     </Link>

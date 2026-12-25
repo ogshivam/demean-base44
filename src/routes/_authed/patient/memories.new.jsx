@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Camera, Loader2, Plus, X } from "lucide-react";
@@ -13,6 +13,8 @@ import { base44 } from "@/api/base44Client";
 import { compressImage } from "@/lib/imageCompression";
 import { createMemory } from "@/lib/fns/memories";
 import { useLanguage } from "@/lib/language";
+import { useCareSpace } from "@/lib/useCareSpace";
+import { OFFLINE_PREFIX } from "@/lib/useOfflineCopy";
 
 export const Route = createFileRoute("/_authed/patient/memories/new")({
   head: () => ({ meta: [{ title: "Add a memory — Demean" }] }),
@@ -20,11 +22,41 @@ export const Route = createFileRoute("/_authed/patient/memories/new")({
 });
 
 /** A name taken from the person's own words, so nothing has to be decided. */
-function nameFor(title, story) {
+function nameFor(title, story, fallback) {
   const given = title.trim();
   if (given) return given.slice(0, 160);
   const words = story.trim().split(/\s+/).filter(Boolean).slice(0, 6).join(" ");
-  return words ? words.slice(0, 160) : "A memory I recorded";
+  return words ? words.slice(0, 160) : fallback;
+}
+
+// The words are kept on the device while they are being written: a phone call,
+// a closed tab or a tap on the wrong button must not cost someone a story they
+// may not be able to tell twice. Only the text - a recording and a photograph
+// are file handles that storage cannot hold. The key sits under the shared
+// prefix, so signing out and switching care space both remove it, and it names
+// the account and the care space, so it never opens for anyone else.
+const draftKey = (scope) => `${OFFLINE_PREFIX}memory-draft:${scope}`;
+
+function readDraft(scope) {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(draftKey(scope)) || "null");
+    if (!saved || typeof saved !== "object") return null;
+    const title = typeof saved.title === "string" ? saved.title.slice(0, 160) : "";
+    const story = typeof saved.story === "string" ? saved.story.slice(0, 6000) : "";
+    return title.trim() || story.trim() ? { title, story } : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeDraft(scope, title, story) {
+  if (!scope) return;
+  try {
+    if (title.trim() || story.trim()) window.localStorage.setItem(draftKey(scope), JSON.stringify({ title, story }));
+    else window.localStorage.removeItem(draftKey(scope));
+  } catch {
+    // Storage is optional: a private window still gets a working screen.
+  }
 }
 
 function PatientNewMemoryPage() {
@@ -40,6 +72,30 @@ function PatientNewMemoryPage() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
+  const [restored, setRestored] = useState(false);
+
+  const { data: bootstrap } = useCareSpace();
+  const scope =
+    bootstrap?.user?.id && bootstrap?.membership?.care_space_id ? `${bootstrap.user.id}:${bootstrap.membership.care_space_id}` : null;
+  // `loaded` stops the first empty render from writing over a draft before it
+  // has been read back.
+  const loaded = useRef(false);
+  useEffect(() => {
+    if (!scope || loaded.current) return;
+    loaded.current = true;
+    const draft = readDraft(scope);
+    if (draft) {
+      setTitle(draft.title);
+      setStory(draft.story);
+      setRestored(true);
+    }
+  }, [scope]);
+  useEffect(() => {
+    if (loaded.current) writeDraft(scope, title, story);
+  }, [scope, title, story]);
+
+  // A preview is a blob URL, which the browser holds until it is told to let go.
+  useEffect(() => () => { if (photo?.preview) URL.revokeObjectURL(photo.preview); }, [photo]);
 
   const handlePhoto = async (event) => {
     const file = event.target.files?.[0];
@@ -69,10 +125,11 @@ function PatientNewMemoryPage() {
         assets.push({ file_uri, kind: "audio" });
       }
       return createMemory({
-        data: { title: nameFor(title, story), body: story.trim(), assets },
+        data: { title: nameFor(title, story, t("memoryDefaultTitle")), body: story.trim(), assets },
       });
     },
     onSuccess: (created) => {
+      writeDraft(scope, "", "");
       queryClient.invalidateQueries({ queryKey: ["memories"] });
       queryClient.invalidateQueries({ queryKey: ["today"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
@@ -113,6 +170,23 @@ function PatientNewMemoryPage() {
         </p>
       </header>
 
+      {restored ? (
+        <div role="status" className="rounded-3xl border-2 border-border bg-card px-5 py-4">
+          <p className="text-lg leading-relaxed text-foreground">{t("memoryDraftRestored")}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setTitle("");
+              setStory("");
+              setRestored(false);
+            }}
+            className="mt-3 flex min-h-[3.5rem] w-full items-center justify-center rounded-2xl border-2 border-border px-4 text-lg font-medium text-foreground transition-colors hover:border-primary/40"
+          >
+            {t("memoryDraftClear")}
+          </button>
+        </div>
+      ) : null}
+
       <PatientVoiceRecorder clip={clip} onChange={setClip} />
 
       <div className="space-y-3">
@@ -151,7 +225,7 @@ function PatientNewMemoryPage() {
           onTranscript={(text) => setStory((current) => [current, text].filter(Boolean).join(" ").slice(0, 6000))}
         />
         <p className="text-base leading-relaxed text-muted-foreground">
-          {t("readBackBeforeSaving")}
+          {t("readBackBeforeSaving")} {t("memoryDraftKept")}
         </p>
       </div>
 

@@ -5,11 +5,11 @@ import { formatDateTime } from "@/lib/datetime";
 import { useLanguage } from "@/lib/language";
 
 const AUTHORITY_LABEL = {
-  family: "Family",
-  friend: "Friend",
-  clinician: "Doctor or clinic",
-  emergency: "Emergency",
-  other: "Other",
+  family: "navGroupFamily",
+  friend: "friend",
+  clinician: "kindClinician",
+  emergency: "emergencyKind",
+  other: "kindOther",
 };
 
 /** One contact as the care team sees it, with its review date and visibility. */
@@ -21,7 +21,7 @@ export default function ContactRow({ contact, onEdit, onRemove, canEdit, canRemo
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-medium text-foreground">{contact.name}</p>
-            <Badge variant="secondary">{AUTHORITY_LABEL[contact.authority] || "Other"}</Badge>
+            <Badge variant="secondary">{t(AUTHORITY_LABEL[contact.authority] || "kindOther")}</Badge>
             {contact.patient_visible ? (
               <Badge variant="outline">{t("patientCanSeeThis")}</Badge>
             ) : (
@@ -39,7 +39,7 @@ export default function ContactRow({ contact, onEdit, onRemove, canEdit, canRemo
           <p className="mt-2 text-xs text-muted-foreground">
             {contact.reviewed_at
               ? `Checked ${formatDateTime(contact.reviewed_at)}${contact.reviewed_by_name ? ` by ${contact.reviewed_by_name}` : ""}`
-              : "Not checked yet"}
+              : t("notCheckedYet")}
           </p>
         </div>
 
@@ -47,13 +47,13 @@ export default function ContactRow({ contact, onEdit, onRemove, canEdit, canRemo
           {canEdit ? (
             <Button variant="ghost" size="sm" onClick={onEdit}>
               <Pencil className="h-4 w-4" />
-              Edit
+              {t("edit")}
             </Button>
           ) : null}
           {canRemove ? (
             <Button variant="ghost" size="sm" onClick={onRemove} className="text-destructive">
               <Trash2 className="h-4 w-4" />
-              Remove
+              {t("remove")}
             </Button>
           ) : null}
         </div>

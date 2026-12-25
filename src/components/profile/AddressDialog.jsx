@@ -48,7 +48,7 @@ export default function AddressDialog({ open, onOpenChange, address, onSaved }) 
       onSaved();
       onOpenChange(false);
     } catch (problem) {
-      setError(problem?.message || "That could not be saved.");
+      setError(problem?.message || t("saveError"));
     } finally {
       setSaving(false);
     }
@@ -58,7 +58,7 @@ export default function AddressDialog({ open, onOpenChange, address, onSaved }) 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{address ? "Edit this address" : "Add another address"}</DialogTitle>
+          <DialogTitle>{address ? t("editThisAddress") : t("addAnotherAddress")}</DialogTitle>
           <DialogDescription>
             {t("aPlaceThePersonMayNeed")}
           </DialogDescription>
@@ -95,8 +95,7 @@ export default function AddressDialog({ open, onOpenChange, address, onSaved }) 
                 {t("showThisToThePatient")}
               </Label>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                When off, the address stays with the care team and is never shown on their screen or spoken in a
-                conversation.
+                {t("whenOffTheAddressStaysWith")}
               </p>
             </div>
             <Switch id="address-visible" checked={form.patient_visible} onCheckedChange={set("patient_visible")} />
@@ -110,10 +109,10 @@ export default function AddressDialog({ open, onOpenChange, address, onSaved }) 
 
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("cancel")}
             </Button>
             <Button type="submit" disabled={saving || !form.label.trim() || !form.address.trim()}>
-              {saving ? "Saving…" : "Save and confirm"}
+              {saving ? "Saving…" : t("saveAndConfirm")}
             </Button>
           </DialogFooter>
         </form>

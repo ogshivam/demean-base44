@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useLanguage } from "@/lib/language";
 
 const minutesOf = (timeOfDay) => {
   const [hours, minutes] = String(timeOfDay || "00:00").split(":").map(Number);
@@ -38,6 +39,7 @@ const CATCH_UP_MINUTES = 10;
  * in this session, stays quiet.
  */
 export default function ReminderNudge({ reminders, timezone }) {
+  const { t } = useLanguage();
   useEffect(() => {
     if (!reminders?.length) return;
     if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
@@ -59,7 +61,7 @@ export default function ReminderNudge({ reminders, timezone }) {
         try {
           const registration = await navigator.serviceWorker.ready;
           await registration.showNotification(reminder.title, {
-            body: reminder.note || "It is time.",
+            body: reminder.note || t("itIsTime"),
             tag: `reminder-${reminder.id}`,
             data: { url: "/patient/today" },
           });

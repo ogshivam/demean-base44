@@ -88,7 +88,7 @@ function MemoryLibraryPage() {
               !tag ? "border-primary/30 bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground",
             )}
           >
-            Everything
+            {t("everything")}
           </button>
           {data.tags.map((label) => (
             <button
@@ -129,11 +129,11 @@ function MemoryLibraryPage() {
       ) : (
         <EmptyState
           icon={Images}
-          title={query || tag ? "Nothing matches that yet" : "The library is empty"}
+          title={query || tag ? t("nothingMatchesThatYet") : t("theLibraryIsEmpty")}
           body={
             query || tag
-              ? "Try a different word, or clear the filter to see everything."
-              : "Start with one photograph and the story around it. You can add more detail later."
+              ? t("tryADifferentWordOrClear")
+              : t("startWithOnePhotographAndThe")
           }
           action={
             data?.can_create && !query && !tag ? (

@@ -51,7 +51,7 @@ function PatientAboutPage() {
     <div className="space-y-6 pt-2">
       <Link to="/patient/contacts" className="inline-flex min-h-11 items-center gap-2 text-lg text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-        Back
+        {t("vcBack")}
       </Link>
 
       {data.has_profile ? <AboutMe profile={data.profile} /> : (

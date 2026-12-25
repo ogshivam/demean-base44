@@ -11,12 +11,12 @@ import { saveHealthFact } from "@/lib/fns/health";
 import { useLanguage } from "@/lib/language";
 
 const KINDS = [
-  { value: "condition", label: "A condition" },
-  { value: "allergy", label: "An allergy" },
-  { value: "medicine", label: "A medicine" },
-  { value: "care_note", label: "A care note" },
-  { value: "clinician", label: "A doctor or clinic" },
-  { value: "other", label: "Something else" },
+  { value: "condition", label: "aCondition" },
+  { value: "allergy", label: "anAllergy" },
+  { value: "medicine", label: "aMedicine" },
+  { value: "care_note", label: "aCareNote" },
+  { value: "clinician", label: "aDoctorOrClinic" },
+  { value: "other", label: "somethingElse" },
 ];
 
 const blank = { kind: "condition", title: "", detail: "", phone: "", patient_visible: true };
@@ -65,7 +65,7 @@ export default function HealthFactDialog({ open, onOpenChange, fact, onSaved }) 
       onSaved();
       onOpenChange(false);
     } catch (problem) {
-      setError(problem?.message || "That could not be saved.");
+      setError(problem?.message || t("saveError"));
     } finally {
       setSaving(false);
     }
@@ -75,10 +75,9 @@ export default function HealthFactDialog({ open, onOpenChange, fact, onSaved }) 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{fact ? "Edit this note" : "Add a health note"}</DialogTitle>
+          <DialogTitle>{fact ? t("editThisNote") : t("addAHealthNote")}</DialogTitle>
           <DialogDescription>
-            Record only what the family knows and has confirmed. This is a note, not medical advice, and no one
-            in Demean diagnoses anything from it.
+            {t("recordOnlyWhatTheFamilyKnows")}
           </DialogDescription>
         </DialogHeader>
 
@@ -92,7 +91,7 @@ export default function HealthFactDialog({ open, onOpenChange, fact, onSaved }) 
               <SelectContent>
                 {KINDS.map((item) => (
                   <SelectItem key={item.value} value={item.value}>
-                    {item.label}
+                    {t(item.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -143,8 +142,7 @@ export default function HealthFactDialog({ open, onOpenChange, fact, onSaved }) 
                 {t("showThisToThePatient")}
               </Label>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                When off, the note stays with the care team and is never shown on their screen or spoken in a
-                conversation.
+                {t("whenOffTheNoteStaysWith")}
               </p>
             </div>
             <Switch id="fact-visible" checked={form.patient_visible} onCheckedChange={set("patient_visible")} />
@@ -158,7 +156,7 @@ export default function HealthFactDialog({ open, onOpenChange, fact, onSaved }) 
 
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("cancel")}
             </Button>
             <Button type="submit" disabled={saving || !form.title.trim()}>
               {saving ? "Saving…" : "Save"}

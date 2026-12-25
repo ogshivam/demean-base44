@@ -50,10 +50,10 @@ export default function MemberCard({ member, isOwner, onRevoke }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["members"] });
       queryClient.invalidateQueries({ queryKey: ["bootstrap"] });
-      toast.success("Access updated");
+      toast.success(t("accessUpdated"));
       setOpen(false);
     },
-    onError: (error) => toast.error(error?.message || "That could not be saved."),
+    onError: (error) => toast.error(error?.message || t("saveError")),
   });
 
   const photo = useMutation({
@@ -61,9 +61,9 @@ export default function MemberCard({ member, isOwner, onRevoke }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["members"] });
       queryClient.invalidateQueries({ queryKey: ["circle"] });
-      toast.success("Photograph saved");
+      toast.success(t("photographSaved"));
     },
-    onError: (error) => toast.error(error?.message || "That photograph could not be saved."),
+    onError: (error) => toast.error(error?.message || t("thatPhotographCouldNotBeSaved")),
   });
 
   const voice = useMutation({
@@ -71,9 +71,9 @@ export default function MemberCard({ member, isOwner, onRevoke }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["members"] });
       queryClient.invalidateQueries({ queryKey: ["circle"] });
-      toast.success("Voice note saved");
+      toast.success(t("voiceNoteSaved"));
     },
-    onError: (error) => toast.error(error?.message || "That voice note could not be saved."),
+    onError: (error) => toast.error(error?.message || t("thatVoiceNoteCouldNotBe")),
   });
 
   const handleVoice = async (event) => {
@@ -83,7 +83,7 @@ export default function MemberCard({ member, isOwner, onRevoke }) {
       const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
       await voice.mutateAsync(file_uri);
     } catch (error) {
-      toast.error(error?.message || "That voice note could not be uploaded.");
+      toast.error(error?.message || t("thatVoiceNoteCouldNotBe2"));
     } finally {
       if (voiceInput.current) voiceInput.current.value = "";
     }
@@ -98,7 +98,7 @@ export default function MemberCard({ member, isOwner, onRevoke }) {
       const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file: compressed });
       await photo.mutateAsync(file_uri);
     } catch (error) {
-      toast.error(error?.message || "That photograph could not be uploaded.");
+      toast.error(error?.message || t("thatPhotographCouldNotBeUploaded"));
     } finally {
       setUploading(false);
       if (fileInput.current) fileInput.current.value = "";
@@ -112,7 +112,7 @@ export default function MemberCard({ member, isOwner, onRevoke }) {
           type="button"
           onClick={canSetPhoto ? () => fileInput.current?.click() : undefined}
           disabled={!canSetPhoto || uploading || photo.isPending}
-          aria-label={canSetPhoto ? (member.photo_url ? "Replace photograph" : "Add a photograph") : undefined}
+          aria-label={canSetPhoto ? (member.photo_url ? t("replacePhotograph") : t("addAPhotograph")) : undefined}
           className={cn(
             "flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-xs font-semibold text-foreground",
             canSetPhoto && "ring-1 ring-inset ring-transparent transition hover:ring-primary/40",
@@ -140,7 +140,7 @@ export default function MemberCard({ member, isOwner, onRevoke }) {
               className="h-8 w-8 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
               onClick={() => voiceInput.current?.click()}
               disabled={voice.isPending}
-              aria-label={member.voice_url ? "Replace voice note" : "Add a voice note"}
+              aria-label={member.voice_url ? t("replaceVoiceNote") : t("addAVoiceNote")}
             >
               {voice.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -153,7 +153,7 @@ export default function MemberCard({ member, isOwner, onRevoke }) {
 
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-foreground">{member.full_name}</p>
-          <p className="truncate text-xs text-muted-foreground">{member.email || "No email on record"}</p>
+          <p className="truncate text-xs text-muted-foreground">{member.email || t("noEmailOnRecord")}</p>
         </div>
         <span
           className={cn(
@@ -172,7 +172,7 @@ export default function MemberCard({ member, isOwner, onRevoke }) {
         {member.status === "revoked" ? <span className="rounded-full bg-destructive/10 px-2.5 py-1 text-[11px] font-medium text-destructive">{t("accessRevoked")}</span> : null}
         {editable ? (
           <Button variant="ghost" size="sm" className="rounded-full text-xs" onClick={() => setOpen((current) => !current)}>
-            Permissions
+            {t("permissions")}
             <ChevronDown className={cn("ml-1 h-3.5 w-3.5 transition-transform", open && "rotate-180")} strokeWidth={2} />
           </Button>
         ) : null}
@@ -193,10 +193,10 @@ export default function MemberCard({ member, isOwner, onRevoke }) {
             </Button>
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="sm" className="rounded-full text-xs" onClick={() => { setValue(initial); setOpen(false); }}>
-                Discard
+                {t("discard")}
               </Button>
               <Button size="sm" className="rounded-full px-4 text-xs" disabled={!dirty || save.isPending} onClick={() => save.mutate()}>
-                {save.isPending ? "Saving…" : "Save access"}
+                {save.isPending ? "Saving…" : t("saveAccess")}
               </Button>
             </div>
           </div>

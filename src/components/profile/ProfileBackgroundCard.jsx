@@ -51,7 +51,7 @@ export default function ProfileBackgroundCard({ form, set, disabled }) {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="profile-interests">Interests</Label>
+            <Label htmlFor="profile-interests">{t("interests")}</Label>
             <Input
               id="profile-interests"
               maxLength={240}

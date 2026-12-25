@@ -60,8 +60,7 @@ function ProvisioningPage() {
               className="h-12 scroll-mt-24 sm:h-11"
             />
             <p className="text-xs leading-relaxed text-muted-foreground">
-              They receive the standard platform invitation. Administrators can manage accounts — but cannot open any
-              family’s memories.
+              {t("theyReceiveTheStandardPlatformInvitation")}
             </p>
           </div>
 
@@ -69,7 +68,7 @@ function ProvisioningPage() {
 
           <Button type="submit" className="h-12 w-full rounded-full sm:h-10 sm:w-auto" disabled={invite.isPending}>
             {invite.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" strokeWidth={1.9} />}
-            Send administrator invitation
+            {t("sendAdministratorInvitation")}
           </Button>
         </form>
 
@@ -90,8 +89,7 @@ function ProvisioningPage() {
             </li>
           </ol>
           <p className="mt-4 rounded-2xl bg-secondary/60 p-4 text-xs leading-relaxed text-muted-foreground">
-            If no administrator exists yet, set the role on the first account from the app’s App Users page. The
-            application itself cannot grant it.
+            {t("ifNoAdministratorExistsYetSet")}
           </p>
         </section>
       </div>

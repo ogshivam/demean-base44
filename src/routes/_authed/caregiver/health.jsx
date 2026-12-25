@@ -115,7 +115,7 @@ function CaregiverHealthPage() {
         open={!!pendingRemove}
         onOpenChange={(open) => !open && setPendingRemove(null)}
         title={t("removeThisNote")}
-        description={`"${pendingRemove?.title || "This note"}" will be taken off the patient's screen and out of the care team's list. The change is recorded in the care space history.`}
+        description={`"${pendingRemove?.title || t("thisNote")}" will be taken off the patient's screen and out of the care team's list. The change is recorded in the care space history.`}
         confirmLabel="Remove"
         destructive
         onConfirm={confirmRemove}

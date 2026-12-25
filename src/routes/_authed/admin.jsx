@@ -16,11 +16,11 @@ export const Route = createFileRoute("/_authed/admin")({
 });
 
 const NAV = [
-  { to: "/admin/platform", label: "Platform", icon: LayoutGrid },
-  { to: "/admin/users", label: "Accounts", icon: Users },
-  { to: "/admin/provisioning", label: "Provisioning", icon: UserPlus },
-  { to: "/admin/activity", label: "Activity", icon: History },
-  { to: "/admin/erasure", label: "Erasure", icon: ShieldAlert },
+  { to: "/admin/platform", label: "platform", icon: LayoutGrid },
+  { to: "/admin/users", label: "accounts", icon: Users },
+  { to: "/admin/provisioning", label: "provisioning", icon: UserPlus },
+  { to: "/admin/activity", label: "activity", icon: History },
+  { to: "/admin/erasure", label: "erasure", icon: ShieldAlert },
 ];
 
 function AdminLayout() {
@@ -75,7 +75,7 @@ function AdminLayout() {
                   )}
                 >
                   <item.icon className="h-4 w-4" strokeWidth={1.7} />
-                  {item.label}
+                  {t(item.label)}
                 </Link>
               );
             })}

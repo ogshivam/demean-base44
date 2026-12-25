@@ -43,7 +43,7 @@ function ReviewPage() {
       setRequesting(false);
       toast.success(result.notified ? "Asked, and they were notified." : "Asked — they'll see it next time they open Demean.");
     },
-    onError: (mutationError) => toast.error(mutationError?.message || "That could not be sent."),
+    onError: (mutationError) => toast.error(mutationError?.message || t("thatCouldNotBeSent")),
   });
 
   const review = useMutation({
@@ -53,11 +53,11 @@ function ReviewPage() {
       queryClient.invalidateQueries({ queryKey: ["memories"] });
       queryClient.invalidateQueries({ queryKey: ["audit"] });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      if (variables.action === "approve") toast.success("Published to the memory library.");
-      else if (variables.action === "return") toast.success("Sent back with your note.");
-      else toast.success("Story closed. Your note explains why.");
+      if (variables.action === "approve") toast.success(t("publishedToTheMemoryLibrary"));
+      else if (variables.action === "return") toast.success(t("sentBackWithYourNote"));
+      else toast.success(t("storyClosedYourNoteExplainsWhy"));
     },
-    onError: (mutationError) => toast.error(mutationError?.message || "That could not be saved."),
+    onError: (mutationError) => toast.error(mutationError?.message || t("saveError")),
   });
 
   if (error) {
@@ -94,7 +94,7 @@ function ReviewPage() {
         actions={
           requests?.can_request ? (
             <Button className="rounded-full" onClick={() => setRequesting(true)}>
-              Ask for a story
+              {t("askForAStory")}
             </Button>
           ) : null
         }
@@ -157,7 +157,7 @@ function ReviewPage() {
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {story.contributor_name || "A relative"} ·{" "}
+                  {story.contributor_name || t("aRelative")} ·{" "}
                   {formatDateTime(story.reviewed_at || story.created_date)}
                 </p>
                 {story.review_note ? (

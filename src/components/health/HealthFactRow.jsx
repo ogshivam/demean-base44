@@ -6,12 +6,12 @@ import { formatDateTime } from "@/lib/datetime";
 import { useLanguage } from "@/lib/language";
 
 const KIND_LABEL = {
-  condition: "Condition",
-  allergy: "Allergy",
-  medicine: "Medicine",
-  care_note: "Care note",
-  clinician: "Doctor or clinic",
-  other: "Other",
+  condition: "kindCondition",
+  allergy: "kindAllergy",
+  medicine: "kindMedicine",
+  care_note: "kindCareNote",
+  clinician: "kindClinician",
+  other: "kindOther",
 };
 
 /** One health note as the care team sees it. */
@@ -27,7 +27,7 @@ export default function HealthFactRow({ fact, onEdit, onRemove, canEdit, canRemo
           <div className="flex flex-wrap items-center gap-2">
             <Icon className={`h-4 w-4 ${meta.tone}`} strokeWidth={1.8} aria-hidden="true" />
             <p className="font-medium text-foreground">{fact.title}</p>
-            <Badge variant="secondary">{KIND_LABEL[fact.kind] || "Other"}</Badge>
+            <Badge variant="secondary">{t(KIND_LABEL[fact.kind] || "kindOther")}</Badge>
             {fact.patient_visible ? (
               <Badge variant="outline">{t("patientCanSeeThis")}</Badge>
             ) : (
@@ -41,7 +41,7 @@ export default function HealthFactRow({ fact, onEdit, onRemove, canEdit, canRemo
           <p className="mt-2 text-xs text-muted-foreground">
             {fact.reviewed_at
               ? `Checked ${formatDateTime(fact.reviewed_at)}${fact.reviewed_by_name ? ` by ${fact.reviewed_by_name}` : ""}`
-              : "Not checked yet"}
+              : t("notCheckedYet")}
           </p>
         </div>
 
@@ -49,13 +49,13 @@ export default function HealthFactRow({ fact, onEdit, onRemove, canEdit, canRemo
           {canEdit ? (
             <Button variant="ghost" size="sm" onClick={onEdit}>
               <Pencil className="h-4 w-4" />
-              Edit
+              {t("edit")}
             </Button>
           ) : null}
           {canRemove ? (
             <Button variant="ghost" size="sm" onClick={onRemove} className="text-destructive">
               <Trash2 className="h-4 w-4" />
-              Remove
+              {t("remove")}
             </Button>
           ) : null}
         </div>

@@ -8,12 +8,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useLanguage } from "@/lib/language";
 
 const SERIES = [
-  { key: "routines", label: "Routines marked done", color: "hsl(var(--chart-2))" },
-  { key: "checkins", label: "Daily check-ins", color: "hsl(var(--chart-1))" },
-  { key: "chats", label: "Check-in chats", color: "hsl(var(--chart-4))" },
-  { key: "memories", label: "Memories added", color: "hsl(var(--chart-3))" },
+  { key: "routines", label: "routinesMarkedDone", color: "hsl(var(--chart-2))" },
+  { key: "checkins", label: "dailyCheckIns", color: "hsl(var(--chart-1))" },
+  { key: "chats", label: "chats", color: "hsl(var(--chart-4))" },
+  { key: "memories", label: "memoriesAdded", color: "hsl(var(--chart-3))" },
 ];
 
 /**
@@ -21,6 +22,7 @@ const SERIES = [
  * target line, no rating, nothing that reads as a score.
  */
 export default function TrendChart({ weeks }) {
+  const { t } = useLanguage();
   const data = [...weeks].reverse().map((week) => ({
     week: week.chart_label,
     routines: week.routines,
@@ -58,7 +60,7 @@ export default function TrendChart({ weeks }) {
             />
             <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
             {SERIES.map((series) => (
-              <Bar key={series.key} dataKey={series.key} name={series.label} fill={series.color} radius={[4, 4, 0, 0]} />
+              <Bar key={series.key} dataKey={series.key} name={t(series.label)} fill={series.color} radius={[4, 4, 0, 0]} />
             ))}
           </BarChart>
         </ResponsiveContainer>
