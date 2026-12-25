@@ -199,7 +199,7 @@ function PatientNewMemoryPage() {
           onChange={(event) => setTitle(event.target.value)}
           maxLength={160}
           placeholder={t("placeExample")}
-          className="min-h-[4rem] w-full rounded-2xl border-2 border-input bg-card px-5 text-xl text-foreground placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:outline-none"
+          className="min-h-[4rem] w-full rounded-2xl border-2 border-input bg-card px-5 text-xl text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:outline-none"
         />
         <DictateButton label={t("sayTheNameInstead")} onTranscript={(text) => setTitle((current) => [current, text].filter(Boolean).join(" ").slice(0, 160))} />
         <p className="text-base leading-relaxed text-muted-foreground">
@@ -218,7 +218,7 @@ function PatientNewMemoryPage() {
           rows={7}
           maxLength={6000}
           placeholder={t("storyExample")}
-          className="min-h-[12rem] rounded-2xl border-2 border-input bg-card px-5 py-4 text-xl leading-relaxed text-foreground placeholder:text-muted-foreground/70 focus-visible:border-primary"
+          className="min-h-[12rem] rounded-2xl border-2 border-input bg-card px-5 py-4 text-xl leading-relaxed text-foreground placeholder:text-muted-foreground focus-visible:border-primary"
         />
         <DictateButton
           label={t("sayTheStoryInstead")}

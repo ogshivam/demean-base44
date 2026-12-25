@@ -1693,5 +1693,10 @@
   "trendCountChats": "Chats: {count}",
   "trendCountMemories": "Memories: {count}",
   "consentGroup": "Consent",
-  "emergencyKind": "Emergency"
+  "emergencyKind": "Emergency",
+  "homeStep1": "1. Create a care space.",
+  "homeStep2": "2. Invite trusted people.",
+  "homeStep3": "3. Build familiar routines.",
+  "homeMorningLabel": "Morning",
+  "phoneStartHint": "Start with +91"
 }

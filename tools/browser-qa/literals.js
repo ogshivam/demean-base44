@@ -23,9 +23,13 @@ const files = [];
 
 const wordy = (text) => /[A-Za-z]{3,}/.test(text) && /\s|[.?!…]$/.test(text.trim()) || /^[A-Z][a-z]{2,}$/.test(text.trim());
 const patterns = [
-  { name: "text", regex: />\s*([A-Z][^<>{}\n]*[a-z][^<>{}\n]*)\s*</g },
+  // Also text that opens with a digit ("1. Create…") or is all capitals
+  // ("MORNING"): both were on the landing page and the first pattern missed them.
+  { name: "text", regex: />\s*([A-Z0-9][^<>{}\n]*[A-Za-z]{3,}[^<>{}\n]*)\s*</g },
   // A paragraph of plain words wrapped over several lines between two tags.
   { name: "block", regex: />[ \t]*\n((?:[ \t]*[^<>{}\n]+\n)+)[ \t]*</g },
+  // A word or two on its own line after an icon: `<Pencil />` newline `Edit`.
+  { name: "after-icon", regex: /\/>[ \t]*\n[ \t]*([A-Z][A-Za-z’' .…-]{2,60}?)[ \t]*\n[ \t]*</g },
   { name: "text-line", regex: /^\s*([A-Z][A-Za-z’',.\- ]{12,}[a-z.,])\s*$/gm },
   { name: "prop", regex: /\b(?:placeholder|title|aria-label|label|description|alt|subtitle|heading|emptyLabel|busyLabel)=["']([^"'{}]*[A-Za-z]{3,}[^"'{}]*)["']/g },
   { name: "call", regex: /\b(?:toast(?:\.\w+)?|setError|setNote|setMessage)\(\s*["'`]([^"'`]{6,})["'`]/g },

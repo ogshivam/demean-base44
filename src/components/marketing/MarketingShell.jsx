@@ -89,17 +89,17 @@ export default function MarketingShell({ eyebrow, title, intro, children }) {
               a phone, so each link is a row they can hit, not a word in a wrap. */}
           <nav className="flex flex-col gap-y-1 sm:flex-row sm:flex-wrap sm:gap-x-6 sm:gap-y-2">
             {pages.map((page) => (
-              <Link key={page.to} to={page.to} className="inline-flex min-h-11 items-center hover:text-foreground lg:min-h-6">
+              <Link key={page.to} to={page.to} className="inline-flex min-h-11 min-w-6 items-center hover:text-foreground lg:min-h-6">
                 {page.label}
               </Link>
             ))}
-            <Link to="/terms" className="inline-flex min-h-11 items-center hover:text-foreground lg:min-h-6">
+            <Link to="/terms" className="inline-flex min-h-11 min-w-6 items-center hover:text-foreground lg:min-h-6">
               {t("navTerms")}
             </Link>
           </nav>
           <div className="mt-5 flex flex-col gap-2 pb-safe sm:flex-row sm:items-center sm:justify-between">
             <p>{t("demeanIsACompanionNotA")}</p>
-            <p className="text-muted-foreground/80">© Demean</p>
+            <p className="text-muted-foreground">© Demean</p>
           </div>
         </footer>
       </main>

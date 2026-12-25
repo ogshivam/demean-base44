@@ -110,6 +110,7 @@ async function resolveDynamic(page, route) {
       if (measured.hiddenByBar) defects.push(`under fixed bar: ${measured.hiddenByBar}`);
       if (measured.rawKeys?.length) defects.push(`raw translation keys: ${measured.rawKeys.join(", ")}`);
       if (measured.headingSkip) defects.push(`heading skip ${measured.headingSkip}`);
+      if (measured.lowContrast?.length) defects.push(`low contrast: ${measured.lowContrast.join("; ")}`);
       if (measured.imagesWithoutAlt) defects.push(`${measured.imagesWithoutAlt} img without alt`);
       if (measured.brokenImages) defects.push(`${measured.brokenImages} broken image(s)`);
       if (hydration.length) defects.push(`hydration: ${hydration[0]}`);

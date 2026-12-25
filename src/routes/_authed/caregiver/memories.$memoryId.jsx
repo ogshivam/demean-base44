@@ -74,7 +74,7 @@ function MemoryDetailPage() {
           {data.can_edit ? (
             <Button variant="outline" className="rounded-full" onClick={() => setEditOpen(true)}>
               <Pencil className="mr-2 h-4 w-4" strokeWidth={1.8} />
-              Edit
+              {t("edit")}
             </Button>
           ) : null}
           {data.can_delete ? (
@@ -85,7 +85,7 @@ function MemoryDetailPage() {
               onClick={() => setConfirmOpen(true)}
             >
               <Trash2 className="mr-2 h-4 w-4" strokeWidth={1.8} />
-              Archive
+              {t("archive")}
             </Button>
           ) : null}
         </div>

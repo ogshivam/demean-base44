@@ -43,7 +43,9 @@
     --success: 145 64% 30%;
     --success-foreground: 0 0% 100%;
 
-    --destructive: 0 72% 48%;
+    /* 44% rather than 48%: as error text on the page background 48% measured
+       4.45:1, just under the 4.5:1 AA needs. Every form error uses this. */
+    --destructive: 0 72% 44%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 214 26% 88%;

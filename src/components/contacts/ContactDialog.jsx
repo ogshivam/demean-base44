@@ -122,7 +122,7 @@ export default function ContactDialog({ open, onOpenChange, contact, onSaved }) 
                   onClick={() => set("phone")("+91 ")}
                   className="text-xs font-medium text-primary underline-offset-2 hover:underline"
                 >
-                  Start with +91
+                  {t("phoneStartHint")}
                 </button>
               ) : null}
             </div>

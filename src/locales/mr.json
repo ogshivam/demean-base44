@@ -1693,5 +1693,10 @@
   "trendCountChats": "गप्पा: {count}",
   "trendCountMemories": "आठवणी: {count}",
   "consentGroup": "संमती",
-  "emergencyKind": "आपत्कालीन"
+  "emergencyKind": "आपत्कालीन",
+  "homeStep1": "1. एक काळजीचे ठिकाण तयार करा.",
+  "homeStep2": "2. विश्वासू माणसांना बोलवा.",
+  "homeStep3": "3. ओळखीची दिनचर्या तयार करा.",
+  "homeMorningLabel": "सकाळ",
+  "phoneStartHint": "+91 ने सुरुवात करा"
 }

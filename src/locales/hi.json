@@ -1693,5 +1693,10 @@
   "trendCountChats": "बातचीत: {count}",
   "trendCountMemories": "यादें: {count}",
   "consentGroup": "सहमति",
-  "emergencyKind": "आपातकाल"
+  "emergencyKind": "आपातकाल",
+  "homeStep1": "1. एक देखभाल स्थान बनाएँ।",
+  "homeStep2": "2. भरोसेमंद लोगों को बुलाएँ।",
+  "homeStep3": "3. जानी-पहचानी दिनचर्या बनाएँ।",
+  "homeMorningLabel": "सुबह",
+  "phoneStartHint": "+91 से शुरू करें"
 }

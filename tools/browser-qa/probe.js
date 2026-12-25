@@ -95,6 +95,55 @@ module.exports = function probe({ localeKeys, minTarget }) {
     if (rawKeys.length >= 5) break;
   }
 
+  // Text contrast against the nearest painted background (WCAG 1.4.3).
+  // Backgrounds that are images or gradients cannot be read this way and are
+  // skipped, so this under-reports rather than inventing failures.
+  const parse = (value) => {
+    const parts = value.match(/[\d.]+/g)?.map(Number);
+    if (!parts || parts.length < 3) return null;
+    return { r: parts[0], g: parts[1], b: parts[2], a: parts.length > 3 ? parts[3] : 1 };
+  };
+  const over = (top, bottom) => ({ r: top.r * top.a + bottom.r * (1 - top.a), g: top.g * top.a + bottom.g * (1 - top.a), b: top.b * top.a + bottom.b * (1 - top.a), a: 1 });
+  const luminance = ({ r, g, b }) => {
+    const channel = (value) => { const v = value / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+  };
+  const backgroundOf = (el) => {
+    const layers = [];
+    for (let node = el; node; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (style.backgroundImage !== "none") return null;
+      const color = parse(style.backgroundColor);
+      if (color && color.a > 0) { layers.push(color); if (color.a === 1) break; }
+    }
+    let result = { r: 255, g: 255, b: 255, a: 1 };
+    for (const layer of layers.reverse()) result = over(layer, result);
+    return result;
+  };
+  const lowContrast = [];
+  const seenContrast = new Set();
+  const textWalker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (textWalker.nextNode()) {
+    const node = textWalker.currentNode;
+    const text = node.nodeValue.trim();
+    const el = node.parentElement;
+    if (text.length < 2 || !el || !visible(el) || el.closest("[aria-hidden=true], [disabled], [aria-disabled=true]")) continue;
+    const style = getComputedStyle(el);
+    const background = backgroundOf(el);
+    const foreground = parse(style.color);
+    if (!background || !foreground) continue;
+    const painted = over({ ...foreground, a: foreground.a * Number(style.opacity || 1) }, background);
+    const a = luminance(painted); const b = luminance(background);
+    const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    const size = parseFloat(style.fontSize);
+    const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
+    if (ratio < (large ? 3 : 4.5)) {
+      const key = `${style.color}|${style.backgroundColor}|${Math.round(size)}`;
+      if (!seenContrast.has(key)) { seenContrast.add(key); lowContrast.push(`"${text.slice(0, 28)}" ${ratio.toFixed(2)}:1 (${Math.round(size)}px)`); }
+    }
+    if (lowContrast.length >= 6) break;
+  }
+
   const headings = [...document.querySelectorAll("h1,h2,h3,h4,h5,h6")].filter(visible).map((el) => Number(el.tagName[1]));
   let headingSkip = null;
   for (let i = 1; i < headings.length; i += 1) if (headings[i] - headings[i - 1] > 1) { headingSkip = `h${headings[i - 1]} to h${headings[i]}`; break; }
@@ -114,6 +163,7 @@ module.exports = function probe({ localeKeys, minTarget }) {
     hiddenByBar,
     rawKeys,
     headingSkip,
+    lowContrast,
     imagesWithoutAlt: [...document.querySelectorAll("img")].filter((img) => visible(img) && !img.hasAttribute("alt")).length,
     brokenImages: [...document.querySelectorAll("img")].filter((img) => visible(img) && img.complete && img.naturalWidth === 0).length,
     lang: document.documentElement.lang || null,
