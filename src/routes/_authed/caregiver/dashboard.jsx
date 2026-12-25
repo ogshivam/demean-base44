@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_authed/caregiver/dashboard")({
 function DashboardPage() {
   const { t, language } = useLanguage();
   const queryClient = useQueryClient();
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["dashboard"],
     queryFn: () => getCaregiverDashboard(),
     // Moving between screens and back should reuse what was just loaded rather
@@ -50,7 +50,7 @@ function DashboardPage() {
   ].filter(Boolean);
   const urls = useMediaUrls(mediaIds);
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
 
   if (isLoading || !data) {
     return (

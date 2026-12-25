@@ -34,7 +34,7 @@ function RemindersPage() {
   const [pendingDelete, setPendingDelete] = useState(null);
   const [describeOpen, setDescribeOpen] = useState(false);
 
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["reminders"], queryFn: () => listReminders() });
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ["reminders"], queryFn: () => listReminders() });
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["reminders"] });
@@ -97,7 +97,7 @@ function RemindersPage() {
     onError: (error) => toast.error(error?.message || t("thatCouldNotBeSetAside")),
   });
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
   if (isLoading || !data) {
     return (
       <div className="space-y-6">

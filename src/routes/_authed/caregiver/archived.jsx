@@ -26,7 +26,7 @@ export const Route = createFileRoute("/_authed/caregiver/archived")({
 function ArchivedPage() {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["archived"], queryFn: () => listArchived() });
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ["archived"], queryFn: () => listArchived() });
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["archived"] });
@@ -73,7 +73,7 @@ function ArchivedPage() {
     onError: (error) => toast.error(error?.message || t("thatCouldNotBeRestored")),
   });
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
 
   if (isLoading || !data) {
     return (

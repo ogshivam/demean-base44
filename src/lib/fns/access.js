@@ -1,7 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
-import { CONTRIBUTOR_GRANTS, RESOURCES, canOpenCaregiverDashboard, sanitizeGrants } from "@/lib/permissions";
+import {
+  CONTRIBUTOR_GRANTS,
+  MAX_OWNED_SPACES,
+  RESOURCES,
+  canOpenCaregiverDashboard,
+  canOwnAnotherSpace,
+  sanitizeGrants,
+} from "@/lib/permissions";
 import {
   audit,
   fail,
@@ -126,6 +133,10 @@ export const createCareSpace = createServerFn({ method: "POST" })
       timezone: z.string().max(60),
       patient_email: z.string().max(160).optional(),
       confirmed_authority: z.boolean(),
+      // Set only by "Set up another care space". Without it this stays what it
+      // always was: idempotent for someone who already has a care space, so a
+      // double submit of first-time onboarding cannot create two.
+      additional: z.boolean().optional(),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -137,7 +148,10 @@ export const createCareSpace = createServerFn({ method: "POST" })
     const db = base44.asServiceRole.entities;
 
     const existing = await loadAccess(base44, user);
-    if (existing) return { care_space_id: existing.space.id, existing: true };
+    if (existing && !data.additional) return { care_space_id: existing.space.id, existing: true };
+    if (existing && !canOwnAnotherSpace(existing.memberships)) {
+      throw fail(400, `One account can own up to ${MAX_OWNED_SPACES} care spaces.`);
+    }
 
     const space = await db.CareSpace.create({
       name: data.space_name,
@@ -203,6 +217,11 @@ export const createCareSpace = createServerFn({ method: "POST" })
         summary: `Care space created for ${data.preferred_name}`,
       },
     );
+
+    // A second care space is only useful if it is the one that opens next;
+    // otherwise the account stays on its previous selection and the new space
+    // looks as though it was never made.
+    if (existing) await base44.auth.updateMe({ active_care_space_id: space.id });
 
     return { care_space_id: space.id, existing: false };
   });

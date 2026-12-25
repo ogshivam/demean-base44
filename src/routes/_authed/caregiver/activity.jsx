@@ -65,7 +65,7 @@ function ActivityPage() {
         description={
           data.can_view_audit
             ? t("everyAccessAndChangeInThis")
-            : "A short recent feed of what has changed. Full audit history has not been granted to you."
+            : t("activityRecentOnly")
         }
       />
 
@@ -85,7 +85,7 @@ function ActivityPage() {
                   : "border-border text-muted-foreground hover:text-foreground",
               )}
             >
-              {group === "all" ? t("everything") : GROUP_LABELS[group] ? t(GROUP_LABELS[group]) : group}
+              {group === "all" ? t("everything") : GROUP_LABELS[group] ? t(GROUP_LABELS[group]) : group.replace(/_/g, " ")}
             </button>
           ))}
         </div>

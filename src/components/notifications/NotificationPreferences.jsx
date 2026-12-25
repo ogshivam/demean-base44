@@ -17,7 +17,7 @@ export default function NotificationPreferences({ className = "", initial }) {
   const queryClient = useQueryClient();
   // Today brings these choices with the rest of the day; the settings screen
   // passes nothing and the card asks for itself.
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["notification-preferences"],
     queryFn: () => getNotificationPreferences(),
     initialData: initial,
@@ -50,7 +50,7 @@ export default function NotificationPreferences({ className = "", initial }) {
       types: current.types.includes(key) ? current.types.filter((item) => item !== key) : [...current.types, key],
     }));
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
 
   if (isLoading) return null;
 

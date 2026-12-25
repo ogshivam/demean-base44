@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_authed/admin/users")({
 function AdminUsersPage() {
   const { t } = useLanguage();
   const [search, setSearch] = useState("");
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["platform-users"], queryFn: () => listPlatformUsers() });
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ["platform-users"], queryFn: () => listPlatformUsers() });
 
   const users = (data || []).filter((user) => {
     const term = search.trim().toLowerCase();
@@ -28,7 +28,7 @@ function AdminUsersPage() {
     return (user.email || "").toLowerCase().includes(term) || (user.full_name || "").toLowerCase().includes(term);
   });
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
 
   return (
     <div className="space-y-7">

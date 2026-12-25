@@ -31,7 +31,7 @@ function MemoryDetailPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [recorderOpen, setRecorderOpen] = useState(false);
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["memory", memoryId],
     queryFn: () => getMemory({ data: { memory_id: memoryId } }),
   });
@@ -49,7 +49,7 @@ function MemoryDetailPage() {
     onError: (error) => toast.error(error?.message || t("thatCouldNotBeRemoved")),
   });
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
   if (isLoading || !data) {
     return (
       <div className="space-y-6">

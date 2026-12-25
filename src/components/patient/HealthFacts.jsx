@@ -12,12 +12,12 @@ import QueryError from "@/components/common/QueryError";
  */
 export default function HealthFacts() {
   const { t } = useLanguage();
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["health-facts"],
     queryFn: () => getHealthInfo(),
   });
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
 
   if (isLoading) return <Skeleton className="h-28 rounded-3xl" />;
   if (!data?.allowed) return null;

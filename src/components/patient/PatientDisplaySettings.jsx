@@ -1,4 +1,4 @@
-import { Type } from "lucide-react";
+import { LogOut, Type } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { usePatientDisplay } from "@/lib/PatientDisplayContext";
 import { cn } from "@/lib/utils";
+import { useSignOut } from "@/lib/useSignOut";
 import { LanguageSelect, useLanguage } from "@/lib/language";
 
 const SIZES = [
@@ -27,6 +28,7 @@ const SIZES = [
  */
 export default function PatientDisplaySettings() {
   const { t } = useLanguage();
+  const signOut = useSignOut();
   const { textSize, setTextSize, contrast, setContrast } = usePatientDisplay();
 
   return (
@@ -101,6 +103,14 @@ export default function PatientDisplaySettings() {
         <DialogClose asChild>
           <Button className="min-h-[3.5rem] w-full rounded-2xl text-lg">{t("done")}</Button>
         </DialogClose>
+        {/* The patient screens had no way to sign out at all, which on a
+            shared tablet leaves one person's day open for the next. It lives
+            here, one deliberate step away from Today, below everything else,
+            so it is findable and not pressed by accident. */}
+        <Button variant="ghost" className="min-h-[3rem] w-full rounded-2xl text-base text-muted-foreground" onClick={signOut}>
+          <LogOut className="mr-2 h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+          {t("signout")}
+        </Button>
       </DialogContent>
     </Dialog>
   );

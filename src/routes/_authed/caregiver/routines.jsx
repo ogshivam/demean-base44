@@ -35,7 +35,7 @@ function RoutinesPage() {
   const [editing, setEditing] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
 
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["routines"], queryFn: () => listRoutines() });
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ["routines"], queryFn: () => listRoutines() });
 
   const removal = useMutation({
     mutationFn: (id) => archiveRoutine({ data: { id } }),
@@ -47,7 +47,7 @@ function RoutinesPage() {
     onError: (error) => toast.error(error?.message || t("thatCouldNotBeArchived")),
   });
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
   if (isLoading || !data) {
     return (
       <div className="space-y-6">

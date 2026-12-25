@@ -1719,5 +1719,18 @@
   "unsubInvalidTitle": "यह लिंक मान्य नहीं है",
   "unsubInvalidBody": "यह अनसब्सक्राइब लिंक समाप्त हो चुका है या पहले ही इस्तेमाल हो चुका है। अगर अब भी अनचाहे ईमेल आ रहे हैं, तो सबसे हाल के ईमेल में दिया अनसब्सक्राइब लिंक खोलें।",
   "unsubErrorTitle": "हम आपकी सदस्यता समाप्त नहीं कर सके",
-  "backToDemean": "Demean पर वापस जाएँ"
+  "backToDemean": "Demean पर वापस जाएँ",
+  "nothingRightNow": "अभी कुछ नहीं है।",
+  "nothingMoreToday": "आज अब और कुछ नहीं है।",
+  "notSharedWithYou": "देखभाल स्थान का यह हिस्सा अभी आपके साथ साझा नहीं किया गया है। मालिक इसे बदल सकता है।",
+  "obsMemoryConcern": "याददाश्त की चिंता",
+  "obsCommunication": "बातचीत कैसी रही",
+  "obsMood": "मन का हाल",
+  "obsSleep": "नींद",
+  "obsAppetite": "भूख",
+  "obsMobility": "चलना-फिरना",
+  "obsFunctioning": "रोज़मर्रा के काम कैसे हुए",
+  "obsAssistance": "कितनी मदद लगी",
+  "activityRecentOnly": "हाल में जो बदला उसकी छोटी सूची। पूरा ऑडिट इतिहास आपके साथ साझा नहीं किया गया है।",
+  "dateRangeFromTo": "{from} से {to} तक"
 }

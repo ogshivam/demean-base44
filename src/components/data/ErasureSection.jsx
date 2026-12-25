@@ -31,7 +31,7 @@ import { useLanguage } from "@/lib/language";
 export default function ErasureSection({ role }) {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
-  const { data, isError, refetch } = useQuery({ queryKey: ["erasures"], queryFn: () => listMyErasures() });
+  const { data, isError, error, refetch } = useQuery({ queryKey: ["erasures"], queryFn: () => listMyErasures() });
 
   // An owner's account holds the care space, so their only route is the space itself.
   const [scope, setScope] = useState(role === "owner" ? "care_space" : "account");
@@ -54,7 +54,7 @@ export default function ErasureSection({ role }) {
     },
   });
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
 
   return (
     <section className="space-y-4">

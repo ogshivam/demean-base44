@@ -1719,5 +1719,18 @@
   "unsubInvalidTitle": "This link isn't valid",
   "unsubInvalidBody": "This unsubscribe link has expired or was already used. If you're still getting emails you don't want, open the unsubscribe link in the most recent one.",
   "unsubErrorTitle": "We couldn't unsubscribe you",
-  "backToDemean": "Back to Demean"
+  "backToDemean": "Back to Demean",
+  "nothingRightNow": "Nothing right now.",
+  "nothingMoreToday": "Nothing more today.",
+  "notSharedWithYou": "This part of the care space has not been shared with you. The owner can change that.",
+  "obsMemoryConcern": "Memory concern",
+  "obsCommunication": "Communication",
+  "obsMood": "Mood",
+  "obsSleep": "Sleep",
+  "obsAppetite": "Appetite",
+  "obsMobility": "Mobility",
+  "obsFunctioning": "Everyday functioning",
+  "obsAssistance": "Assistance needed",
+  "activityRecentOnly": "A short recent feed of what has changed. The full audit history has not been shared with you.",
+  "dateRangeFromTo": "{from} to {to}"
 }

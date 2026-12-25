@@ -29,7 +29,7 @@ function ResponsibilitiesPage() {
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["responsibilities"],
     queryFn: () => listResponsibilities(),
   });
@@ -72,7 +72,7 @@ function ResponsibilitiesPage() {
     onError: (error) => toast.error(error?.message || t("thatCouldNotBeHandedOff")),
   });
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
 
   if (isLoading || !data) {
     return (

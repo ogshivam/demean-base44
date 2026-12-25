@@ -23,7 +23,7 @@ function ContributePage() {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
   const [answering, setAnswering] = useState(null);
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["stories"], queryFn: () => listStories() });
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ["stories"], queryFn: () => listStories() });
   const { data: responsibilities } = useQuery({ queryKey: ["responsibilities"], queryFn: () => listResponsibilities() });
   const { data: requests } = useQuery({ queryKey: ["story-requests"], queryFn: () => listStoryRequests() });
   const openRequests = (requests?.items || []).filter((request) => request.status === "open");
@@ -139,7 +139,7 @@ function ContributePage() {
         <h2 className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{t("whatYouHaveShared")}</h2>
         {isLoading ? (
           <Skeleton className="h-24 rounded-2xl" />
-        ) : isError ? <QueryError retry={refetch} /> : data?.items?.length ? (
+        ) : isError ? <QueryError error={error} retry={refetch} /> : data?.items?.length ? (
           <ul className="space-y-3">
             {data.items.map((story) => (
               <StorySubmissionRow key={story.id} story={story} />

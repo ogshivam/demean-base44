@@ -21,13 +21,13 @@ export const Route = createFileRoute("/_authed/admin/erasure")({
  */
 function ErasureQueuePage() {
   const { t } = useLanguage();
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["erasure-queue"], queryFn: () => listErasureQueue() });
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ["erasure-queue"], queryFn: () => listErasureQueue() });
 
   const items = data?.items || [];
   const open = items.filter((item) => !isTerminal(item.status));
   const closed = items.filter((item) => isTerminal(item.status));
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
 
   return (
     <div className="space-y-8">

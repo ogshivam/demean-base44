@@ -15,7 +15,7 @@ import { useLanguage } from "@/lib/language";
 export default function ExportSection() {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["exports"], queryFn: () => listExports() });
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ["exports"], queryFn: () => listExports() });
 
   const start = useMutation({
     mutationFn: () => requestExport(),
@@ -32,7 +32,7 @@ export default function ExportSection() {
 
   const items = data?.items || [];
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
 
   return (
     <section className="space-y-4">

@@ -19,7 +19,7 @@ export default function SuggestionPanel({ memoryId, canEdit }) {
   const { t, language } = useLanguage();
   const queryClient = useQueryClient();
 
-  const { data, isError, refetch } = useQuery({
+  const { data, isError, error, refetch } = useQuery({
     queryKey: ["suggestions", memoryId],
     queryFn: () => listSuggestions({ data: { memory_id: memoryId } }),
     enabled: !!canEdit,
@@ -57,7 +57,7 @@ export default function SuggestionPanel({ memoryId, canEdit }) {
 
   const items = data?.items || [];
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
 
   return (
     <section className="space-y-3 border-t border-border/70 pt-5">

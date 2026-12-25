@@ -16,7 +16,7 @@ export default function RoutineAdviceCard() {
   const { t, language } = useLanguage();
   const queryClient = useQueryClient();
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["routine-advice"],
     queryFn: () => getRoutineAdvice({ data: { language } }),
     staleTime: Infinity,
@@ -33,7 +33,7 @@ export default function RoutineAdviceCard() {
     onError: (error) => toast.error(error?.message || t("thatCouldNotBeRefreshed")),
   });
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
 
   if (isLoading || !data) return <Skeleton className="h-28 rounded-3xl" />;
   if (!data.suggestions.length) return null;
