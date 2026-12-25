@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { DISPLAY_DEFAULTS, PATIENT_DISPLAY_KEY, TEXT_SIZE_SCALE, parseDisplayPreference } from "@/lib/patientDisplay";
 
 /**
  * The patient's own display preferences: how large text is and whether the
@@ -6,17 +7,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
  * every patient screen, so the choice survives navigation and a later visit.
  */
 
-const STORAGE_KEY = "demean:patient-display";
-
-// Scaling the document root lets every existing rem-based size — text, spacing,
-// buttons, dialogs — grow together, so no styling is duplicated per size.
-const TEXT_SIZE_SCALE = {
-  standard: "100%",
-  large: "112.5%",
-  xlarge: "125%",
-};
-
-const DEFAULTS = { textSize: "standard", contrast: false };
+const DEFAULTS = DISPLAY_DEFAULTS;
 
 const PatientDisplayContext = createContext({
   ...DEFAULTS,
@@ -36,18 +27,13 @@ export function PatientDisplayProvider({ children }) {
   // The saved choice is read after mount, so the server's markup and the first
   // client render agree.
   useEffect(() => {
-    let saved = null;
+    let raw = null;
     try {
-      saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "null");
+      raw = window.localStorage.getItem(PATIENT_DISPLAY_KEY);
     } catch {
-      saved = null;
+      raw = null;
     }
-    if (saved) {
-      setSettings({
-        textSize: TEXT_SIZE_SCALE[saved.textSize] ? saved.textSize : DEFAULTS.textSize,
-        contrast: saved.contrast === true,
-      });
-    }
+    if (raw) setSettings(parseDisplayPreference(raw));
     setReady(true);
   }, []);
 
@@ -59,7 +45,7 @@ export function PatientDisplayProvider({ children }) {
     if (settings.contrast) root.setAttribute("data-patient-contrast", "high");
     else root.removeAttribute("data-patient-contrast");
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      window.localStorage.setItem(PATIENT_DISPLAY_KEY, JSON.stringify(settings));
     } catch {
       // A device that refuses storage still keeps the choice for this visit.
     }

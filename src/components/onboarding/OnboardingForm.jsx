@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { TIMEZONES } from "@/lib/datetime";
 import { createCareSpace } from "@/lib/fns/access";
 import { LanguageSelect, useLanguage } from "@/lib/language";
-import { OFFLINE_PREFIX } from "@/lib/useOfflineCopy";
+import { ONBOARDING_DRAFT_FIELDS, canPersist, clearDraft, deviceStorage, readDraft, sweepDrafts, validateOnboarding, writeDraft } from "@/lib/localDraft";
 import { useSignOut } from "@/lib/useSignOut";
 
 const initial = {
@@ -27,41 +27,6 @@ const initial = {
   confirmed_authority: false,
 };
 
-// What is kept on the device if this form is interrupted. The agreement is
-// deliberately not one of them: consent is given by a person looking at the
-// sentence, not restored from storage.
-const DRAFT_FIELDS = ["space_name", "preferred_name", "full_name", "birth_year", "home_town", "about", "patient_email"];
-
-// Under the shared prefix so signing out sweeps it with every other local
-// copy, and keyed by account so a second person on the same device never
-// opens the first one's half-written form.
-const draftKey = (userId) => `${OFFLINE_PREFIX}onboarding-draft:${userId}`;
-
-function readDraft(userId) {
-  if (!userId) return null;
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(draftKey(userId)) || "null");
-    if (!saved || typeof saved !== "object") return null;
-    const draft = Object.fromEntries(DRAFT_FIELDS.map((key) => [key, typeof saved[key] === "string" ? saved[key] : ""]));
-    return Object.values(draft).some((value) => value.trim()) ? draft : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeDraft(userId, form) {
-  if (!userId) return;
-  try {
-    const draft = Object.fromEntries(DRAFT_FIELDS.map((key) => [key, form[key]]));
-    if (Object.values(draft).some((value) => value.trim())) window.localStorage.setItem(draftKey(userId), JSON.stringify(draft));
-    else window.localStorage.removeItem(draftKey(userId));
-  } catch {
-    // Storage is optional: a private window still gets a working form.
-  }
-}
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 /** Creating the first care space for one person. */
 export default function OnboardingForm({ user }) {
   const { t } = useLanguage();
@@ -74,14 +39,23 @@ export default function OnboardingForm({ user }) {
   const formRef = useRef(null);
   const userId = user?.id;
 
-  // Read in an effect, never during render: the page must match what the
-  // server would have produced, and storage only exists in the browser.
+  // What can be resumed, and for how long, is decided in src/lib/localDraft.js:
+  // four fields, one day, this account only, never the agreement. Read in an
+  // effect, never during render: storage only exists in the browser.
+  const [loadedFor, setLoadedFor] = useState(null);
   useEffect(() => {
-    const draft = readDraft(userId);
-    if (draft) {
-      setForm((current) => ({ ...current, ...draft }));
-      setRestored(true);
+    const storage = deviceStorage();
+    if (!userId) {
+      setLoadedFor(null);
+      return;
     }
+    // A different account on this device: the last person's draft is deleted.
+    sweepDrafts(storage, { userId });
+    const draft = readDraft(storage, "onboarding", userId, ONBOARDING_DRAFT_FIELDS);
+    // Whatever the form held belonged to whoever was signed in before.
+    setForm((current) => ({ ...initial, timezone: current.timezone, ...(draft || {}) }));
+    setRestored(Boolean(draft));
+    setLoadedFor(userId);
   }, [userId]);
 
   useEffect(() => {
@@ -93,7 +67,7 @@ export default function OnboardingForm({ user }) {
 
   const update = (next) => {
     setForm(next);
-    writeDraft(userId, next);
+    if (canPersist(loadedFor, userId)) writeDraft(deviceStorage(), "onboarding", userId, ONBOARDING_DRAFT_FIELDS, next);
   };
   const set = (key) => (event) => {
     update({ ...form, [key]: event.target.value });
@@ -116,7 +90,7 @@ export default function OnboardingForm({ user }) {
         },
       }),
     onSuccess: async () => {
-      writeDraft(userId, initial);
+      clearDraft(deviceStorage(), "onboarding", userId);
       await queryClient.invalidateQueries();
       navigate({ to: "/caregiver/dashboard", replace: true });
     },
@@ -128,13 +102,7 @@ export default function OnboardingForm({ user }) {
   const submit = (event) => {
     event.preventDefault();
     if (mutation.isPending) return;
-    const found = {};
-    if (!form.preferred_name.trim()) found.preferred_name = t("onbNameRequired");
-    const year = form.birth_year.trim();
-    if (year && !(/^\d{4}$/.test(year) && Number(year) >= 1900 && Number(year) <= new Date().getFullYear())) found.birth_year = t("onbYearInvalid");
-    const email = form.patient_email.trim();
-    if (email && !EMAIL.test(email)) found.patient_email = t("onbEmailInvalid");
-    if (!form.confirmed_authority) found.authority = t("onbAuthorityRequired");
+    const found = Object.fromEntries(Object.entries(validateOnboarding(form)).map(([key, message]) => [key, t(message)]));
     setErrors(found);
     const first = Object.keys(found)[0];
     if (first) {
@@ -197,12 +165,13 @@ export default function OnboardingForm({ user }) {
                   type="button"
                   className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4 lg:min-h-6"
                   onClick={() => {
-                    update({ ...initial, timezone: form.timezone });
+                    clearDraft(deviceStorage(), "onboarding", userId);
+                    setForm({ ...initial, timezone: form.timezone });
                     setRestored(false);
                     setErrors({});
                   }}
                 >
-                  {t("startAgain")}
+                  {t("onbDraftDiscard")}
                 </button>
               </p>
             ) : null}

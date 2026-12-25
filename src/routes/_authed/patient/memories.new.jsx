@@ -14,7 +14,7 @@ import { compressImage } from "@/lib/imageCompression";
 import { createMemory } from "@/lib/fns/memories";
 import { useLanguage } from "@/lib/language";
 import { useCareSpace } from "@/lib/useCareSpace";
-import { OFFLINE_PREFIX } from "@/lib/useOfflineCopy";
+import { MEMORY_DRAFT_FIELDS, canPersist, clearDraft, deviceStorage, readDraft, sweepDrafts, writeDraft } from "@/lib/localDraft";
 
 export const Route = createFileRoute("/_authed/patient/memories/new")({
   head: () => ({ meta: [{ title: "Add a memory — Demean" }] }),
@@ -27,36 +27,6 @@ function nameFor(title, story, fallback) {
   if (given) return given.slice(0, 160);
   const words = story.trim().split(/\s+/).filter(Boolean).slice(0, 6).join(" ");
   return words ? words.slice(0, 160) : fallback;
-}
-
-// The words are kept on the device while they are being written: a phone call,
-// a closed tab or a tap on the wrong button must not cost someone a story they
-// may not be able to tell twice. Only the text - a recording and a photograph
-// are file handles that storage cannot hold. The key sits under the shared
-// prefix, so signing out and switching care space both remove it, and it names
-// the account and the care space, so it never opens for anyone else.
-const draftKey = (scope) => `${OFFLINE_PREFIX}memory-draft:${scope}`;
-
-function readDraft(scope) {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(draftKey(scope)) || "null");
-    if (!saved || typeof saved !== "object") return null;
-    const title = typeof saved.title === "string" ? saved.title.slice(0, 160) : "";
-    const story = typeof saved.story === "string" ? saved.story.slice(0, 6000) : "";
-    return title.trim() || story.trim() ? { title, story } : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeDraft(scope, title, story) {
-  if (!scope) return;
-  try {
-    if (title.trim() || story.trim()) window.localStorage.setItem(draftKey(scope), JSON.stringify({ title, story }));
-    else window.localStorage.removeItem(draftKey(scope));
-  } catch {
-    // Storage is optional: a private window still gets a working screen.
-  }
 }
 
 function PatientNewMemoryPage() {
@@ -77,22 +47,51 @@ function PatientNewMemoryPage() {
   const { data: bootstrap } = useCareSpace();
   const scope =
     bootstrap?.user?.id && bootstrap?.membership?.care_space_id ? `${bootstrap.user.id}:${bootstrap.membership.care_space_id}` : null;
-  // `loaded` stops the first empty render from writing over a draft before it
-  // has been read back.
-  const loaded = useRef(false);
+  const spaceIds = bootstrap?.spaces?.length ? bootstrap.spaces.map((space) => space.id) : bootstrap?.membership ? [bootstrap.membership.care_space_id] : null;
+  const spaceList = spaceIds ? spaceIds.join(",") : "";
+
+  // The words are kept on the device while they are being written: a phone
+  // call, a closed tab or a tap on the wrong button must not cost someone a
+  // story they may not be able to tell twice. Only the text is kept, for a
+  // week, under this account and this care space (src/lib/localDraft.js). A
+  // recording and a photograph are never stored here.
+  //
+  // `loadedScope` names the scope whose draft is on screen. It is state, not a
+  // ref, so the persisting effect below cannot run with it set until the
+  // restored words have rendered: the first, empty render never writes over a
+  // saved draft, and the render in which the account or care space changes
+  // never writes the old words under the new scope.
+  const [loadedScope, setLoadedScope] = useState(null);
+  const previousScope = useRef(null);
   useEffect(() => {
-    if (!scope || loaded.current) return;
-    loaded.current = true;
-    const draft = readDraft(scope);
+    const storage = deviceStorage();
+    if (bootstrap?.user?.id) sweepDrafts(storage, { userId: bootstrap.user.id, spaceIds: spaceList ? spaceList.split(",") : null });
+    const changed = previousScope.current !== null && previousScope.current !== scope;
+    previousScope.current = scope;
+    if (!scope) {
+      setLoadedScope(null);
+      return;
+    }
+    const draft = readDraft(storage, "memory", scope, MEMORY_DRAFT_FIELDS);
     if (draft) {
       setTitle(draft.title);
       setStory(draft.story);
-      setRestored(true);
+    } else if (changed) {
+      setTitle("");
+      setStory("");
     }
-  }, [scope]);
+    if (changed) {
+      // Nothing chosen in one care space follows the person into another.
+      setClip(null);
+      setPhoto(null);
+      setError("");
+    }
+    setRestored(Boolean(draft));
+    setLoadedScope(scope);
+  }, [scope, bootstrap?.user?.id, spaceList]);
   useEffect(() => {
-    if (loaded.current) writeDraft(scope, title, story);
-  }, [scope, title, story]);
+    if (canPersist(loadedScope, scope)) writeDraft(deviceStorage(), "memory", scope, MEMORY_DRAFT_FIELDS, { title, story });
+  }, [loadedScope, scope, title, story]);
 
   // A preview is a blob URL, which the browser holds until it is told to let go.
   useEffect(() => () => { if (photo?.preview) URL.revokeObjectURL(photo.preview); }, [photo]);
@@ -129,7 +128,7 @@ function PatientNewMemoryPage() {
       });
     },
     onSuccess: (created) => {
-      writeDraft(scope, "", "");
+      clearDraft(deviceStorage(), "memory", scope);
       queryClient.invalidateQueries({ queryKey: ["memories"] });
       queryClient.invalidateQueries({ queryKey: ["today"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
@@ -176,6 +175,7 @@ function PatientNewMemoryPage() {
           <button
             type="button"
             onClick={() => {
+              clearDraft(deviceStorage(), "memory", scope);
               setTitle("");
               setStory("");
               setRestored(false);
