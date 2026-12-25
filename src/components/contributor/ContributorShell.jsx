@@ -20,7 +20,7 @@ export default function ContributorShell({ membership, user, spaces = [], childr
           space and a way out, nothing resembling the caregiver app. On a phone
           the sign-out label drops to its icon so the space name can stay. */}
       <header className="border-b border-border/70 bg-card/70">
-        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 px-[max(1.25rem,env(safe-area-inset-left))] py-3 sm:gap-4 sm:py-4">
+        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 gutter-safe py-3 sm:gap-4 sm:py-4">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Brand size="sm" to="/contribute" />
             <span className="min-w-0 truncate text-xs text-muted-foreground">
@@ -38,9 +38,9 @@ export default function ContributorShell({ membership, user, spaces = [], childr
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-3xl px-[max(1.25rem,env(safe-area-inset-left))] py-6 sm:py-10">{children}</main>
+      <main className="mx-auto w-full max-w-3xl gutter-safe py-6 sm:py-10">{children}</main>
 
-      <footer className="mx-auto w-full max-w-3xl px-[max(1.25rem,env(safe-area-inset-left))] pb-[max(2.5rem,env(safe-area-inset-bottom))] text-xs text-muted-foreground">
+      <footer className="mx-auto w-full max-w-3xl gutter-safe pb-[max(2.5rem,env(safe-area-inset-bottom))] text-xs text-muted-foreground">
         Your name appears on what you share.{" "}
         <Link to="/data" className="underline underline-offset-2 hover:text-foreground">
           {t("data")}

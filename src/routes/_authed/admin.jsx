@@ -52,7 +52,7 @@ function AdminLayout() {
           which — the nav becomes its own scrollable strip under the brand and
           rejoins the header row at `md`. */}
       <header className="border-b border-border/70 bg-card/60">
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-2 px-[max(1.25rem,env(safe-area-inset-left))] py-3 md:flex-row md:flex-wrap md:items-center md:gap-4 md:px-6 md:py-4">
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-2 gutter-safe py-3 md:flex-row md:flex-wrap md:items-center md:gap-4 md:[--gutter:1.5rem] md:py-4">
           <div className="flex items-center justify-between gap-2">
             <Brand size="sm" to="/admin/platform" />
             <div className="flex items-center gap-2 md:hidden">
@@ -89,7 +89,7 @@ function AdminLayout() {
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl px-[max(1.25rem,env(safe-area-inset-left))] py-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-10">
+      <main className="mx-auto w-full max-w-5xl gutter-safe py-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:[--gutter:1.5rem] sm:py-10">
         <Outlet />
       </main>
     </div>

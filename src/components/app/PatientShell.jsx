@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Heart, Images, Phone, Puzzle, Sparkles, Sun } from "lucide-react";
 import Brand from "@/components/Brand";
@@ -73,7 +74,32 @@ export default function PatientShell({ children, role, spaces = [] }) {
   const route = pathname.replace(/\/+$/, "");
   const wide = WIDE_ROUTES.includes(route);
   const container = wide ? "max-w-3xl lg:max-w-6xl" : "max-w-3xl";
-  const gutter = "px-[max(1.25rem,env(safe-area-inset-left,0px))]";
+  const gutter = "gutter-safe";
+
+  // The bar's height is not a constant. It is two rows on a phone and one on
+  // a tablet, and it grows with the patient's own text size and with a longer
+  // Hindi or Marathi label. A fixed spacer was right for one of those cases
+  // and left the last button of a page under the bar in the others, so the
+  // content is pushed clear by what the bar actually measures.
+  const navRef = useRef(null);
+  const [navHeight, setNavHeight] = useState(0);
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav || typeof ResizeObserver === "undefined") return undefined;
+    const measure = () => setNavHeight(nav.offsetHeight);
+    const observer = new ResizeObserver(measure);
+    observer.observe(nav);
+    measure();
+    return () => observer.disconnect();
+  }, [route]);
+  // Keyboard focus and "scroll into view" must stop above the bar too, or a
+  // focused control lands underneath it.
+  useEffect(() => {
+    if (!navHeight) return undefined;
+    const root = document.documentElement;
+    root.style.scrollPaddingBottom = `${navHeight + 16}px`;
+    return () => { root.style.scrollPaddingBottom = ""; };
+  }, [navHeight]);
 
   if (route === "/patient/home-display") {
     return (
@@ -161,18 +187,19 @@ export default function PatientShell({ children, role, spaces = [] }) {
             gutter,
             container,
           )}
+          style={navHeight ? { paddingBottom: navHeight + 24 } : undefined}
         >
           {children}
-          {/* Measured: the two-row bar is 150px tall and the one-row bar 89px,
-              against the 88px `pb-nav` clears. A spacer makes up the
-              difference rather than a second padding rule, so nothing has to
-              win a specificity argument with the hand-written `.pb-nav`. */}
-          <div aria-hidden="true" className="h-16 min-[600px]:h-2" />
+          {/* Until the bar has been measured (the server render and the first
+              paint) this spacer stands in for it: the two-row bar is about
+              150px against the 88px `pb-nav` clears. */}
+          {navHeight ? null : <div aria-hidden="true" className="h-16 min-[600px]:h-2" />}
         </main>
 
         <nav
+          ref={navRef}
           aria-label={t("patientSections")}
-          className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border bg-card pb-safe"
+          className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border bg-card pb-safe pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]"
         >
           <div className="mx-auto grid w-full max-w-3xl grid-cols-3 min-[600px]:flex min-[600px]:items-stretch">
             {DESTINATIONS.map((item) => {

@@ -85,7 +85,7 @@ function UnsubscribePage() {
   }[state];
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-background px-[max(1.25rem,env(safe-area-inset-left))] pb-[max(3rem,env(safe-area-inset-bottom))] pt-[max(3rem,env(safe-area-inset-top))]">
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-background gutter-safe pb-[max(3rem,env(safe-area-inset-bottom))] pt-[max(3rem,env(safe-area-inset-top))]">
       <div className="w-full max-w-lg">
         <div className="mb-8 flex justify-center">
           <Brand asLink={false} size="lg" />
@@ -117,7 +117,7 @@ function UnsubscribePage() {
         </section>
 
         <p className="mt-8 text-center text-sm text-muted-foreground">
-          <Link to="/" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-foreground sm:min-h-0">
+          <Link to="/" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-foreground lg:min-h-6">
             Back to Demean
           </Link>
         </p>

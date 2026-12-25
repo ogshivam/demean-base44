@@ -1349,5 +1349,22 @@
   "tileCareSpaces": "Care spaces",
   "tileActiveMembers": "Active members",
   "tileMemoriesStored": "Memories stored",
-  "tilePendingInvitations": "Pending invitations"
+  "tilePendingInvitations": "Pending invitations",
+  "navigationMenu": "Navigation menu",
+  "signedInAccount": "Signed in",
+  "onbIntro": "A care space holds one person’s memories, routines and the people close to them. You will be its owner, and you can invite family whenever you are ready.",
+  "onbNothingShared": "Nothing is shared until you invite someone. Every change is recorded, and you can remove access at any time.",
+  "onbSignedInAs": "Signed in as {email}.",
+  "onbWrongAccount": "Not you? Sign out",
+  "onbPatientEmailHelp": "We will send them an invitation. Their screen stays simple: large buttons, their day, their memories and the people they know.",
+  "onbAuthority": "I am authorised to create this care space for this person, and I have their agreement or that of whoever speaks for them. I understand this is recorded as a consent record.",
+  "onbNameRequired": "Please add the name this person likes to be called.",
+  "onbAuthorityRequired": "Please confirm you are authorised to create this care space.",
+  "onbYearInvalid": "Please write the year as four digits, like 1943, or leave it empty.",
+  "onbEmailInvalid": "That email address does not look complete. Check it, or leave it empty for now.",
+  "onbCreate": "Create the care space",
+  "onbCreating": "Creating the care space…",
+  "onbDraftRestored": "We kept what you had written on this device. Please confirm the agreement again before you continue.",
+  "onbOptional": "optional",
+  "onbDefaultSpaceName": "{name}’s care space"
 }

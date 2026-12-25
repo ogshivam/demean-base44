@@ -49,10 +49,10 @@ function AcceptInvitationPage() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <header className="mx-auto w-full max-w-3xl px-[max(1.25rem,env(safe-area-inset-left))] py-5 sm:px-6 sm:py-7">
+      <header className="mx-auto w-full max-w-3xl gutter-safe py-5 sm:[--gutter:1.5rem] sm:py-7">
         <Brand />
       </header>
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-[max(1.25rem,env(safe-area-inset-left))] pb-[max(4rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-24">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gutter-safe pb-[max(4rem,env(safe-area-inset-bottom))] sm:[--gutter:1.5rem] sm:pb-24">
         <div className="rounded-3xl border border-border/70 bg-card p-6 text-center shadow-lift sm:p-8">
           {state.status === "error" ? (
             <>
