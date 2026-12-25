@@ -187,7 +187,7 @@ function MemoryDetailPage() {
                             <BadgeCheck
                               className="h-3.5 w-3.5 text-primary"
                               strokeWidth={1.8}
-                              aria-label="Confirmed to a family member's account"
+                              aria-label={t("confirmedToFamilyAccount")}
                             />
                           ) : null}
                           {index < memory.people.length - 1 ? "," : ""}

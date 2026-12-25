@@ -93,7 +93,7 @@ function CareObservationsPage() {
   const saveObservation = useMutation({
     mutationFn: () => saveCareObservation({ data: { on_date: today(), ...observation } }),
     onSuccess: () => {
-      toast.success("Today's observation saved.");
+      toast.success(t("observationSavedToday"));
       queryClient.invalidateQueries({ queryKey: ["care-observations"] });
     },
     onError: (error) => toast.error(error?.message || t("saveError")),
@@ -131,7 +131,7 @@ function CareObservationsPage() {
     <div className="space-y-6">
       <PageHeader
         title={t("careObservations")}
-        description="What a caregiver noticed, recorded day by day. Never the person's own words."
+        description={t("careObservationsDescription")}
       />
 
       <p className="rounded-2xl border border-border bg-secondary/40 px-5 py-4 text-base leading-relaxed text-muted-foreground">

@@ -41,7 +41,7 @@ function ResponsibilitiesPage() {
     onSuccess: (result) => {
       refresh();
       setDialogOpen(false);
-      toast.success(result.notified ? "Asked, and they were notified." : t("askedButTheyWereNotNotified"));
+      toast.success(result.notified ? t("askedAndNotified") : t("askedButTheyWereNotNotified"));
     },
     onError: (error) => toast.error(error?.message || t("thatCouldNotBeSent")),
   });

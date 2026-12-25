@@ -32,7 +32,7 @@ function ContributePage() {
     mutationFn: (id) => declineStoryRequest({ data: { id } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["story-requests"] });
-      toast.success("Let them know you can't help with this one.");
+      toast.success(t("declinedStoryRequest"));
     },
     onError: (error) => toast.error(error?.message || t("saveError")),
   });

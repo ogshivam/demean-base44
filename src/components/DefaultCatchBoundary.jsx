@@ -14,7 +14,7 @@ export function DefaultCatchBoundary({ error }) {
   const { t } = useLanguage();
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col items-center gap-4 py-24">
+    <div data-error-boundary className="mx-auto flex max-w-2xl flex-col items-center gap-4 py-24">
       <ErrorComponent error={error} />
       <div className="flex gap-2">
         <Button variant="outline" onClick={() => router.invalidate()}>

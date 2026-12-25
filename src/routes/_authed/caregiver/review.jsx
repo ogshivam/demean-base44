@@ -41,7 +41,7 @@ function ReviewPage() {
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ["story-requests"] });
       setRequesting(false);
-      toast.success(result.notified ? "Asked, and they were notified." : "Asked — they'll see it next time they open Demean.");
+      toast.success(result.notified ? t("askedAndNotified") : t("askedSeeNextTime"));
     },
     onError: (mutationError) => toast.error(mutationError?.message || t("thatCouldNotBeSent")),
   });

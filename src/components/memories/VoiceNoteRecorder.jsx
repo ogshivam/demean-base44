@@ -145,8 +145,7 @@ export default function VoiceNoteRecorder({ memoryId, open, onOpenChange }) {
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">{t("addAVoiceNote")}</DialogTitle>
           <DialogDescription className="leading-relaxed">
-            Speak the way you would to them. Recordings are stored privately (stored privately) and stay inside this care
-            space.
+            {t("voiceNoteHowTo")}
           </DialogDescription>
         </DialogHeader>
 

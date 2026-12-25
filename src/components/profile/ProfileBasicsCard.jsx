@@ -25,7 +25,7 @@ export default function ProfileBasicsCard({ form, set, disabled }) {
         </div>
         <div className="space-y-2">
           <Label htmlFor="profile-familiar">{t("whatTheFamilyCallsThem")}</Label>
-          <Input id="profile-familiar" maxLength={60} placeholder="Nani" {...field("familiar_address")} />
+          <Input id="profile-familiar" maxLength={60} placeholder={t("exampleFamiliarName")} {...field("familiar_address")} />
           <p className="text-xs text-muted-foreground">{t("aFamiliarNameTheCompanionMay")}</p>
         </div>
         <div className="space-y-2">
@@ -42,7 +42,7 @@ export default function ProfileBasicsCard({ form, set, disabled }) {
         </div>
         <div className="space-y-2">
           <Label htmlFor="profile-town">{t("whereIsHome2")}</Label>
-          <Input id="profile-town" maxLength={120} placeholder="Pune" {...field("home_town")} />
+          <Input id="profile-town" maxLength={120} placeholder={t("exampleHomeTown")} {...field("home_town")} />
         </div>
       </div>
 

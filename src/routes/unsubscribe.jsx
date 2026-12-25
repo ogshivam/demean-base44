@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AlertTriangle, CheckCircle2, Loader2, MailX } from "lucide-react";
 import Brand from "@/components/Brand";
+import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/unsubscribe")({
   head: () => ({
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/unsubscribe")({
  * every marketing send, so nothing is stored here.
  */
 function UnsubscribePage() {
+  const { t } = useLanguage();
   const [state, setState] = useState("working"); // working | done | invalid | error | preview
   const [attempt, setAttempt] = useState(0);
 
@@ -59,28 +61,28 @@ function UnsubscribePage() {
   const content = {
     working: {
       icon: <Loader2 className="h-9 w-9 animate-spin text-accent" strokeWidth={1.8} aria-hidden="true" />,
-      title: "One moment",
-      body: "We're taking you off the list.",
+      title: t("oneMoment"),
+      body: t("unsubWorkingBody"),
     },
     done: {
       icon: <CheckCircle2 className="h-9 w-9 text-success" strokeWidth={1.8} aria-hidden="true" />,
-      title: "You're unsubscribed",
-      body: "We won't send you any more news or updates from Demean. Emails you need for your account — like receipts and password resets — will still arrive.",
+      title: t("unsubDoneTitle"),
+      body: t("unsubDoneBody"),
     },
     preview: {
       icon: <CheckCircle2 className="h-9 w-9 text-success" strokeWidth={1.8} aria-hidden="true" />,
-      title: "You're unsubscribed",
-      body: "We won't send you any more news or updates from Demean. Emails you need for your account — like receipts and password resets — will still arrive.",
+      title: t("unsubDoneTitle"),
+      body: t("unsubDoneBody"),
     },
     invalid: {
       icon: <MailX className="h-9 w-9 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />,
-      title: "This link isn't valid",
-      body: "This unsubscribe link has expired or was already used. If you're still getting emails you don't want, open the unsubscribe link in the most recent one.",
+      title: t("unsubInvalidTitle"),
+      body: t("unsubInvalidBody"),
     },
     error: {
       icon: <AlertTriangle className="h-9 w-9 text-destructive" strokeWidth={1.8} aria-hidden="true" />,
-      title: "We couldn't unsubscribe you",
-      body: "Something went wrong on our side. Please try again — the link stays valid.",
+      title: t("unsubErrorTitle"),
+      body: t("somethingWentWrongOnOurSide"),
     },
   }[state];
 
@@ -98,7 +100,7 @@ function UnsubscribePage() {
             <h1 className="font-display text-2xl leading-snug text-foreground">{content.title}</h1>
             {state === "preview" ? (
               <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Preview
+                {t("preview2")}
               </span>
             ) : null}
           </div>
@@ -111,14 +113,14 @@ function UnsubscribePage() {
               onClick={() => setAttempt((n) => n + 1)}
               className="mt-6 inline-flex min-h-11 items-center justify-center rounded-2xl bg-primary px-6 text-base font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
-              Try again
+              {t("retry")}
             </button>
           ) : null}
         </section>
 
         <p className="mt-8 text-center text-sm text-muted-foreground">
           <Link to="/" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-foreground lg:min-h-6">
-            Back to Demean
+            {t("backToDemean")}
           </Link>
         </p>
       </div>

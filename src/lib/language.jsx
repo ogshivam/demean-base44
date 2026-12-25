@@ -22,7 +22,7 @@ export function LanguageProvider({ children }) {
     if (!isLanguage(value)) return;
     setLanguage(value);
     try { localStorage.setItem("demean-language", value); } catch { /* Keep the preference for this visit. */ }
-    if (user) base44.auth.updateMe({ preferred_language: value }).catch(() => toast.error("Language was changed on this device but could not be saved to your account."));
+    if (user) base44.auth.updateMe({ preferred_language: value }).catch(() => toast.error(translate(value, "languageNotSavedToAccount")));
   };
   return <LanguageContext.Provider value={{ language, setLanguage: selectLanguage, t: (key, params) => translate(language, key, params) }}>{children}</LanguageContext.Provider>;
 }

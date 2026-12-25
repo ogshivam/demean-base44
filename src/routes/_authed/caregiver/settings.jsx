@@ -23,6 +23,8 @@ export const Route = createFileRoute("/_authed/caregiver/settings")({
 
 function SettingsPage() {
   const { t } = useLanguage();
+  // One sentence with the page's name styled inside it; each language puts it where it belongs.
+  const leaveNote = t("leaveRemoveData", { page: "\u0000" }).split("\u0000");
   const { data, isLoading } = useCareSpace();
   const signOut = useSignOut();
   const queryClient = useQueryClient();
@@ -34,7 +36,7 @@ function SettingsPage() {
     onSuccess: (result) => {
       setUpdateResults(result.results);
       const landed = result.results.filter((row) => row.sent).length;
-      toast.success(`Sent to ${landed} of ${result.results.length} family member${result.results.length === 1 ? "" : "s"}.`);
+      toast.success(t("sentToFamilyCount", { sent: landed, total: result.results.length }));
     },
     onError: (error) => toast.error(error?.message || t("thatCouldNotBeSent")),
   });
@@ -126,9 +128,7 @@ function SettingsPage() {
               {t("youWillLoseAccessImmediatelyThe")}
             </p>
             <p className="mt-2 text-sm text-muted-foreground">
-              If you also want your own name and email removed from this care space, ask for that
-              first from <span className="font-medium text-foreground">{t("data")}</span>: once you
-              leave, that page is no longer open to you.
+              {leaveNote[0]}<span className="font-medium text-foreground">{t("data")}</span>{leaveNote[1]}
             </p>
             <Button
               variant="outline"
