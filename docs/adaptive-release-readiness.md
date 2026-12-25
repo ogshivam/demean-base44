@@ -1,5 +1,10 @@
 # Adaptive experience — release readiness
 
+> **Updated by V3.2 (2026-12-25).** Still true: no authenticated route has been verified.
+> Local sign-in works and the harness is in the repo; what is missing is a person signing
+> in. Current state: [v3.2-product-quality.md](v3.2-product-quality.md) and
+> [v3.2-known-limitations.md](v3.2-known-limitations.md).
+
 Branch `release/adaptive-experience`. Date: 2026-12-24.
 
 **Verdict: ready to merge to `main`, not ready to be called verified.** Every layout change
