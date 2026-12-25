@@ -12,8 +12,8 @@ means nobody and nothing has looked. Emulated Chrome only: no row here is a phys
 
 | Route | Source | Kind | Shell | Role | Owner | Phone <600 | Tablet 600–1199 | Desktop 1200+ | hi | mr | Open findings |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `/` | `_authed.jsx` | layout | — | any signed-in | Lead (shells) | — | — | — | pass | pass | small targets: a:"How it works" 74x16; a:"What's inside" 79x16; a:"For families" |
-| `/` | `index.jsx` | page | own page | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | small targets: a:"How it works" 74x16; a:"What's inside" 79x16; a:"For families" |
+| `/` | `_authed.jsx` | layout | — | any signed-in | Lead (shells) | — | — | — | pass | pass | — |
+| `/` | `index.jsx` | page | own page | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | — |
 | `/accept-invitation` | `_authed/accept-invitation.jsx` | page | none (own page) | any signed-in | 4 Public, onboarding, contributor, admin | unverified | unverified | unverified | unverified | unverified | — |
 | `/admin` | `_authed/admin.jsx` | layout | — | administrator | Lead (shells) | — | — | — | — | — | — |
 | `/admin/activity` | `_authed/admin/activity.jsx` | page | admin.jsx layout | administrator | 4 Public, onboarding, contributor, admin | unverified | unverified | unverified | unverified | unverified | — |
@@ -47,11 +47,11 @@ means nobody and nothing has looked. Emulated Chrome only: no row here is a phys
 | `/contribute` | `_authed/contribute/index.jsx` | page | ContributorShell | contributor | 4 Public, onboarding, contributor, admin | unverified | unverified | unverified | unverified | unverified | — |
 | `/contribute` | `_authed/contribute.jsx` | layout | — | contributor | Lead (shells) | — | — | — | — | — | — |
 | `/data` | `_authed/data.jsx` | page | none (own page) | any signed-in | 4 Public, onboarding, contributor, admin | unverified | unverified | unverified | unverified | unverified | — |
-| `/features` | `features.jsx` | page | MarketingShell | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | small targets: a:"How it works" 74x16; a:"What's inside" 79x16; a:"For families" |
-| `/for-families` | `for-families.jsx` | page | MarketingShell | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | small targets: a:"How it works" 74x16; a:"What's inside" 79x16; a:"For families" |
-| `/forgot-password` | `forgot-password.jsx` | page | AuthLayout | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | small targets: a:"Back to log in" 110x20 |
-| `/how-it-works` | `how-it-works.jsx` | page | MarketingShell | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | small targets: a:"How it works" 74x16; a:"What's inside" 79x16; a:"For families" |
-| `/login` | `login.jsx` | page | AuthLayout | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | small targets: a:"Forgot password?" 107x16 |
+| `/features` | `features.jsx` | page | MarketingShell | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | — |
+| `/for-families` | `for-families.jsx` | page | MarketingShell | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | — |
+| `/forgot-password` | `forgot-password.jsx` | page | AuthLayout | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | — |
+| `/how-it-works` | `how-it-works.jsx` | page | MarketingShell | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | — |
+| `/login` | `login.jsx` | page | AuthLayout | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | — |
 | `/mfa` | `mfa.jsx` | page | AuthLayout | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | — |
 | `/oauth/consent` | `oauth/consent.jsx` | page | MarketingShell | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | — |
 | `/onboarding` | `_authed/onboarding.jsx` | page | none (own page) | any signed-in | 4 Public, onboarding, contributor, admin | unverified | unverified | unverified | unverified | unverified | — |
@@ -69,11 +69,11 @@ means nobody and nothing has looked. Emulated Chrome only: no row here is a phys
 | `/patient/people` | `_authed/patient/people.jsx` | page | PatientShell | patient | 2 Patient, Ada, media | unverified | unverified | unverified | unverified | unverified | — |
 | `/patient/today` | `_authed/patient/today.jsx` | page | PatientShell | patient | 2 Patient, Ada, media | unverified | unverified | unverified | unverified | unverified | — |
 | `/patient/voice-checkin` | `_authed/patient/voice-checkin.jsx` | page | PatientShell | patient | 2 Patient, Ada, media | unverified | unverified | unverified | unverified | unverified | — |
-| `/privacy` | `privacy.jsx` | page | MarketingShell | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | small targets: a:"How it works" 74x16; a:"What's inside" 79x16; a:"For families" |
+| `/privacy` | `privacy.jsx` | page | MarketingShell | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | — |
 | `/register` | `register.jsx` | page | AuthLayout | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | — |
-| `/reset-password` | `reset-password.jsx` | page | AuthLayout | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | small targets: a:"Request a new link" 131x20 |
-| `/terms` | `terms.jsx` | page | MarketingShell | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | small targets: a:"How it works" 74x16; a:"What's inside" 79x16; a:"For families" |
-| `/unsubscribe` | `unsubscribe.jsx` | page | MarketingShell | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | small targets: a:"Back to Demean" 115x20 |
+| `/reset-password` | `reset-password.jsx` | page | AuthLayout | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | — |
+| `/terms` | `terms.jsx` | page | MarketingShell | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | — |
+| `/unsubscribe` | `unsubscribe.jsx` | page | MarketingShell | anyone | 4 Public, onboarding, contributor, admin | pass (5 widths) | pass (5 widths) | pass (5 widths) | pass | pass | — |
 
 **13 of 57 pages have at least one passing row. 44 have none.**
 
