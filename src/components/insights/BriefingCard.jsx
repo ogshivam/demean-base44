@@ -17,7 +17,7 @@ export default function BriefingCard() {
   const queryClient = useQueryClient();
   const { t, language } = useLanguage();
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     // The language is part of the key: the answer is written in it, and the
     // query is cached for the whole session.
     queryKey: ["briefing", language],
@@ -36,7 +36,7 @@ export default function BriefingCard() {
     onError: (error) => toast.error(error?.message || t("thatCouldNotBeRefreshed")),
   });
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
 
   if (isLoading || !data) return <Skeleton className="h-40 rounded-3xl" />;
 

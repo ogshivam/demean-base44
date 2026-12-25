@@ -6,6 +6,15 @@
 export const canOpenCaregiverDashboard = (role) => role === "owner" || role === "caregiver";
 export const canOpenPatientToday = (role) => role === "patient" || canOpenCaregiverDashboard(role);
 
+/**
+ * How many care spaces one account may own. A family rarely needs more than
+ * two or three; the ceiling exists so a script holding one session cannot
+ * create them without end.
+ */
+export const MAX_OWNED_SPACES = 5;
+export const canOwnAnotherSpace = (memberships = []) =>
+  memberships.filter((member) => member.role === "owner").length < MAX_OWNED_SPACES;
+
 export const RESOURCES = {
   memories: {
     label: "Memories",

@@ -6,8 +6,8 @@ import CompanionCallCard from "@/components/patient/CompanionCallCard";
 import { Image } from "@/components/ui/image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/AuthContext";
-import { bucketDay } from "@/components/patient/DayTimeline";
-import { formatDateLong, formatInstantTime12 } from "@/lib/datetime";
+import { nowAndNext } from "@/lib/dayBuckets";
+import { formatDateLong, formatInstantTime12, formatTime12 } from "@/lib/datetime";
 import { getHelpAndContacts } from "@/lib/fns/contacts";
 import { getToday } from "@/lib/fns/today";
 import { useCareSpace } from "@/lib/useCareSpace";
@@ -106,12 +106,9 @@ function HomeDisplayPage() {
     ...data.reminders.map((reminder) => ({ ...reminder, kind: "reminder", title: reminder.title, done: reminder.acknowledged_today })),
     ...(data.routines || []).map((routine) => ({ ...routine, kind: "routine", title: routine.name, done: routine.done_today })),
   ];
-  const { now: current, next } = bucketDay(items, minutes);
-  // `bucketDay`'s "now" bucket holds everything due up to 45 minutes ahead,
-  // sorted earliest first — its *last* entry is the one closest to the
-  // current moment, not its first (which can be hours in the past).
-  const currentThing = [...current].reverse().find((item) => !item.done) || current.at(-1) || null;
-  const nextThing = next.find((item) => !item.done) || next[0] || null;
+  const { current: currentThing, upcoming: nextThing, anything } = nowAndNext(items, minutes);
+  // "Nothing is planned for today" is only true of an empty day.
+  const nothing = t(anything ? "nothingRightNow" : "nothingPlanned");
 
   return (
     <div className="space-y-6 pt-2" data-home-display="true">
@@ -145,13 +142,13 @@ function HomeDisplayPage() {
             <div className="rounded-3xl border border-primary/30 bg-primary/[0.05] px-6 py-7 sm:px-7 sm:py-8">
               <p className="text-lg font-semibold uppercase tracking-wide text-primary">{t("now")}</p>
               <p className="mt-3 text-3xl font-medium leading-snug text-foreground md:text-4xl">
-                {currentThing ? currentThing.title : t("nothingPlanned")}
+                {currentThing ? currentThing.title : nothing}
               </p>
             </div>
             <div className="rounded-3xl border border-border bg-card px-6 py-7 sm:px-7 sm:py-8">
               <p className="text-lg font-semibold uppercase tracking-wide text-muted-foreground">{t("next")}</p>
               <p className="mt-3 text-3xl font-medium leading-snug text-foreground md:text-4xl">
-                {nextThing ? nextThing.title : t("nothingPlanned")}
+                {nextThing ? `${formatTime12(nextThing.time_of_day)} · ${nextThing.title}` : t(anything ? "nothingMoreToday" : "nothingPlanned")}
               </p>
             </div>
           </section>

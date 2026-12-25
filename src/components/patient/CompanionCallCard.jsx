@@ -21,7 +21,7 @@ export default function CompanionCallCard({ question = "", heading = "", autoSta
   const [started, setStarted] = useState(false);
   // Today brings the setup with the rest of the day, so whether the card shows
   // at all is known without a request of its own.
-  const { data, isError, refetch } = useQuery({
+  const { data, isError, error, refetch } = useQuery({
     queryKey: ["companion-voice"],
     queryFn: () => getCompanionVoiceSetup(),
     initialData: initial,
@@ -42,7 +42,7 @@ export default function CompanionCallCard({ question = "", heading = "", autoSta
     setOpen(true);
   }, [autoStart, started, data?.enabled, data?.available]);
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
 
   if (!data?.enabled || !data.available) return null;
 

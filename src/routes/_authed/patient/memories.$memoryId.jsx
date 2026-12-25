@@ -20,13 +20,13 @@ function PatientMemoryPage() {
   const { t } = useLanguage();
   const { memoryId } = Route.useParams();
   const queryClient = useQueryClient();
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["memory", memoryId],
     queryFn: () => getMemory({ data: { memory_id: memoryId } }),
   });
   const urls = useMediaUrls((data?.assets || []).map((asset) => asset.id));
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
 
   if (isLoading || !data) {
     return (

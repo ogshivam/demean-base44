@@ -20,9 +20,14 @@ export function useSwitchCareSpace(to) {
 
   return useMutation({
     mutationFn: (careSpaceId) => switchCareSpace({ data: { care_space_id: careSpaceId } }),
-    onSuccess: () => {
-      queryClient.clear();
+    onSuccess: async () => {
       clearOfflineCopies();
+      // `clear()` drops the cache but tells no mounted screen: a caregiver who
+      // switches while already on the dashboard kept reading the previous care
+      // space until they navigated or reloaded. `resetQueries` empties every
+      // query and refetches the ones on screen, so the name in the switcher and
+      // the content under it change together. The toast waits for that.
+      await queryClient.resetQueries();
       navigate({ to, replace: true });
       toast.success(t("careSpaceChanged"));
     },

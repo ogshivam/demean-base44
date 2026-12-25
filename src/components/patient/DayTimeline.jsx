@@ -4,31 +4,7 @@ import { formatInstantTime12, formatTime12 } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/language";
 import { canAcknowledgeAt } from "@/lib/recurrence";
-
-const toMinutes = (value) => {
-  const [hours, minutes] = String(value || "09:00").split(":").map(Number);
-  return (Number(hours) || 0) * 60 + (Number(minutes) || 0);
-};
-
-/** Now, Next, Later today — the order a person actually lives through a day. */
-export function bucketDay(items, minutes) {
-  const sorted = [...items].sort((a, b) => toMinutes(a.time_of_day) - toMinutes(b.time_of_day));
-  const now = [];
-  const next = [];
-  const later = [];
-  let upcoming = 0;
-
-  sorted.forEach((item) => {
-    const at = toMinutes(item.time_of_day);
-    if (at <= minutes + 45) now.push(item);
-    else if (upcoming < 2 && at <= minutes + 240) {
-      next.push(item);
-      upcoming += 1;
-    } else later.push(item);
-  });
-
-  return { now, next, later };
-}
+import { bucketDay } from "@/lib/dayBuckets";
 
 // Keys only. The `label` field held English that nothing rendered - the
 // headings come from t(section.key) - so it was a translated string waiting to

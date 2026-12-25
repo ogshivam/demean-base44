@@ -15,7 +15,7 @@ export const Route = createFileRoute("/_authed/admin/platform")({
 
 function PlatformPage() {
   const { t } = useLanguage();
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["platform"], queryFn: () => getPlatformOverview() });
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ["platform"], queryFn: () => getPlatformOverview() });
 
   const tiles = [
     { label: t("tileCareSpaces"), value: data?.spaces, icon: HeartHandshake },
@@ -24,7 +24,7 @@ function PlatformPage() {
     { label: t("tilePendingInvitations"), value: data?.invitations, icon: Mail },
   ];
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
 
   return (
     <div className="space-y-8">

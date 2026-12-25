@@ -25,13 +25,13 @@ function CareTrendsPage() {
   const { t } = useLanguage();
   const [days, setDays] = useState(30);
   const { isPhone, ready } = useViewport();
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["trends", days],
     queryFn: () => getCareTrends({ data: { days } }),
   });
   const who = data?.who || t("thePersonYouCareFor");
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
 
   return (
     <div className="space-y-6">
@@ -52,9 +52,6 @@ function CareTrendsPage() {
         {t("countsNotAScore", { who })}
       </p>
 
-      {/* Not yet in en.json: see docs/pending-keys-care.json (trendsWindowLabel,
-          trendsWindowDays). Plain English here until that merges, so the
-          literal-key coverage test does not fail on a key it cannot see yet. */}
       <div role="radiogroup" aria-label={t("trendsWindowLabel")} className="flex gap-2">
         {WINDOWS.map((option) => (
           <Button
@@ -66,7 +63,7 @@ function CareTrendsPage() {
             aria-pressed={days === option}
             onClick={() => setDays(option)}
           >
-            {option} days
+            {t("trendsWindowDays", { count: option })}
           </Button>
         ))}
       </div>

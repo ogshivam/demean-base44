@@ -65,14 +65,14 @@ export default function SpaceSwitcher({ membership, spaces = [] }) {
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm">{space.name}</span>
               <span className="block truncate text-[11px] text-muted-foreground">
-                {space.patient_name ? `for ${space.patient_name}` : space.role}
+                {space.patient_name ? t("forPerson", { name: space.patient_name }) : space.role}
               </span>
             </span>
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link to="/onboarding" className="gap-2 text-muted-foreground">
+          <Link to="/onboarding" search={{ another: true }} className="gap-2 text-muted-foreground">
             <Users className="h-3.5 w-3.5" strokeWidth={2} />
             {t("setUpAnotherCareSpace")}
           </Link>

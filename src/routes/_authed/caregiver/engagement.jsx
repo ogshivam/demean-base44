@@ -18,12 +18,12 @@ export const Route = createFileRoute("/_authed/caregiver/engagement")({
 
 function CareEngagementPage() {
   const { t } = useLanguage();
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["engagement"], queryFn: () => getEngagement() });
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ["engagement"], queryFn: () => getEngagement() });
   const [showDismissed, setShowDismissed] = useState(false);
   const dismissedCount = (data?.observations || []).filter((observation) => observation.dismissed).length;
   const visible = (data?.observations || []).filter((observation) => showDismissed || !observation.dismissed);
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
 
   return (
     <div className="space-y-6">

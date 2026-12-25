@@ -1,6 +1,7 @@
 import { createClientFromRequest, getAccessToken } from "@base44/sdk";
 import { createMiddleware } from "@tanstack/react-start";
 import { getRequest, setResponseStatus } from "@tanstack/react-start/server";
+import { httpStatusOf, withStatus } from "@/lib/errorStatus";
 
 // Both middlewares hand handlers the same lazy `context.getBase44()`: a
 // function, not the client, because the client needs the platform headers and
@@ -17,10 +18,29 @@ const withGetBase44 = (next, request = getRequest()) => {
 // access rules apply). Anonymous visitors send nothing and get an anonymous client.
 export const authMiddleware = createMiddleware({ type: "function" })
   .client(async ({ next }) => {
-    const token = typeof window === "undefined" ? null : getAccessToken();
-    return next({ headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    if (typeof window === "undefined") return next({ headers: {} });
+    const token = getAccessToken();
+    // The error arrives as a message only (see errorStatus.js); the status is
+    // read off the response it came in and put back on.
+    let status;
+    const noteStatus = async (...args) => {
+      const response = await fetch(...args);
+      status = response.status;
+      return response;
+    };
+    try {
+      return await next({ headers: token ? { Authorization: `Bearer ${token}` } : {}, fetch: noteStatus });
+    } catch (error) {
+      throw withStatus(error, status);
+    }
   })
-  .server(({ next }) => withGetBase44(next));
+  .server(({ next }) =>
+    withGetBase44(next).catch((error) => {
+      const status = httpStatusOf(error);
+      if (status) setResponseStatus(status);
+      throw error;
+    }),
+  );
 
 // Applied to every request by src/start.js, so a server route handler
 // (`server.handlers`) receives the same `context.getBase44()` as a server function.

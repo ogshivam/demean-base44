@@ -1719,5 +1719,18 @@
   "unsubInvalidTitle": "ही लिंक वैध नाही",
   "unsubInvalidBody": "ही अनसबस्क्राइब लिंक कालबाह्य झाली आहे किंवा आधीच वापरली गेली आहे. तरीही नको असलेले ईमेल येत असतील, तर सर्वात अलीकडच्या ईमेलमधील अनसबस्क्राइब लिंक उघडा.",
   "unsubErrorTitle": "आम्ही तुमची सदस्यता रद्द करू शकलो नाही",
-  "backToDemean": "Demean वर परत जा"
+  "backToDemean": "Demean वर परत जा",
+  "nothingRightNow": "आत्ता काही नाही.",
+  "nothingMoreToday": "आज आता आणखी काही नाही.",
+  "notSharedWithYou": "काळजीच्या ठिकाणाचा हा भाग अजून तुमच्यासोबत शेअर केलेला नाही. मालक हे बदलू शकतो.",
+  "obsMemoryConcern": "स्मरणशक्तीबद्दल काळजी",
+  "obsCommunication": "बोलणे कसे झाले",
+  "obsMood": "मनःस्थिती",
+  "obsSleep": "झोप",
+  "obsAppetite": "भूक",
+  "obsMobility": "हालचाल",
+  "obsFunctioning": "रोजची कामे कशी झाली",
+  "obsAssistance": "किती मदत लागली",
+  "activityRecentOnly": "अलीकडे काय बदलले याची छोटी यादी. संपूर्ण ऑडिट इतिहास तुमच्यासोबत शेअर केलेला नाही.",
+  "dateRangeFromTo": "{from} ते {to}"
 }

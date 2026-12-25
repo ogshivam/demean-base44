@@ -33,14 +33,14 @@ const FUNCTIONING_OPTIONS = [
 ];
 
 const OBSERVATION_FIELDS = [
-  ["memory_concern", "Memory concern"],
-  ["communication", "Communication"],
-  ["mood", "Mood"],
-  ["sleep", "Sleep"],
-  ["appetite", "Appetite"],
-  ["mobility", "Mobility"],
-  ["functioning", "Everyday functioning"],
-  ["assistance_needed", "Assistance needed"],
+  ["memory_concern", "obsMemoryConcern"],
+  ["communication", "obsCommunication"],
+  ["mood", "obsMood"],
+  ["sleep", "obsSleep"],
+  ["appetite", "obsAppetite"],
+  ["mobility", "obsMobility"],
+  ["functioning", "obsFunctioning"],
+  ["assistance_needed", "obsAssistance"],
 ];
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -124,7 +124,18 @@ function CareObservationsPage() {
   };
 
   if (activitiesQuery.isError || logsQuery.isError || observationsQuery.isError) {
-    return <QueryError retry={() => { activitiesQuery.refetch(); logsQuery.refetch(); observationsQuery.refetch(); }} />;
+    return (
+      <QueryError
+        error={activitiesQuery.error || logsQuery.error || observationsQuery.error}
+        retry={() => { activitiesQuery.refetch(); logsQuery.refetch(); observationsQuery.refetch(); }}
+      />
+    );
+  }
+
+  // Nothing is drawn until the reads have answered: the form used to appear,
+  // then be replaced by an error once the server refused, as if it had broken.
+  if (activitiesQuery.isLoading || logsQuery.isLoading || observationsQuery.isLoading) {
+    return <Skeleton className="h-96 rounded-3xl" />;
   }
 
   return (
@@ -144,8 +155,8 @@ function CareObservationsPage() {
           {OBSERVATION_FIELDS.map(([key, label]) => (
             <Input
               key={key}
-              placeholder={label}
-              aria-label={label}
+              placeholder={t(label)}
+              aria-label={t(label)}
               value={observation[key] || ""}
               onChange={(event) => setObservation((current) => ({ ...current, [key]: event.target.value }))}
               maxLength={300}
@@ -207,7 +218,7 @@ function CareObservationsPage() {
       <section className="space-y-3 rounded-3xl border border-border bg-card p-5">
         <h2 className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{t("consultationReport")}</h2>
         <p className="text-sm text-muted-foreground">
-          A dated summary for an appointment, covering the last 30 days: {from} to {to}. No scores, no diagnosis.
+          {t("consultationReportDescription")} {t("dateRangeFromTo", { from, to })}
         </p>
         <Button onClick={downloadReport} disabled={reportBusy}>
           {reportBusy ? <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" /> : null}

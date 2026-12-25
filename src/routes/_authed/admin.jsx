@@ -42,6 +42,12 @@ function AdminLayout() {
     }
   }, [data, isLoading, isAdmin, navigate]);
 
+  // `/admin` itself has no page: it rendered the navigation over an empty
+  // main. Platform is where every other entry point already sends an admin.
+  useEffect(() => {
+    if (isAdmin && pathname.replace(/\/$/, "") === "/admin") navigate({ to: "/admin/platform", replace: true });
+  }, [isAdmin, pathname, navigate]);
+
   if (isLoading) return <LoadingScreen label={t("checkingYourAccess")} />;
   if (!isAdmin) return <LoadingScreen label={t("thisAreaIsForAdministrators")} />;
 

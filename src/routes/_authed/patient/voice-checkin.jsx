@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_authed/patient/voice-checkin")({
 function PatientVoiceCheckInPage() {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["voice-checkin-setup"],
     queryFn: () => getVoiceCheckInSetup(),
   });
@@ -35,7 +35,7 @@ function PatientVoiceCheckInPage() {
     onError: () => setOptOutError(t("chatCouldNotBeChanged")),
   });
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
   if (isLoading || !data) {
     return (
       <div className="space-y-5 pt-2" aria-busy="true">

@@ -25,7 +25,7 @@ export default function CheckInCard({ initial }) {
   const queryClient = useQueryClient();
   // Today hands this card today's check-in with the rest of the day, so the
   // card does not open a request of its own just to learn it has nothing to show.
-  const { data, isError, refetch } = useQuery({
+  const { data, isError, error, refetch } = useQuery({
     queryKey: ["checkin"],
     queryFn: () => getCheckIn(),
     initialData: initial,
@@ -55,7 +55,7 @@ export default function CheckInCard({ initial }) {
     onError: () => toast.error(t("saveError")),
   });
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
 
   if (!data?.can_check_in) return null;
 

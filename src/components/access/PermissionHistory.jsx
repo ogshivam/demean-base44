@@ -26,9 +26,9 @@ function GrantLine({ row }) {
  */
 export default function PermissionHistory() {
   const { t } = useLanguage();
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["grant-history"], queryFn: () => listGrantHistory() });
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ["grant-history"], queryFn: () => listGrantHistory() });
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
 
   if (isLoading || !data) return <Skeleton className="h-32 rounded-2xl" />;
   if (!data.current.length && !data.history.length) return null;

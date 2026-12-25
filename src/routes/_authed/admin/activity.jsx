@@ -17,9 +17,9 @@ export const Route = createFileRoute("/_authed/admin/activity")({
 
 function PlatformActivityPage() {
   const { t } = useLanguage();
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["platform-events"], queryFn: () => listPlatformEvents() });
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ["platform-events"], queryFn: () => listPlatformEvents() });
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
 
   return (
     <div className="space-y-7">

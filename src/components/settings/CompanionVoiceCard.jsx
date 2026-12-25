@@ -16,7 +16,7 @@ import { useLanguage } from "@/lib/language";
 export default function CompanionVoiceCard() {
   const { t } = useLanguage();
   const queryClient = useQueryClient();
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["companion-voice"], queryFn: () => getCompanionVoiceSetup() });
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ["companion-voice"], queryFn: () => getCompanionVoiceSetup() });
 
   const toggle = useMutation({
     mutationFn: (enabled) => setCompanionVoiceEnabled({ data: { enabled } }),
@@ -36,7 +36,7 @@ export default function CompanionVoiceCard() {
     onError: (error) => toast.error(error?.message || t("couldNotBeChanged")),
   });
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
 
   if (isLoading || !data) return null;
 

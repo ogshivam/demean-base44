@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import Brand from "@/components/Brand";
@@ -14,6 +14,7 @@ import { createCareSpace } from "@/lib/fns/access";
 import { LanguageSelect, useLanguage } from "@/lib/language";
 import { ONBOARDING_DRAFT_FIELDS, canPersist, clearDraft, deviceStorage, readDraft, sweepDrafts, validateOnboarding, writeDraft } from "@/lib/localDraft";
 import { useSignOut } from "@/lib/useSignOut";
+import { clearOfflineCopies } from "@/lib/useOfflineCopy";
 
 const initial = {
   space_name: "",
@@ -28,7 +29,7 @@ const initial = {
 };
 
 /** Creating the first care space for one person. */
-export default function OnboardingForm({ user }) {
+export default function OnboardingForm({ user, additional = false }) {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -87,11 +88,19 @@ export default function OnboardingForm({ user }) {
           timezone: form.timezone,
           patient_email: form.patient_email.trim() || undefined,
           confirmed_authority: form.confirmed_authority,
+          additional: additional || undefined,
         },
       }),
     onSuccess: async () => {
       clearDraft(deviceStorage(), "onboarding", userId);
-      await queryClient.invalidateQueries();
+      if (additional) {
+        // The account now points at the new care space; nothing read from the
+        // previous one may survive into it. Same clearing as a switch.
+        clearOfflineCopies();
+        await queryClient.resetQueries();
+      } else {
+        await queryClient.invalidateQueries();
+      }
       navigate({ to: "/caregiver/dashboard", replace: true });
     },
     // What was typed stays on screen and in the draft, so a failed save costs
@@ -133,7 +142,14 @@ export default function OnboardingForm({ user }) {
         <Brand />
         {/* The first screen a family sees: the language is chosen here, not
             after they have filled in a form they could not comfortably read. */}
-        <LanguageSelect />
+        <div className="flex flex-wrap items-center gap-3">
+          {additional ? (
+            <Link to="/caregiver/dashboard" className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4">
+              {t("backCare")}
+            </Link>
+          ) : null}
+          <LanguageSelect />
+        </div>
       </header>
 
       <main className="mx-auto w-full max-w-4xl gutter-safe pb-[calc(5rem+env(safe-area-inset-bottom,0px))] sm:[--gutter:1.5rem]">

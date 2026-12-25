@@ -35,7 +35,7 @@ function PriorityPage() {
   const [draggingId, setDraggingId] = useState(null);
   const [dragOverQuadrant, setDragOverQuadrant] = useState(null);
 
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["priority"], queryFn: () => listPriority() });
+  const { data, isLoading, isError, error, refetch } = useQuery({ queryKey: ["priority"], queryFn: () => listPriority() });
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["priority"] });
@@ -114,7 +114,7 @@ function PriorityPage() {
     if (item) moveItem(item, quadrant);
   };
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={error} retry={refetch} />;
 
   if (isLoading || !data) {
     return (
