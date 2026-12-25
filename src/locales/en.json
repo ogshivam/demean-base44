@@ -45,7 +45,7 @@
   "noMemories": "There are no memories here yet.",
   "loadingMemories": "Looking for memories.",
   "loadingPeople": "Loading your list of people…",
-  "noPeople": "No one has been added yet.",
+  "noPeople": "Your list of people is empty.",
   "loadError": "We could not load this right now. Please try again.",
   "retry": "Try again",
   "opening": "Opening today’s plan…",
