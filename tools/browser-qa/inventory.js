@@ -18,7 +18,8 @@ if (fs.existsSync(dir)) {
     const data = JSON.parse(fs.readFileSync(file, "utf8"));
     for (const row of data.rows) {
       const entry = (evidence[row.route] ||= { widths: {}, langs: new Set(), defects: new Set(), fails: new Set() });
-      if (row.status === "PASS" && row.width) { (entry.widths[row.width] ||= new Set()).add(data.role); entry.langs.add(row.lang === "default" ? "en" : row.lang); }
+      // The language credited is the one the page was observed in, never the one asked for.
+      if (row.status === "PASS" && row.width) { (entry.widths[row.width] ||= new Set()).add(data.role); entry.langs.add(row.language ? row.language.effective || "en" : row.lang === "default" ? "en" : row.lang); }
       if (row.status === "DEFECT") entry.defects.add(row.reason.slice(0, 80));
       if (row.status === "FAIL" || row.status === "BLOCKED") entry.fails.add(row.reason.slice(0, 80));
     }
