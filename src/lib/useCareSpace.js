@@ -4,7 +4,11 @@ import { getBootstrap } from "@/lib/fns/access";
 export const bootstrapQuery = queryOptions({
   queryKey: ["bootstrap"],
   queryFn: () => getBootstrap(),
-  staleTime: 30_000,
+  // Every screen mounts this. It changes when a membership, a grant or the
+  // chosen care space changes - and switching care space resets every query -
+  // so it is re-read every five minutes, not on every other navigation. The
+  // server checks access on each call regardless of what this copy says.
+  staleTime: 300_000,
 });
 
 export function useCareSpace() {

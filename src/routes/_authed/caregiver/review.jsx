@@ -61,7 +61,7 @@ function ReviewPage() {
   });
 
   if (error) {
-    if (error.status !== 403) return <QueryError retry={refetch} />;
+    if (error.status !== 403) return <QueryError error={error} retry={refetch} />;
     return (
       <div className="space-y-6">
         <PageHeader title={t("stories")} />

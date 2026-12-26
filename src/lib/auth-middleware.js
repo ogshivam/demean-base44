@@ -23,15 +23,21 @@ export const authMiddleware = createMiddleware({ type: "function" })
     // The error arrives as a message only (see errorStatus.js); the status is
     // read off the response it came in and put back on.
     let status;
+    let retryAfter;
     const noteStatus = async (...args) => {
       const response = await fetch(...args);
       status = response.status;
+      retryAfter = Number(response.headers.get("Retry-After"));
       return response;
     };
     try {
       return await next({ headers: token ? { Authorization: `Bearer ${token}` } : {}, fetch: noteStatus });
     } catch (error) {
-      throw withStatus(error, status);
+      const failure = withStatus(error, status);
+      // How long the server asked for, so the screen waits that long instead
+      // of inviting another refused request.
+      if (failure instanceof Error && retryAfter > 0) failure.retryAfter = retryAfter;
+      throw failure;
     }
   })
   .server(({ next }) =>

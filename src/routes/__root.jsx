@@ -2,6 +2,7 @@ import { HeadContent, Outlet, Scripts, createRootRoute } from "@tanstack/react-r
 import { DefaultCatchBoundary } from "@/components/DefaultCatchBoundary";
 import { NotFound } from "@/components/NotFound";
 import { Toaster } from "@/components/ui/sonner";
+import RefreshNotice from "@/components/common/RefreshNotice";
 import { AuthProvider } from "@/lib/AuthContext";
 import { LanguageProvider } from "@/lib/language";
 import { Base44Scripts } from "base44:document";
@@ -39,6 +40,7 @@ function RootComponent() {
     <AuthProvider><LanguageProvider>
       <Outlet />
       <Toaster />
+      <RefreshNotice />
     </LanguageProvider></AuthProvider>
   );
 }

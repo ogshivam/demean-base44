@@ -41,7 +41,7 @@ export default function CompanionReminderDraftCard({ initial }) {
   const queryClient = useQueryClient();
   // Today brings any draft with the rest of the day; on other screens the card
   // still asks for itself.
-  const { data, isError, refetch } = useQuery({
+  const { data, isError, error: loadFailure, refetch } = useQuery({
     queryKey: ["reminder-drafts"],
     queryFn: () => listReminderDrafts(),
     initialData: initial,
@@ -101,7 +101,7 @@ export default function CompanionReminderDraftCard({ initial }) {
     onError: () => setError(t("reminderDraftSaveFailed")),
   });
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={loadFailure} retry={refetch} />;
 
   if (!data?.can_create || !draft) return null;
 

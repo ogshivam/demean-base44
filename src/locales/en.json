@@ -1739,5 +1739,10 @@
   "observationChangedElsewhere": "Someone else changed today's observation while you were writing. Their version is shown now; add your notes to it and save again.",
   "observationOnRecord": "Saved for today by {name}. Change anything and save to update it.",
   "updateTodaySObservation": "Update today's observation",
-  "earlierObservations": "Earlier observations"
+  "earlierObservations": "Earlier observations",
+  "busyForAMoment": "Demean needs a short pause before it can load this. Nothing is lost.",
+  "noConnectionRightNow": "There is no connection right now. Check the internet on this device, then try again.",
+  "retryInSeconds": "Try again in {count} seconds",
+  "refreshPaused": "Demean needs a short pause. You are seeing what was loaded a moment ago.",
+  "refreshFailedShowingEarlier": "This could not be refreshed. You are seeing what was loaded earlier."
 }

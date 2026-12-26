@@ -89,3 +89,28 @@ test("QA2-02: a save over somebody else's newer edit is noticed", () => {
   assert.equal(observationChangedSince(null, "2026-12-27T04:00:00Z"), false);
   assert.equal(observationChangedSince(existing, ""), false);
 });
+
+// QA2-03 / QA2-04 — refused and failed reads
+const { failureKind, keepsLoadedData, retryWaitSeconds } = await import("../src/lib/errorStatus.js");
+const failure = (status, extra = {}) => Object.assign(new Error("x"), status ? { status } : {}, extra);
+
+test("QA2-03: a rate limit, a dropped connection and a refusal are told apart", () => {
+  assert.equal(failureKind(failure(429)), "limited");
+  assert.equal(failureKind(new TypeError("Failed to fetch")), "unreachable");
+  assert.equal(failureKind(failure()), "failed");
+  assert.equal(failureKind(failure(403)), "denied");
+  assert.equal(failureKind(failure(500)), "failed");
+});
+
+test("QA2-03: the retry waits as long as the server asked, within reason", () => {
+  assert.equal(retryWaitSeconds(failure(429, { retryAfter: 7.2 })), 8);
+  assert.equal(retryWaitSeconds(failure(429, { retryAfter: 9999 })), 120);
+  assert.equal(retryWaitSeconds(failure(429)), 20);
+});
+
+test("QA2-03/04: loaded data survives a pause or an outage, never a refusal", () => {
+  for (const status of [429, 500, 503]) assert.equal(keepsLoadedData(failure(status)), true, String(status));
+  assert.equal(keepsLoadedData(failure()), true);
+  // Access withdrawn, signed out, or the record gone: it must leave the screen.
+  for (const status of [401, 403, 404]) assert.equal(keepsLoadedData(failure(status)), false, String(status));
+});

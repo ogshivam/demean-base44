@@ -1739,5 +1739,10 @@
   "observationChangedElsewhere": "आपके लिखते समय किसी और ने आज का अवलोकन बदल दिया। अब उनका संस्करण दिख रहा है; उसमें अपनी बातें जोड़ें और फिर से सहेजें।",
   "observationOnRecord": "आज के लिए {name} ने सहेजा है। कुछ भी बदलें और अपडेट करने के लिए सहेजें।",
   "updateTodaySObservation": "आज का अवलोकन अपडेट करें",
-  "earlierObservations": "पहले के अवलोकन"
+  "earlierObservations": "पहले के अवलोकन",
+  "busyForAMoment": "इसे खोलने से पहले Demean को थोड़ा रुकना होगा। कुछ भी खोया नहीं है।",
+  "noConnectionRightNow": "अभी कनेक्शन नहीं है। इस डिवाइस का इंटरनेट जाँचें, फिर दोबारा कोशिश करें।",
+  "retryInSeconds": "{count} सेकंड में दोबारा कोशिश करें",
+  "refreshPaused": "Demean को थोड़ा रुकना होगा। आप वही देख रहे हैं जो कुछ देर पहले खुला था।",
+  "refreshFailedShowingEarlier": "यह ताज़ा नहीं हो सका। आप वही देख रहे हैं जो पहले खुला था।"
 }
