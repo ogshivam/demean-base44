@@ -9,6 +9,8 @@ import PageHeader from "@/components/app/PageHeader";
 import EmptyState from "@/components/common/EmptyState";
 import CareSpaceSettings from "@/components/settings/CareSpaceSettings";
 import CompanionVoiceCard from "@/components/settings/CompanionVoiceCard";
+import NotificationPreferences from "@/components/notifications/NotificationPreferences";
+import NotificationSetup from "@/components/patient/NotificationSetup";
 import { Button } from "@/components/ui/button";
 import { leaveCareSpace } from "@/lib/fns/access";
 import { sendWeeklyFamilyUpdate } from "@/lib/fns/family-update";
@@ -72,6 +74,12 @@ function SettingsPage() {
         <h2 className="mb-4 font-display text-xl">{t("personalPreferences")}</h2>
         <LanguageSelect />
       </section>
+
+      {/* A caregiver's own phone. Help requests and "marked done" notices were
+          only ever sent to devices that had been set up, and the only place to
+          set one up was the patient's Today screen. */}
+      <NotificationSetup />
+      <NotificationPreferences />
 
       <CompanionVoiceCard />
 

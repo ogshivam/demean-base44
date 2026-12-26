@@ -1787,5 +1787,11 @@
   "previewReadOnly": "This is a preview of what {name} sees. The buttons are switched off here, so nothing is marked by accident.",
   "previewActOnBehalf": "Mark things on their behalf",
   "previewActingOnBehalf": "You are marking things on {name}’s behalf. Each one is recorded under your own name.",
-  "previewStopActing": "Back to preview only"
+  "previewStopActing": "Back to preview only",
+  "didTestArrive": "Did the test notification appear on this device?",
+  "yesItAppeared": "Yes, it appeared",
+  "noNothingAppeared": "No, nothing appeared",
+  "testNotArrivedHelp": "In this device's settings, check that notifications are allowed for this browser, that Do Not Disturb is off, and that battery saver is not stopping the browser. Then send another test.",
+  "testConfirmedOn": "A notification was last seen arriving on this device on {when}.",
+  "testNeverConfirmed": "Nobody has confirmed yet that a notification arrives on this device. Send a test to check."
 }
