@@ -1778,5 +1778,10 @@
   "patientSignInLivesUnder": "The patient’s own sign-in, their details and consent records live under",
   "onlyPlaceOnBoardChanges": "Only the card's place on the board changes.",
   "putOffTitleForHour": "Put off {title} for an hour",
-  "setAsideTitleToday": "Set aside {title} for today"
+  "setAsideTitleToday": "Set aside {title} for today",
+  "roleOwner": "Owner",
+  "rolePatient": "Person being cared for",
+  "inviteAccepted": "Accepted",
+  "inviteRevoked": "Withdrawn",
+  "inviteExpired": "Expired"
 }

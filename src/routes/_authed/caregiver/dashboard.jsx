@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/language";
 import QueryError from "@/components/common/QueryError";
 
+import { roleLabel } from "@/lib/labels";
 export const Route = createFileRoute("/_authed/caregiver/dashboard")({
   head: () => ({ meta: [{ title: "Overview — Demean" }] }),
   component: DashboardPage,
@@ -264,7 +265,7 @@ function DashboardPage() {
                 </span>
                 <span className="min-w-0 flex-1 truncate text-sm text-foreground">{person.full_name}</span>
                 <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium capitalize text-muted-foreground">
-                  {person.role}
+                  {roleLabel(t, person.role)}
                 </span>
               </li>
             ))}

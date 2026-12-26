@@ -16,6 +16,7 @@ import { DEFAULT_CAREGIVER_GRANTS } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/language";
 
+import { invitationStatusLabel, roleLabel } from "@/lib/labels";
 export const Route = createFileRoute("/_authed/caregiver/invitations")({
   head: () => ({ meta: [{ title: "Invitations — Demean" }] }),
   component: InvitationsPage,
@@ -217,11 +218,11 @@ function InvitationsPage() {
                     <span className="min-w-0 flex-1 truncate text-foreground">
                       {invitation.email}
                       <span className="ml-2 text-[11px] capitalize text-muted-foreground">
-                        {invitation.role || "caregiver"}
+                        {roleLabel(t, invitation.role || "caregiver")}
                       </span>
                     </span>
                     <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium capitalize ${STATUS_STYLE[invitation.status] || STATUS_STYLE.pending}`}>
-                      {invitation.status}
+                      {invitationStatusLabel(t, invitation.status)}
                     </span>
                     {invitation.status === "pending" && invitation.can_revoke ? (
                       <Button

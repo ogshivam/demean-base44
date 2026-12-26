@@ -22,7 +22,7 @@ export default function PersonCard({ person }) {
         <div className="min-w-0">
           <p className="break-words text-2xl font-medium text-foreground">{person.full_name}</p>
           <p className="mt-0.5 text-lg capitalize text-muted-foreground">
-            {person.relation || (person.role === "owner" ? "Family" : t("someoneClose"))}
+            {person.relation || (person.role === "owner" ? t("navGroupFamily") : t("someoneClose"))}
           </p>
         </div>
       </div>

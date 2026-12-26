@@ -1778,5 +1778,10 @@
   "patientSignInLivesUnder": "रुग्णाचे स्वतःचे साइन-इन, त्यांचा तपशील आणि संमतीच्या नोंदी इथे मिळतात:",
   "onlyPlaceOnBoardChanges": "फक्त बोर्डवरील कार्डची जागा बदलते.",
   "putOffTitleForHour": "{title} एका तासासाठी पुढे ढकला",
-  "setAsideTitleToday": "{title} आजसाठी बाजूला ठेवा"
+  "setAsideTitleToday": "{title} आजसाठी बाजूला ठेवा",
+  "roleOwner": "मालक",
+  "rolePatient": "ज्यांची काळजी घेतली जाते",
+  "inviteAccepted": "स्वीकारले",
+  "inviteRevoked": "मागे घेतले",
+  "inviteExpired": "मुदत संपली"
 }
