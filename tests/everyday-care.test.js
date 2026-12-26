@@ -114,3 +114,41 @@ test("QA2-03/04: loaded data survives a pause or an outage, never a refusal", ()
   // Access withdrawn, signed out, or the record gone: it must leave the screen.
   for (const status of [401, 403, 404]) assert.equal(keepsLoadedData(failure(status)), false, String(status));
 });
+
+// Unconfirmed-reminder follow-up
+const { reminderNeedsFollowUp } = await import("../src/lib/reminder-due.js");
+const today = { date: "2026-12-27", minutes: 9 * 60 };
+const delivered = (minutesAgo, extra = {}) => ({
+  active: true,
+  time_of_day: "08:00",
+  last_delivered_on: today.date,
+  delivery_claim_at: new Date(NOW - minutesAgo * 60000).toISOString(),
+  ...extra,
+});
+
+test("follow-up: the family is told 30 minutes after delivery, not before and not hours later", () => {
+  assert.equal(reminderNeedsFollowUp(delivered(29), today, NOW), false);
+  assert.equal(reminderNeedsFollowUp(delivered(30), today, NOW), true);
+  assert.equal(reminderNeedsFollowUp(delivered(179), today, NOW), true);
+  assert.equal(reminderNeedsFollowUp(delivered(180), today, NOW), false);
+});
+
+test("follow-up: the wait restarts when a postponed reminder comes back", () => {
+  // 08:00 reminder, put off, re-delivered at 08:30 (delivery_claim_at). At 08:50 it is 20 minutes old.
+  assert.equal(reminderNeedsFollowUp(delivered(20), today, NOW), false);
+  // Still postponed: nothing is owed yet.
+  assert.equal(reminderNeedsFollowUp(delivered(60, { snoozed_until: inMinutes(10) }), today, NOW), false);
+});
+
+test("follow-up: never for something done, set aside, not needing confirmation, or not delivered today", () => {
+  assert.equal(reminderNeedsFollowUp(delivered(60, { last_acknowledged_on: today.date }), today, NOW), false);
+  assert.equal(reminderNeedsFollowUp(delivered(60, { dismissed_on: today.date }), today, NOW), false);
+  assert.equal(reminderNeedsFollowUp(delivered(60, { requires_ack: false }), today, NOW), false);
+  assert.equal(reminderNeedsFollowUp(delivered(60, { last_delivered_on: "2026-12-26" }), today, NOW), false);
+  assert.equal(reminderNeedsFollowUp(delivered(60, { delivery_claim_at: "" }), today, NOW), false);
+  assert.equal(reminderNeedsFollowUp(delivered(60, { archived: true }), today, NOW), false);
+});
+
+test("follow-up: a reminder whose postponement has just ended is re-delivered first", () => {
+  assert.equal(reminderNeedsFollowUp(delivered(60, { snoozed_until: inMinutes(-1) }), today, NOW), false);
+});
