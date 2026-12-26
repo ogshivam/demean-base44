@@ -15,7 +15,8 @@ import { Image } from "@/components/ui/image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/AuthContext";
 import { formatDateLong } from "@/lib/datetime";
-import { acknowledgeReminder, snoozeReminder } from "@/lib/fns/reminders";
+import { acknowledgeReminder, dismissReminder, snoozeReminder } from "@/lib/fns/reminders";
+import { withEffectiveTimes, zonedClock } from "@/lib/dayBuckets";
 import GuidedRoutineView from "@/components/patient/routines/GuidedRoutineView";
 import { askForHelp, completeRoutine, saveGuidedStep, snoozeRoutine } from "@/lib/fns/routine-log";
 import { getToday, getTodayExtras } from "@/lib/fns/today";
@@ -127,6 +128,16 @@ function PatientTodayPage() {
     },
   });
 
+  const notToday = useMutation({
+    mutationFn: (item) => dismissReminder({ data: { reminder_id: item.id } }),
+    onSuccess: (_result, item) => {
+      setFailed(null);
+      setNote(`${item.title} — ${t("setAsideForToday")}`);
+      refresh();
+    },
+    onError: () => setNote(t("thatCouldNotBeSetAside")),
+  });
+
   const help = useMutation({
     mutationFn: (item) => askForHelp({ data: { label: item.title, kind: item.kind } }),
     // A 200 is not the same as somebody having been told. When the care space
@@ -182,7 +193,14 @@ function PatientTodayPage() {
   }
 
   const now = Date.now();
-  const timeline = [
+  // The device clock, read in the care space's time zone. The payload's own
+  // `minutes` is the moment it was loaded, which on a screen left open all day
+  // — or an offline copy — is hours ago.
+  const clock = zonedClock(now, data.timezone);
+  const minutes = clock?.minutes ?? data.minutes ?? 0;
+  // A saved copy from another day is not today's plan.
+  const outdated = !!clock && !!data.date && clock.date !== data.date;
+  const timeline = withEffectiveTimes([
     ...data.reminders.map((reminder) => ({
       key: `reminder-${reminder.id}`,
       kind: "reminder",
@@ -191,6 +209,7 @@ function PatientTodayPage() {
       note: reminder.note,
       time_of_day: reminder.time_of_day,
       done: reminder.acknowledged_today,
+      priority: reminder.priority,
       actionable: reminder.requires_ack !== false,
       canAct: !!data.can.acknowledge,
       snoozed_until: reminder.snoozed_until || "",
@@ -213,22 +232,18 @@ function PatientTodayPage() {
       guided: routine.guided === true,
       current_step: routine.current_step || 0,
     })),
-  ]
-    // A snoozed item used to be dropped from the list entirely, so "remind me
-    // later" made the card vanish with nothing in its place. It stays, marked,
-    // showing when it comes back.
-    .map((item) => ({
-      ...item,
-      resting: !!item.snoozed_until && new Date(item.snoozed_until).getTime() > now,
-    }));
+  // A snoozed item used to be dropped from the list entirely, so "remind me
+  // later" made the card vanish with nothing in its place. It stays, marked,
+  // showing when it comes back, and sorted to the time it comes back at.
+  ], minutes, now);
 
-  const busy = done.isPending || snooze.isPending || help.isPending;
+  const busy = done.isPending || snooze.isPending || help.isPending || notToday.isPending;
 
   return (
     <div className="space-y-8 pt-2">
       {live ? null : (
-        <p className="rounded-2xl border border-accent/40 bg-accent/[0.08] px-5 py-3 text-base leading-relaxed text-foreground/80">
-          {t("offlineNotice")}
+        <p role="status" className="rounded-2xl border border-accent/40 bg-accent/[0.08] px-5 py-3 text-base leading-relaxed text-foreground/80">
+          {t(outdated ? "savedFromAnotherDay" : "offlineNotice")}
         </p>
       )}
       <header>
@@ -256,12 +271,13 @@ function PatientTodayPage() {
         </h2>
         <DayTimeline
           items={timeline}
-          minutes={data.minutes ?? 0}
+          minutes={minutes}
           urls={urls}
           busy={busy}
           onDone={(item) => done.mutate(item)}
           onSnooze={(item) => snooze.mutate(item)}
           onHelp={(item) => help.mutate(item)}
+          onNotToday={data.can.acknowledge ? (item) => notToday.mutate(item) : undefined}
           onGuided={(item) => { help.reset(); setGuidedRoutine(item); }}
         />
 

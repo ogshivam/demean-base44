@@ -2,7 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { entityPages } from "@/lib/entity-pages";
-import { audit, fail, requireMember } from "@/lib/server/access.server";
+import { audit, fail, requireMember, zonedNow } from "@/lib/server/access.server";
+import { observationChangedSince, observationChanges, pickObservation } from "@/lib/observation-day";
 import { describeFunctioning } from "@/lib/functioning-summary";
 
 /**
@@ -44,6 +45,8 @@ const shapeObservation = (row) => ({
   context: row.context || "",
   created_by_name: row.created_by_name || "",
   created_date: row.created_date || "",
+  // What the form hands back on save, so a second person's edit is noticed.
+  stamp: row.updated_date || row.created_date || "",
 });
 
 export const listCareObservations = createServerFn({ method: "POST" })
@@ -63,7 +66,9 @@ export const listCareObservations = createServerFn({ method: "POST" })
     )) {
       items.push(shapeObservation(row));
     }
-    return { items };
+    // "Today" is the care space's day, not the browser's and not UTC's: before
+    // 05:30 in India the UTC date is still yesterday.
+    return { items, today: zonedNow(access.space.timezone || "UTC").date };
   });
 
 /** One observation entry per care space per day; saving again updates it. */
@@ -81,6 +86,8 @@ export const saveCareObservation = createServerFn({ method: "POST" })
       functioning: z.string().max(300).optional(),
       assistance_needed: z.string().max(300).optional(),
       context: z.string().max(1000).optional(),
+      loaded_stamp: z.string().max(40).optional(),
+      overwrite: z.boolean().optional(),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -88,35 +95,36 @@ export const saveCareObservation = createServerFn({ method: "POST" })
     const access = requireCaregiverAccess(await requireMember(base44, context.user, "observations", "create"));
     const db = base44.asServiceRole.entities;
 
-    const payload = {
-      memory_concern: (data.memory_concern || "").trim(),
-      communication: (data.communication || "").trim(),
-      mood: (data.mood || "").trim(),
-      sleep: (data.sleep || "").trim(),
-      appetite: (data.appetite || "").trim(),
-      mobility: (data.mobility || "").trim(),
-      functioning: (data.functioning || "").trim(),
-      assistance_needed: (data.assistance_needed || "").trim(),
-      context: (data.context || "").trim(),
-      created_by_name: access.member.full_name || access.member.email || "",
-    };
+    const changes = observationChanges(data);
 
-    const existing = (
-      await db.CareObservation.filter({ care_space_id: access.space.id, on_date: data.on_date }, { limit: 1 })
-    )[0];
+    // `filter` with options answers with a page, not a list. Reading `[0]` off
+    // the page always found nothing, so every save created another row.
+    const page = await db.CareObservation.filter(
+      { care_space_id: access.space.id, on_date: data.on_date },
+      { limit: 50 },
+    );
+    const existing = pickObservation(page.items || []);
 
+    if (!existing && !Object.values(changes).some(Boolean)) throw fail(400, "Write at least one observation first.");
+    // Somebody else saved this day after this form was opened. Their words are
+    // not silently replaced; the caller reloads, or says to overwrite.
+    if (!data.overwrite && observationChangedSince(existing, data.loaded_stamp)) {
+      throw fail(409, "This day's observation was changed by someone else. Reload to see it before saving.");
+    }
+
+    const author = { created_by_name: access.member.full_name || access.member.email || "" };
     const saved = existing
-      ? await db.CareObservation.update(existing.id, payload)
-      : await db.CareObservation.create({ care_space_id: access.space.id, on_date: data.on_date, ...payload });
+      ? await db.CareObservation.update(existing.id, { ...changes, ...author })
+      : await db.CareObservation.create({ care_space_id: access.space.id, on_date: data.on_date, ...changes, ...author });
 
     await audit(base44, access, {
       action: "care_observation.saved",
       resource_type: "care_observation",
       resource_id: saved.id,
-      summary: "A caregiver observation was recorded",
+      summary: existing ? "A caregiver observation was updated" : "A caregiver observation was recorded",
     });
 
-    return { entry: shapeObservation(saved) };
+    return { entry: shapeObservation(saved), updated: !!existing };
   });
 
 /** The small set of activities a caregiver has chosen to track, in order. */
@@ -206,6 +214,7 @@ export const listFunctioningLogs = createServerFn({ method: "POST" })
             on_date: row.on_date || "",
             status: row.status || "not_observed",
             note: row.note || "",
+            stamp: row.updated_date || row.created_date || "",
           });
         }
         return rows;
@@ -237,12 +246,11 @@ export const saveFunctioningLog = createServerFn({ method: "POST" })
     const activity = await db.FunctioningActivity.get(data.activity_id).catch(() => null);
     if (!activity || activity.care_space_id !== access.space.id) throw fail(404, "That activity could not be found.");
 
-    const existing = (
-      await db.FunctioningLog.filter(
-        { care_space_id: access.space.id, activity_id: data.activity_id, on_date: data.on_date },
-        { limit: 1 },
-      )
-    )[0];
+    const logPage = await db.FunctioningLog.filter(
+      { care_space_id: access.space.id, activity_id: data.activity_id, on_date: data.on_date },
+      { limit: 50 },
+    );
+    const existing = pickObservation(logPage.items || []);
 
     const payload = {
       status: data.status,

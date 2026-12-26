@@ -1732,5 +1732,12 @@
   "obsFunctioning": "Everyday functioning",
   "obsAssistance": "Assistance needed",
   "activityRecentOnly": "A short recent feed of what has changed. The full audit history has not been shared with you.",
-  "dateRangeFromTo": "{from} to {to}"
+  "dateRangeFromTo": "{from} to {to}",
+  "reminderForLater": "This is for {time}. You can mark it done nearer the time.",
+  "savedFromAnotherDay": "This is a saved copy from another day. Connect to the internet to see today’s plan.",
+  "observationUpdatedToday": "Today's observation updated.",
+  "observationChangedElsewhere": "Someone else changed today's observation while you were writing. Their version is shown now; add your notes to it and save again.",
+  "observationOnRecord": "Saved for today by {name}. Change anything and save to update it.",
+  "updateTodaySObservation": "Update today's observation",
+  "earlierObservations": "Earlier observations"
 }

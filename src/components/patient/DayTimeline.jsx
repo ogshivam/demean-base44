@@ -1,4 +1,4 @@
-import { BellRing, Check, HandHeart, Sunrise, Timer } from "lucide-react";
+import { BellRing, CalendarX, Check, HandHeart, Sunrise, Timer } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { formatInstantTime12, formatTime12 } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
@@ -11,8 +11,23 @@ import { bucketDay } from "@/lib/dayBuckets";
 // be reintroduced by anyone who trusted it.
 const SECTIONS = [{ key: "now" }, { key: "next" }, { key: "later" }];
 
-function DayItem({ item, url, busy, minutes, onDone, onSnooze, onHelp, onGuided }) {
+function DayItem({ item, url, busy, minutes, onDone, onSnooze, onHelp, onGuided, onNotToday }) {
   const { t } = useLanguage();
+  // A reminder too far ahead to be marked done: say when it is for, instead of
+  // offering "remind me later" for something that has not come round yet.
+  const notYet = item.kind === "reminder" && !canAcknowledgeAt(item.time_of_day, minutes);
+  const doneButton = item.actionable === false || notYet ? null : (
+    <button
+      type="button"
+      onClick={() => onDone(item)}
+      disabled={busy}
+      aria-label={`${t("doneAction")}: ${item.title}`}
+      className="mt-5 flex min-h-[4rem] w-full items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-xl font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+    >
+      <Check className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
+      {t("doneAction")}
+    </button>
+  );
   return (
     <li
       className={cn(
@@ -60,12 +75,31 @@ function DayItem({ item, url, busy, minutes, onDone, onSnooze, onHelp, onGuided 
           {t("done")}
         </p>
       ) : item.resting ? (
-        <p className="mt-4 text-lg font-medium text-muted-foreground">
-          {t("comingBackAt", { time: formatInstantTime12(item.snoozed_until) })}
-        </p>
-      ) : item.canAct === false ? null : (
         <>
-          {item.actionable === false || (item.kind === "reminder" && !canAcknowledgeAt(item.time_of_day, minutes)) ? null : item.guided ? (
+          <p className="mt-4 text-lg font-medium text-muted-foreground">
+            {t("comingBackAt", { time: formatInstantTime12(item.snoozed_until) })}
+          </p>
+          {/* Put off, then done after all: it can still be said so. */}
+          {item.canAct === false || item.guided ? null : doneButton}
+        </>
+      ) : item.canAct === false ? null : notYet ? (
+        <>
+          <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
+            {t("reminderForLater", { time: formatTime12(item.time_of_day) })}
+          </p>
+          <button
+            type="button"
+            onClick={() => onHelp(item)}
+            disabled={busy}
+            className="mt-3 flex min-h-[3.25rem] w-full items-center justify-center gap-2 rounded-2xl border border-border px-4 text-base font-medium text-foreground transition-colors hover:border-primary/40 disabled:opacity-60"
+          >
+            <HandHeart className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+            {t("askHelp")}
+          </button>
+        </>
+      ) : (
+        <>
+          {item.actionable === false ? null : item.guided ? (
             // Guided routines step through their own confirmation instead of
             // the one-tap "Done" button, so completion always goes through an
             // explicit, per-step screen.
@@ -79,16 +113,7 @@ function DayItem({ item, url, busy, minutes, onDone, onSnooze, onHelp, onGuided 
               {t("enterGuidedMode")}
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={() => onDone(item)}
-              disabled={busy}
-              aria-label={`${t("doneAction")}: ${item.title}`}
-              className="mt-5 flex min-h-[4rem] w-full items-center justify-center gap-2 rounded-2xl bg-primary px-6 text-xl font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
-            >
-              <Check className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
-              {t("doneAction")}
-            </button>
+            doneButton
           )}
           <div className="mt-2 grid grid-cols-2 gap-2">
             <button
@@ -110,13 +135,27 @@ function DayItem({ item, url, busy, minutes, onDone, onSnooze, onHelp, onGuided 
               {t("askHelp")}
             </button>
           </div>
+          {/* Declining is the person's own choice to make. It is not offered on
+              a reminder the family marked important, and it sets aside today
+              only — a repeating reminder is back on its next day. */}
+          {item.kind === "reminder" && item.priority !== "high" && onNotToday ? (
+            <button
+              type="button"
+              onClick={() => onNotToday(item)}
+              disabled={busy}
+              className="mt-2 flex min-h-[3.25rem] w-full items-center justify-center gap-2 rounded-2xl px-4 text-base font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-60"
+            >
+              <CalendarX className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+              {t("vcNotToday")}
+            </button>
+          ) : null}
         </>
       )}
     </li>
   );
 }
 
-export default function DayTimeline({ items, minutes, urls = {}, busy = false, onDone, onSnooze, onHelp, onGuided }) {
+export default function DayTimeline({ items, minutes, urls = {}, busy = false, onDone, onSnooze, onHelp, onGuided, onNotToday }) {
   const { t } = useLanguage();
   if (!items.length) {
     return (
@@ -153,6 +192,7 @@ export default function DayTimeline({ items, minutes, urls = {}, busy = false, o
                   onSnooze={onSnooze}
                   onHelp={onHelp}
                   onGuided={onGuided}
+                  onNotToday={onNotToday}
                 />
               ))}
             </ul>

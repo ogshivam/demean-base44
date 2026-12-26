@@ -1732,5 +1732,12 @@
   "obsFunctioning": "रोज़मर्रा के काम कैसे हुए",
   "obsAssistance": "कितनी मदद लगी",
   "activityRecentOnly": "हाल में जो बदला उसकी छोटी सूची। पूरा ऑडिट इतिहास आपके साथ साझा नहीं किया गया है।",
-  "dateRangeFromTo": "{from} से {to} तक"
+  "dateRangeFromTo": "{from} से {to} तक",
+  "reminderForLater": "यह {time} के लिए है। समय पास आने पर आप इसे पूरा हुआ बता सकते हैं।",
+  "savedFromAnotherDay": "यह किसी और दिन की सहेजी हुई प्रति है। आज की योजना देखने के लिए इंटरनेट से जुड़ें।",
+  "observationUpdatedToday": "आज का अवलोकन अपडेट हो गया।",
+  "observationChangedElsewhere": "आपके लिखते समय किसी और ने आज का अवलोकन बदल दिया। अब उनका संस्करण दिख रहा है; उसमें अपनी बातें जोड़ें और फिर से सहेजें।",
+  "observationOnRecord": "आज के लिए {name} ने सहेजा है। कुछ भी बदलें और अपडेट करने के लिए सहेजें।",
+  "updateTodaySObservation": "आज का अवलोकन अपडेट करें",
+  "earlierObservations": "पहले के अवलोकन"
 }
