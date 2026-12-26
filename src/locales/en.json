@@ -1783,5 +1783,9 @@
   "rolePatient": "Person being cared for",
   "inviteAccepted": "Accepted",
   "inviteRevoked": "Withdrawn",
-  "inviteExpired": "Expired"
+  "inviteExpired": "Expired",
+  "previewReadOnly": "This is a preview of what {name} sees. The buttons are switched off here, so nothing is marked by accident.",
+  "previewActOnBehalf": "Mark things on their behalf",
+  "previewActingOnBehalf": "You are marking things on {name}’s behalf. Each one is recorded under your own name.",
+  "previewStopActing": "Back to preview only"
 }

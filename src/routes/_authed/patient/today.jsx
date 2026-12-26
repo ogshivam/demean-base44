@@ -91,6 +91,14 @@ function PatientTodayPage() {
   const [note, setNote] = useState("");
   const [failed, setFailed] = useState(null);
   const [guidedRoutine, setGuidedRoutine] = useState(null);
+  // A caregiver opening this screen is looking at it, not using it. Their
+  // account may mark things done, so every button here used to work for them
+  // and a tap while showing someone the screen recorded a tablet as taken.
+  // The preview is read-only until they say, in so many words, that they are
+  // acting for the person; what they then do is recorded under their own name.
+  const preview = !!bootstrap?.membership && bootstrap.membership.role !== "patient";
+  const [onBehalf, setOnBehalf] = useState(false);
+  const mayAct = !preview || onBehalf;
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["today"] });
 
@@ -211,7 +219,7 @@ function PatientTodayPage() {
       done: reminder.acknowledged_today,
       priority: reminder.priority,
       actionable: reminder.requires_ack !== false,
-      canAct: !!data.can.acknowledge,
+      canAct: mayAct && !!data.can.acknowledge,
       snoozed_until: reminder.snoozed_until || "",
       steps: [],
       cue: null,
@@ -225,7 +233,7 @@ function PatientTodayPage() {
       time_of_day: routine.time_of_day,
       done: routine.done_today,
       actionable: true,
-      canAct: !!data.can.routines,
+      canAct: mayAct && !!data.can.routines,
       snoozed_until: routine.snoozed_until || "",
       steps: routine.steps,
       cue: routine.cue,
@@ -246,6 +254,16 @@ function PatientTodayPage() {
           {t(outdated ? "savedFromAnotherDay" : "offlineNotice")}
         </p>
       )}
+      {preview ? (
+        <div role="status" data-preview={onBehalf ? "acting" : "read-only"} className="rounded-2xl border border-border bg-secondary/50 px-5 py-4">
+          <p className="text-base leading-relaxed text-foreground">
+            {t(onBehalf ? "previewActingOnBehalf" : "previewReadOnly", { name: data.patient.preferred_name || t("yourPersonFallback") })}
+          </p>
+          <Button variant="outline" className="mt-3 min-h-11 rounded-xl" onClick={() => setOnBehalf((value) => !value)}>
+            {t(onBehalf ? "previewStopActing" : "previewActOnBehalf")}
+          </Button>
+        </div>
+      ) : null}
       <header>
         <p className="text-lg font-medium text-muted-foreground">{formatDateLong(new Date(), data.timezone, language)}</p>
         <h1 className="mt-2 font-display text-3xl leading-tight text-foreground sm:text-4xl">
@@ -277,7 +295,7 @@ function PatientTodayPage() {
           onDone={(item) => done.mutate(item)}
           onSnooze={(item) => snooze.mutate(item)}
           onHelp={(item) => help.mutate(item)}
-          onNotToday={data.can.acknowledge ? (item) => notToday.mutate(item) : undefined}
+          onNotToday={mayAct && data.can.acknowledge ? (item) => notToday.mutate(item) : undefined}
           onGuided={(item) => { help.reset(); setGuidedRoutine(item); }}
         />
 

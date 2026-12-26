@@ -1783,5 +1783,9 @@
   "rolePatient": "जिनकी देखभाल हो रही है",
   "inviteAccepted": "स्वीकार किया",
   "inviteRevoked": "वापस लिया गया",
-  "inviteExpired": "समय समाप्त"
+  "inviteExpired": "समय समाप्त",
+  "previewReadOnly": "यह इस बात की झलक है कि {name} को क्या दिखता है। यहाँ बटन बंद हैं, ताकि गलती से कुछ दर्ज न हो।",
+  "previewActOnBehalf": "उनकी ओर से दर्ज करें",
+  "previewActingOnBehalf": "आप {name} की ओर से दर्ज कर रहे हैं। हर बात आपके अपने नाम से दर्ज होती है।",
+  "previewStopActing": "केवल झलक पर लौटें"
 }
