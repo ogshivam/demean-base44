@@ -33,4 +33,3 @@
 - The follow-up notice shares the "When someone asks for help" preference; a caregiver who switched that off gets neither.
 - A 45-minute early acknowledgement is a behaviour change to a rule that had a test pinning the old behaviour.
 - Keeping loaded data after a failed refresh relies on one notice to say it is stale; screens do not show a per-screen "last updated".
-- Other `{ limit: 1 }` reads may share the paged-result bug found in observations.

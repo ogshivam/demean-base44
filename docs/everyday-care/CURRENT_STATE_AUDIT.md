@@ -21,7 +21,7 @@ Read from the code on `main` at `c5f8f92`. Not a live test.
 | Push delivery | The workspace has had zero push subscriptions. Delivery has never been observed on hardware. | P0, open |
 | Scheduled workflows | Defined in the repo. Whether they run in production has not been evidenced. | P0, open |
 | Notification failure reasons | `usePushNotifications.js` holds about ten English sentences shown to users. | P1, open |
-| Paged filter misuse | `filter(query, options)` returns a page; `[0]` on it is always undefined. Fixed in observations. `access.js:981`, `insights.js:68`, `engagement.js:150/175`, `notifications.js:50` use `{ limit: 1 }` and were not each re-read. | P1, open |
+| Paged filter misuse | `filter(query, options)` returns a page; `[0]` on it is always undefined. This was the observations bug. The other seven single-row reads (`access.js`, `insights.js`, `engagement.js`, `notifications.js`, `today-payload.server.js`, `companion-schedule.server.js`) were read and all use `.items?.[0]` correctly. | P0, fixed |
 | Server messages | `fail()` messages and notification titles are English and reach the screen through `error.message`. | P2, open |
 | Export | Download and archive contents never verified. | P0, open |
 | Session expiry | Only two forms keep a draft. | P1, open |
