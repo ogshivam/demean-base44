@@ -54,7 +54,7 @@ export default function PermissionHistory() {
       {data.history.length ? (
         <details className="rounded-2xl border border-border/70 bg-secondary/30 px-5 py-3">
           <summary className="cursor-pointer text-sm text-muted-foreground">
-            Previous permissions ({data.history.length})
+            {t("previousPermissionsCount", { count: data.history.length })}
           </summary>
           <ul className="mt-2 divide-y divide-border/60">
             {data.history.map((row) => (

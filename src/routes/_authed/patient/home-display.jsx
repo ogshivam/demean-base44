@@ -6,7 +6,7 @@ import CompanionCallCard from "@/components/patient/CompanionCallCard";
 import { Image } from "@/components/ui/image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/AuthContext";
-import { nowAndNext } from "@/lib/dayBuckets";
+import { effectiveTime, nowAndNext, withEffectiveTimes, zonedClock } from "@/lib/dayBuckets";
 import { formatDateLong, formatInstantTime12, formatTime12 } from "@/lib/datetime";
 import { getHelpAndContacts } from "@/lib/fns/contacts";
 import { getToday } from "@/lib/fns/today";
@@ -101,14 +101,18 @@ function HomeDisplayPage() {
     );
   }
 
-  const minutes = data.minutes ?? 0;
-  const items = [
+  // The clock on the wall, not the minute the plan was loaded at.
+  const clock = zonedClock(now, data.timezone);
+  const minutes = clock?.minutes ?? data.minutes ?? 0;
+  // A plan loaded on another day is not shown as today's.
+  const outdated = !!clock && !!data.date && clock.date !== data.date;
+  const items = outdated ? [] : withEffectiveTimes([
     ...data.reminders.map((reminder) => ({ ...reminder, kind: "reminder", title: reminder.title, done: reminder.acknowledged_today })),
     ...(data.routines || []).map((routine) => ({ ...routine, kind: "routine", title: routine.name, done: routine.done_today })),
-  ];
+  ], minutes, now.getTime());
   const { current: currentThing, upcoming: nextThing, anything } = nowAndNext(items, minutes);
   // "Nothing is planned for today" is only true of an empty day.
-  const nothing = t(anything ? "nothingRightNow" : "nothingPlanned");
+  const nothing = t(outdated ? "savedFromAnotherDay" : anything ? "nothingRightNow" : "nothingPlanned");
 
   return (
     <div className="space-y-6 pt-2" data-home-display="true">
@@ -148,7 +152,7 @@ function HomeDisplayPage() {
             <div className="rounded-3xl border border-border bg-card px-6 py-7 sm:px-7 sm:py-8">
               <p className="text-lg font-semibold uppercase tracking-wide text-muted-foreground">{t("next")}</p>
               <p className="mt-3 text-3xl font-medium leading-snug text-foreground md:text-4xl">
-                {nextThing ? `${formatTime12(nextThing.time_of_day)} · ${nextThing.title}` : t(anything ? "nothingMoreToday" : "nothingPlanned")}
+                {nextThing ? `${formatTime12(effectiveTime(nextThing))} · ${nextThing.title}` : outdated ? "" : t(anything ? "nothingMoreToday" : "nothingPlanned")}
               </p>
             </div>
           </section>

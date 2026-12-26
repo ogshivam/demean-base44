@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Heart, Images, MessageCircle, Mic, MonitorSmartphone } from "lucide-react";
+import { Heart, Images, Mic, MonitorSmartphone, Puzzle, Sparkles } from "lucide-react";
 import CheckInCard from "@/components/patient/CheckInCard";
 import CompanionCallCard from "@/components/patient/CompanionCallCard";
 import CompanionReminderDraftCard from "@/components/patient/CompanionReminderDraftCard";
@@ -15,7 +15,8 @@ import { Image } from "@/components/ui/image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/AuthContext";
 import { formatDateLong } from "@/lib/datetime";
-import { acknowledgeReminder, snoozeReminder } from "@/lib/fns/reminders";
+import { acknowledgeReminder, dismissReminder, snoozeReminder } from "@/lib/fns/reminders";
+import { withEffectiveTimes, zonedClock } from "@/lib/dayBuckets";
 import GuidedRoutineView from "@/components/patient/routines/GuidedRoutineView";
 import { askForHelp, completeRoutine, saveGuidedStep, snoozeRoutine } from "@/lib/fns/routine-log";
 import { getToday, getTodayExtras } from "@/lib/fns/today";
@@ -90,6 +91,14 @@ function PatientTodayPage() {
   const [note, setNote] = useState("");
   const [failed, setFailed] = useState(null);
   const [guidedRoutine, setGuidedRoutine] = useState(null);
+  // A caregiver opening this screen is looking at it, not using it. Their
+  // account may mark things done, so every button here used to work for them
+  // and a tap while showing someone the screen recorded a tablet as taken.
+  // The preview is read-only until they say, in so many words, that they are
+  // acting for the person; what they then do is recorded under their own name.
+  const preview = !!bootstrap?.membership && bootstrap.membership.role !== "patient";
+  const [onBehalf, setOnBehalf] = useState(false);
+  const mayAct = !preview || onBehalf;
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["today"] });
 
@@ -125,6 +134,16 @@ function PatientTodayPage() {
       setNote("");
       setFailed({ item, action: "snooze" });
     },
+  });
+
+  const notToday = useMutation({
+    mutationFn: (item) => dismissReminder({ data: { reminder_id: item.id } }),
+    onSuccess: (_result, item) => {
+      setFailed(null);
+      setNote(`${item.title} — ${t("setAsideForToday")}`);
+      refresh();
+    },
+    onError: () => setNote(t("thatCouldNotBeSetAside")),
   });
 
   const help = useMutation({
@@ -182,7 +201,14 @@ function PatientTodayPage() {
   }
 
   const now = Date.now();
-  const timeline = [
+  // The device clock, read in the care space's time zone. The payload's own
+  // `minutes` is the moment it was loaded, which on a screen left open all day
+  // — or an offline copy — is hours ago.
+  const clock = zonedClock(now, data.timezone);
+  const minutes = clock?.minutes ?? data.minutes ?? 0;
+  // A saved copy from another day is not today's plan.
+  const outdated = !!clock && !!data.date && clock.date !== data.date;
+  const timeline = withEffectiveTimes([
     ...data.reminders.map((reminder) => ({
       key: `reminder-${reminder.id}`,
       kind: "reminder",
@@ -191,8 +217,9 @@ function PatientTodayPage() {
       note: reminder.note,
       time_of_day: reminder.time_of_day,
       done: reminder.acknowledged_today,
+      priority: reminder.priority,
       actionable: reminder.requires_ack !== false,
-      canAct: !!data.can.acknowledge,
+      canAct: mayAct && !!data.can.acknowledge,
       snoozed_until: reminder.snoozed_until || "",
       steps: [],
       cue: null,
@@ -206,31 +233,37 @@ function PatientTodayPage() {
       time_of_day: routine.time_of_day,
       done: routine.done_today,
       actionable: true,
-      canAct: !!data.can.routines,
+      canAct: mayAct && !!data.can.routines,
       snoozed_until: routine.snoozed_until || "",
       steps: routine.steps,
       cue: routine.cue,
       guided: routine.guided === true,
       current_step: routine.current_step || 0,
     })),
-  ]
-    // A snoozed item used to be dropped from the list entirely, so "remind me
-    // later" made the card vanish with nothing in its place. It stays, marked,
-    // showing when it comes back.
-    .map((item) => ({
-      ...item,
-      resting: !!item.snoozed_until && new Date(item.snoozed_until).getTime() > now,
-    }));
+  // A snoozed item used to be dropped from the list entirely, so "remind me
+  // later" made the card vanish with nothing in its place. It stays, marked,
+  // showing when it comes back, and sorted to the time it comes back at.
+  ], minutes, now);
 
-  const busy = done.isPending || snooze.isPending || help.isPending;
+  const busy = done.isPending || snooze.isPending || help.isPending || notToday.isPending;
 
   return (
     <div className="space-y-8 pt-2">
       {live ? null : (
-        <p className="rounded-2xl border border-accent/40 bg-accent/[0.08] px-5 py-3 text-base leading-relaxed text-foreground/80">
-          {t("offlineNotice")}
+        <p role="status" className="rounded-2xl border border-accent/40 bg-accent/[0.08] px-5 py-3 text-base leading-relaxed text-foreground/80">
+          {t(outdated ? "savedFromAnotherDay" : "offlineNotice")}
         </p>
       )}
+      {preview ? (
+        <div role="status" data-preview={onBehalf ? "acting" : "read-only"} className="rounded-2xl border border-border bg-secondary/50 px-5 py-4">
+          <p className="text-base leading-relaxed text-foreground">
+            {t(onBehalf ? "previewActingOnBehalf" : "previewReadOnly", { name: data.patient.preferred_name || t("yourPersonFallback") })}
+          </p>
+          <Button variant="outline" className="mt-3 min-h-11 rounded-xl" onClick={() => setOnBehalf((value) => !value)}>
+            {t(onBehalf ? "previewStopActing" : "previewActOnBehalf")}
+          </Button>
+        </div>
+      ) : null}
       <header>
         <p className="text-lg font-medium text-muted-foreground">{formatDateLong(new Date(), data.timezone, language)}</p>
         <h1 className="mt-2 font-display text-3xl leading-tight text-foreground sm:text-4xl">
@@ -256,12 +289,13 @@ function PatientTodayPage() {
         </h2>
         <DayTimeline
           items={timeline}
-          minutes={data.minutes ?? 0}
+          minutes={minutes}
           urls={urls}
           busy={busy}
           onDone={(item) => done.mutate(item)}
           onSnooze={(item) => snooze.mutate(item)}
           onHelp={(item) => help.mutate(item)}
+          onNotToday={mayAct && data.can.acknowledge ? (item) => notToday.mutate(item) : undefined}
           onGuided={(item) => { help.reset(); setGuidedRoutine(item); }}
         />
 
@@ -366,11 +400,18 @@ function PatientTodayPage() {
           that remain are the only route to them from here. */}
       <section className="grid gap-4 sm:grid-cols-2">
         <Link
-          to="/patient/companion"
+          to="/patient/moments"
           className="flex min-h-[5.5rem] items-center gap-4 rounded-3xl border border-border bg-card px-6 py-5 text-xl font-medium text-foreground transition-colors hover:border-primary/30 sm:col-span-2"
         >
-          <MessageCircle className="h-7 w-7 text-primary" strokeWidth={1.6} />
-          {t("askLife")}
+          <Sparkles className="h-7 w-7 text-primary" strokeWidth={1.6} />
+          {t("moments")}
+        </Link>
+        <Link
+          to="/patient/activities"
+          className="flex min-h-[5.5rem] items-center gap-4 rounded-3xl border border-border bg-card px-6 py-5 text-xl font-medium text-foreground transition-colors hover:border-primary/30 sm:col-span-2"
+        >
+          <Puzzle className="h-7 w-7 text-primary" strokeWidth={1.6} />
+          {t("activities")}
         </Link>
         <Link
           to="/patient/voice-checkin"

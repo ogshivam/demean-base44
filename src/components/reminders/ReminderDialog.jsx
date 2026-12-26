@@ -223,9 +223,9 @@ export default function ReminderDialog({ open, onOpenChange, reminder = null, de
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="days">days apart</SelectItem>
-                    <SelectItem value="weeks">weeks apart</SelectItem>
-                    <SelectItem value="months">months apart</SelectItem>
+                    <SelectItem value="days">{t("intervalDaysApart")}</SelectItem>
+                    <SelectItem value="weeks">{t("intervalWeeksApart")}</SelectItem>
+                    <SelectItem value="months">{t("intervalMonthsApart")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

@@ -189,7 +189,7 @@ function RemindersPage() {
         onOpenChange={(open) => !open && setPendingDelete(null)}
         title={t("archiveThisReminder")}
         description={t("itStopsAppearingOnTheToday")}
-        confirmLabel="Archive reminder"
+        confirmLabel={t("archiveReminder")}
         onConfirm={() => removal.mutateAsync(pendingDelete.id)}
       />
     </div>
@@ -243,7 +243,7 @@ function ReminderGroup({ title, reminders, data, onEdit, onDelete, onToggle, onS
                     size="icon"
                     className="rounded-full"
                     onClick={() => onSnooze(reminder)}
-                    aria-label={`Put off ${reminder.title} for an hour`}
+                    aria-label={t("putOffTitleForHour", { title: reminder.title })}
                     title={t("putOffForAnHour")}
                   >
                     <Clock className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
@@ -253,7 +253,7 @@ function ReminderGroup({ title, reminders, data, onEdit, onDelete, onToggle, onS
                     size="icon"
                     className="rounded-full text-muted-foreground"
                     onClick={() => onDismiss(reminder)}
-                    aria-label={`Set aside ${reminder.title} for today`}
+                    aria-label={t("setAsideTitleToday", { title: reminder.title })}
                     title={t("vcNotToday")}
                   >
                     <CalendarX className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />

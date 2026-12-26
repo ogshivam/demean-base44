@@ -61,7 +61,7 @@ export default function PatientLoginCard({ currentEmail }) {
             </Button>
           </form>
           {currentEmail ? (
-            <p className="mt-2 text-xs text-muted-foreground">Currently set to {currentEmail}.</p>
+            <p className="mt-2 text-xs text-muted-foreground">{t("currentlySetTo", { email: currentEmail })}</p>
           ) : null}
         </div>
       </div>

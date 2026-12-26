@@ -331,7 +331,7 @@ export default function MemoryFormDialog({ open, onOpenChange, memory = null, as
               <Label htmlFor="memory-tags">{t("tags")}</Label>
               <Input id="memory-tags" value={form.tags} onChange={set("tags")} placeholder={t("gardenFamily")} />
               {tagSuggestions.length ? (
-                <p className="truncate text-xs text-muted-foreground">Used before: {tagSuggestions.slice(0, 6).join(", ")}</p>
+                <p className="truncate text-xs text-muted-foreground">{t("usedBeforeList", { list: tagSuggestions.slice(0, 6).join(", ") })}</p>
               ) : null}
             </div>
           </div>

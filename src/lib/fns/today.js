@@ -8,7 +8,7 @@ import {
   readNotificationPreferences,
   readReminderDrafts,
 } from "@/lib/server/today-payload.server";
-import { occursOn } from "@/lib/recurrence";
+import { isSnoozed, occursOn } from "@/lib/recurrence";
 import { pickRoutineLog } from "@/lib/routine-log-pick";
 import { reminderDeliveryUnconfirmed } from "@/lib/reminder-due";
 import { canOpenCaregiverDashboard, canOpenPatientToday } from "@/lib/permissions";
@@ -291,6 +291,10 @@ export const getCaregiverDashboard = createServerFn({ method: "POST" })
           time_of_day: reminder.time_of_day,
           priority: reminder.priority || "normal",
           acknowledged_today: reminder.last_acknowledged_on === now.date,
+          // Set aside for today, or put off until a time still ahead: neither
+          // is "waiting", and the overview said "waiting" for both.
+          dismissed_today: reminder.dismissed_on === now.date,
+          snoozed_until: isSnoozed(reminder) ? reminder.snoozed_until : "",
           delivery_unconfirmed: reminderDeliveryUnconfirmed(reminder, now),
         }))
         .sort((a, b) => a.time_of_day.localeCompare(b.time_of_day)),

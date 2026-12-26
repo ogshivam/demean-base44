@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Activity, Archive, BellRing, Download, Eye, HandHeart, Heart, HeartPulse, History, Images, Inbox, LayoutDashboard, ListChecks, LogOut, Mail, Menu, Mic, PhoneCall, Search, Settings, Sunrise, TrendingUp, UserRound, Users } from "lucide-react";
+import { Activity, Archive, BellRing, ClipboardList, Download, Eye, HandHeart, Heart, HeartPulse, History, Images, Inbox, LayoutDashboard, ListChecks, LogOut, Mail, Menu, Mic, PhoneCall, Search, Settings, Sunrise, TrendingUp, UserRound, Users } from "lucide-react";
 import Brand from "@/components/Brand";
 import SpaceSwitcher from "@/components/app/SpaceSwitcher";
 import { Button } from "@/components/ui/button";
@@ -21,39 +21,46 @@ import { useLanguage } from "@/lib/language";
  * labelKey rather than a literal t() call: the headings are rendered in a loop,
  * so the key travels with the group it names.
  */
+// Five places a caregiver goes, in the order of a day - what needs me now,
+// what is planned, what we remember, who is involved, how things have been -
+// and Settings for everything that is set once. Every screen that existed
+// still exists at the same address; only the heading it sits under moved.
 const GROUPS = [
-  { key: "overview", labelKey: "overview" },
-  { key: "daily", labelKey: "navGroupDailyCare" },
+  { key: "today", labelKey: "today" },
+  { key: "plan", labelKey: "navGroupPlan" },
   { key: "memories", labelKey: "caregiverMemories" },
   { key: "family", labelKey: "navGroupFamily" },
-  { key: "insights", labelKey: "navGroupInsights" },
+  { key: "reports", labelKey: "navGroupReports" },
   { key: "manage", labelKey: "navGroupManage" },
 ];
 
 function navItemsFor(membership) {
   return [
-    { to: "/caregiver/dashboard", labelKey: "overview", group: "overview", icon: LayoutDashboard, show: true },
+    { to: "/caregiver/dashboard", labelKey: "overview", group: "today", icon: LayoutDashboard, show: true },
     { to: "/caregiver/search", labelKey: "search", group: "memories", icon: Search, show: can(membership, "memories", "view") },
     { to: "/caregiver/memories", labelKey: "memories", group: "memories", icon: Images, show: can(membership, "memories", "view") },
     { to: "/caregiver/review", labelKey: "stories", group: "memories", icon: Inbox, show: can(membership, "stories", "review") },
-    { to: "/caregiver/reminders", labelKey: "reminders", group: "daily", icon: BellRing, show: can(membership, "reminders", "view") },
-    { to: "/caregiver/routines", labelKey: "routines", group: "daily", icon: Sunrise, show: can(membership, "routines", "view") },
-    { to: "/caregiver/priority", labelKey: "priority", group: "daily", icon: ListChecks, show: can(membership, "priority", "view") },
-    { to: "/caregiver/responsibilities", labelKey: "responsibilities", group: "daily", icon: HandHeart, show: true },
-    { to: "/caregiver/checkins", label: "Check-ins", labelKey: "checkins", group: "daily", icon: Heart, show: can(membership, "checkins", "view") },
-    { to: "/caregiver/voice-checkins", labelKey: "chats", group: "daily", icon: Mic, show: can(membership, "checkins", "view") },
-    { to: "/caregiver/engagement", labelKey: "engagement", group: "insights", icon: Activity, show: can(membership, "checkins", "view") },
-    { to: "/caregiver/trends", labelKey: "trends", group: "insights", icon: TrendingUp, show: can(membership, "checkins", "view") },
+    { to: "/caregiver/reminders", labelKey: "reminders", group: "plan", icon: BellRing, show: can(membership, "reminders", "view") },
+    { to: "/caregiver/routines", labelKey: "routines", group: "plan", icon: Sunrise, show: can(membership, "routines", "view") },
+    { to: "/caregiver/priority", labelKey: "priority", group: "plan", icon: ListChecks, show: can(membership, "priority", "view") },
+    { to: "/caregiver/responsibilities", labelKey: "responsibilities", group: "plan", icon: HandHeart, show: true },
+    { to: "/caregiver/checkins", label: "Check-ins", labelKey: "checkins", group: "reports", icon: Heart, show: can(membership, "checkins", "view") },
+    { to: "/caregiver/voice-checkins", labelKey: "chats", group: "reports", icon: Mic, show: can(membership, "checkins", "view") },
+    // This screen had no entry anywhere: it could only be reached by typing its
+    // address. It is still shown only to someone the observations are shared with.
+    { to: "/caregiver/care-observations", labelKey: "careObservations", group: "reports", icon: ClipboardList, show: membership?.role !== "patient" && can(membership, "observations", "view") },
+    { to: "/caregiver/engagement", labelKey: "engagement", group: "reports", icon: Activity, show: can(membership, "checkins", "view") },
+    { to: "/caregiver/trends", labelKey: "trends", group: "reports", icon: TrendingUp, show: can(membership, "checkins", "view") },
     { to: "/caregiver/profile", labelKey: "careProfile", group: "family", icon: UserRound, show: can(membership, "contacts", "view") },
     { to: "/caregiver/contacts", labelKey: "help", group: "family", icon: PhoneCall, show: can(membership, "contacts", "view") },
-    { to: "/caregiver/health", labelKey: "myHealth", group: "insights", icon: HeartPulse, show: can(membership, "health", "view") },
+    { to: "/caregiver/health", labelKey: "myHealth", group: "family", icon: HeartPulse, show: can(membership, "health", "view") },
     { to: "/caregiver/permissions", labelKey: "access", group: "family", icon: Users, show: can(membership, "invitations", "view") },
     { to: "/caregiver/invitations", labelKey: "invitations", group: "family", icon: Mail, show: can(membership, "invitations", "view") },
     {
       to: "/caregiver/activity",
       label: "activity",
       labelKey: "activity",
-      group: "manage",
+      group: "reports",
       icon: History,
       show: can(membership, "activity", "view") || can(membership, "audit", "view"),
     },

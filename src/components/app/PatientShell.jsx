@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Heart, Images, Phone, Puzzle, Sparkles, Sun } from "lucide-react";
+import { Heart, Images, MessageCircle, Phone, Sun } from "lucide-react";
 import Brand from "@/components/Brand";
 import PatientDisplaySettings from "@/components/patient/PatientDisplaySettings";
 import PatientSpaceSwitcher from "@/components/patient/PatientSpaceSwitcher";
@@ -11,10 +11,8 @@ import { useLanguage } from "@/lib/language";
 const DESTINATIONS = [
   { to: "/patient/today", label: "today", icon: Sun },
   { to: "/patient/memories", label: "memories", icon: Images },
-  { to: "/patient/moments", label: "moments", icon: Sparkles },
-  { to: "/patient/activities", label: "activities", icon: Puzzle },
+  { to: "/patient/companion", label: "navTalkToAda", icon: MessageCircle },
   { to: "/patient/people", label: "people", icon: Heart },
-  { to: "/patient/contacts", label: "help", icon: Phone },
 ];
 
 /**
@@ -159,6 +157,17 @@ export default function PatientShell({ children, role, spaces = [] }) {
           )}
         >
           <Brand size="sm" to="/patient/today" />
+          {/* Help is not one destination among several. It is on every screen,
+              in the same corner, and looks like what it is. Moments and
+              Activities are reached from Today. */}
+          <Link
+            to="/patient/contacts"
+            aria-current={route === "/patient/contacts" ? "page" : undefined}
+            className="order-last flex min-h-[3.25rem] w-full items-center justify-center gap-2 rounded-2xl border-2 border-primary/40 bg-primary/[0.06] px-5 text-lg font-semibold text-foreground transition-colors hover:border-primary min-[600px]:order-none min-[600px]:w-auto"
+          >
+            <Phone className="h-6 w-6 text-primary" strokeWidth={1.8} aria-hidden="true" />
+            {t("askHelp")}
+          </Link>
           <div className="flex flex-wrap items-center justify-end gap-2">
             <PatientSpaceSwitcher spaces={spaces} />
             <Link
@@ -201,7 +210,7 @@ export default function PatientShell({ children, role, spaces = [] }) {
           aria-label={t("patientSections")}
           className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-border bg-card pb-safe pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]"
         >
-          <div className="mx-auto grid w-full max-w-3xl grid-cols-3 min-[600px]:flex min-[600px]:items-stretch">
+          <div className="mx-auto grid w-full max-w-3xl grid-cols-4 min-[600px]:flex min-[600px]:items-stretch">
             {DESTINATIONS.map((item) => {
               const active = pathname === item.to || pathname.startsWith(`${item.to}/`);
               return (

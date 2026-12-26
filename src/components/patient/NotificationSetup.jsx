@@ -1,26 +1,50 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Bell, BellRing, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { sendTestPush } from "@/lib/fns/push";
 import { usePushNotifications } from "@/lib/usePushNotifications";
 import { useLanguage } from "@/lib/language";
+import { formatDateTime } from "@/lib/datetime";
+
+// When a person last said "yes, it appeared" on this device. It describes the
+// device, not the account, so it lives outside the signed-in data that
+// sign-out clears. "Sent" is the server's word; only the person holding the
+// phone can say a notification arrived.
+const CONFIRMED_KEY = "demean-push-confirmed";
+const readConfirmed = () => {
+  try { return localStorage.getItem(CONFIRMED_KEY) || ""; } catch { return ""; }
+};
 
 export default function NotificationSetup() {
   const { t } = useLanguage();
   const { status, reason, diagnostic, needsInstall, enable } = usePushNotifications();
   const [testing, setTesting] = useState(false);
   const [tested, setTested] = useState("");
+  // "" before a test, "asked" once one is sent, then "yes" or "no".
+  const [arrived, setArrived] = useState("");
+  const [confirmedAt, setConfirmedAt] = useState("");
+  useEffect(() => setConfirmedAt(readConfirmed()), []);
+
+  const answer = (value) => {
+    setArrived(value);
+    if (value !== "yes") return;
+    const at = new Date().toISOString();
+    setConfirmedAt(at);
+    try { localStorage.setItem(CONFIRMED_KEY, at); } catch { /* Device storage is optional. */ }
+  };
 
   if (status === "checking") return null;
 
   const runTest = async () => {
     setTesting(true);
     setTested("");
+    setArrived("");
     try {
       const result = await sendTestPush();
       // result.reason is English server copy ("Quiet hours.", "Nobody to
       // notify."), so it is not shown; the translated sentence stands.
       setTested(result.sent ? t("pushSentTop") : t("pushCouldNotSend"));
+      if (result.sent) setArrived("asked");
     } catch (error) {
       setTested(t("pushCouldNotSend"));
     } finally {
@@ -49,6 +73,22 @@ export default function NotificationSetup() {
             {tested}
           </p>
         ) : null}
+
+        {arrived === "asked" ? (
+          <div className="mt-3">
+            <p className="text-base font-medium text-foreground">{t("didTestArrive")}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button className="min-h-[3rem] rounded-full px-5 text-base" onClick={() => answer("yes")}>{t("yesItAppeared")}</Button>
+              <Button variant="outline" className="min-h-[3rem] rounded-full px-5 text-base" onClick={() => answer("no")}>{t("noNothingAppeared")}</Button>
+            </div>
+          </div>
+        ) : null}
+        {arrived === "no" ? (
+          <p role="status" className="mt-3 text-base leading-relaxed text-foreground">{t("testNotArrivedHelp")}</p>
+        ) : null}
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground" data-push-confirmed={confirmedAt ? "yes" : "never"}>
+          {confirmedAt ? t("testConfirmedOn", { when: formatDateTime(confirmedAt) }) : t("testNeverConfirmed")}
+        </p>
       </section>
     );
   }

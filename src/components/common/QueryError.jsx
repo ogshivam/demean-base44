@@ -1,31 +1,59 @@
+import { useEffect, useState } from "react";
 import { useLanguage } from "@/lib/language";
-import { failureKind } from "@/lib/errorStatus";
+import { failureKind, retryWaitSeconds } from "@/lib/errorStatus";
+
+const WORDS = {
+  denied: "notSharedWithYou",
+  limited: "busyForAMoment",
+  unreachable: "noConnectionRightNow",
+};
 
 /**
  * The shared "that did not load" state.
  *
- * Every screen that reads data shows this one, so it is worth it being plain:
- * what happened, and one button that tries again. A caller with better words
- * for its own screen can pass a message; the default is deliberately vague
- * because a server error is not the reader's fault and not their problem to
- * diagnose.
+ * Every screen that reads data shows this one, so it is worth it being plain
+ * about which of four things happened, because each needs something different
+ * from the reader:
+ *
+ * - `denied`: not shared with them. No retry - it can never work - and a way
+ *   back, with the owner named as the person to ask.
+ * - `limited`: the service asked for a pause. The retry button waits out the
+ *   pause, so pressing it cannot be what keeps the limit tripped.
+ * - `unreachable`: no answer at all, which is the connection.
+ * - `failed`: anything else. A caller with better words can pass `message`.
  */
 export default function QueryError({ retry, message, error }) {
   const { t } = useLanguage();
-  // A refusal is not a failure. "Could not be loaded, try again" told someone
-  // without permission to keep pressing a button that can never work, and hid
-  // from them that the owner is the person to ask.
-  const denied = failureKind(error) === "denied";
+  const kind = failureKind(error);
+  const [wait, setWait] = useState(() => (kind === "limited" ? retryWaitSeconds(error) : 0));
+
+  useEffect(() => {
+    if (wait <= 0) return undefined;
+    const timer = setTimeout(() => setWait((seconds) => seconds - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
+
   return (
-    <div role="alert" data-query-error={denied ? "denied" : "failed"} className="rounded-2xl border border-border bg-card p-6">
-      <p className="text-base leading-relaxed text-foreground">{denied ? t("notSharedWithYou") : message || t("couldNotLoad")}</p>
-      {denied ? null : (
+    <div role="alert" data-query-error={kind} className="rounded-2xl border border-border bg-card p-6">
+      <p className="text-base leading-relaxed text-foreground">
+        {WORDS[kind] ? t(WORDS[kind]) : message || t("couldNotLoad")}
+      </p>
+      {kind === "denied" ? (
         <button
           type="button"
           className="mt-4 min-h-11 rounded-xl border border-border px-4 py-2 text-base"
-          onClick={retry}
+          onClick={() => window.history.back()}
         >
-          {t("retry")}
+          {t("goBackLabel")}
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="mt-4 min-h-11 rounded-xl border border-border px-4 py-2 text-base disabled:opacity-60"
+          onClick={retry}
+          disabled={wait > 0}
+        >
+          {wait > 0 ? t("retryInSeconds", { count: wait }) : t("retry")}
         </button>
       )}
     </div>

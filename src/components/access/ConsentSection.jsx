@@ -26,7 +26,7 @@ export default function ConsentSection({ patientName }) {
   const [form, setForm] = useState({ subject_name: patientName || "", capacity: "family_representative", scope: "", note: "" });
   const [error, setError] = useState("");
 
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["consent"], queryFn: () => listConsent() });
+  const { data, isLoading, isError, error: loadFailure, refetch } = useQuery({ queryKey: ["consent"], queryFn: () => listConsent() });
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["consent"] });
@@ -68,7 +68,7 @@ export default function ConsentSection({ patientName }) {
     save.mutate();
   };
 
-  if (isError) return <QueryError retry={refetch} />;
+  if (isError) return <QueryError error={loadFailure} retry={refetch} />;
 
   return (
     <section className="rounded-3xl border border-border/70 bg-card p-6">
@@ -104,8 +104,8 @@ export default function ConsentSection({ patientName }) {
               </div>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{record.scope}</p>
               <p className="mt-1.5 text-[11px] text-muted-foreground">
-                Recorded by {record.consented_by_name || "a caregiver"} · {formatDateTime(record.recorded_at)}
-                {record.withdrawn_at ? ` · withdrawn ${formatDateTime(record.withdrawn_at)}` : ""}
+                {t("recordedByAt", { name: record.consented_by_name || t("aCaregiverLower"), when: formatDateTime(record.recorded_at) })}
+                {record.withdrawn_at ? ` · ${t("withdrawnAt", { when: formatDateTime(record.withdrawn_at) })}` : ""}
               </p>
               {record.granted && data?.can_manage ? (
                 <Button

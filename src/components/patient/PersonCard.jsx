@@ -22,13 +22,13 @@ export default function PersonCard({ person }) {
         <div className="min-w-0">
           <p className="break-words text-2xl font-medium text-foreground">{person.full_name}</p>
           <p className="mt-0.5 text-lg capitalize text-muted-foreground">
-            {person.relation || (person.role === "owner" ? "Family" : t("someoneClose"))}
+            {person.relation || (person.role === "owner" ? t("navGroupFamily") : t("someoneClose"))}
           </p>
         </div>
       </div>
 
       {person.voice_url ? (
-        <audio controls preload="none" src={person.voice_url} className="mt-4 w-full" aria-label={`A voice note from ${person.full_name}`} />
+        <audio controls preload="none" src={person.voice_url} className="mt-4 w-full" aria-label={t("voiceNoteFrom", { name: person.full_name })} />
       ) : null}
 
       {person.memory_count ? (
@@ -44,7 +44,7 @@ export default function PersonCard({ person }) {
         className="mt-4 flex min-h-[3.25rem] items-center justify-center gap-2 rounded-2xl border border-border px-4 text-lg font-medium text-foreground transition-colors hover:border-primary/40"
       >
         <MessageCircle className="h-5 w-5 text-primary" strokeWidth={1.7} aria-hidden="true" />
-        Tell me about {firstName}
+        {t("tellMeAboutName", { name: firstName })}
       </Link>
     </li>
   );

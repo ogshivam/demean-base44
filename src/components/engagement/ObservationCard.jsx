@@ -71,7 +71,7 @@ export default function ObservationCard({ observation }) {
           value={note}
           onChange={(event) => setNote(event.target.value)}
           placeholder={t("addYourOwnContext")}
-          aria-label={`Context for ${observation.key}`}
+          aria-label={t("addYourOwnContext")}
           className="min-h-[2.75rem] flex-1 text-base"
           maxLength={500}
         />

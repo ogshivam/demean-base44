@@ -10,7 +10,7 @@ import ReminderDialog from "@/components/reminders/ReminderDialog";
 import { Button } from "@/components/ui/button";
 import { Image } from "@/components/ui/image";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatDateLong, formatDateTime, formatTime12, initials } from "@/lib/datetime";
+import { formatDateLong, formatDateTime, formatInstantTime12, formatTime12, initials } from "@/lib/datetime";
 import { markNotificationRead } from "@/lib/fns/access";
 import { getCaregiverDashboard } from "@/lib/fns/today";
 import { useMediaUrls } from "@/lib/useMediaUrls";
@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/language";
 import QueryError from "@/components/common/QueryError";
 
+import { roleLabel } from "@/lib/labels";
 export const Route = createFileRoute("/_authed/caregiver/dashboard")({
   head: () => ({ meta: [{ title: "Overview — Demean" }] }),
   component: DashboardPage,
@@ -70,7 +71,7 @@ function DashboardPage() {
 
   const header = (
     <PageHeader
-        title={`${patient.preferred_name || t("yourPersonFallback")}’s day`}
+        title={t("personsDay", { name: patient.preferred_name || t("yourPersonFallback") })}
         description={formatDateLong(new Date(), data.space.timezone, language)}
         actions={
           <>
@@ -149,6 +150,12 @@ function DashboardPage() {
                       <Check className="h-3 w-3" strokeWidth={2.4} />
                       {t("done")}
                     </span>
+                  ) : reminder.dismissed_today || reminder.snoozed_until ? (
+                    <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+                      {reminder.dismissed_today
+                        ? t("vcNotToday")
+                        : t("comingBackAt", { time: formatInstantTime12(reminder.snoozed_until, data.space.timezone) })}
+                    </span>
                   ) : (
                     <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
                       {t(reminder.delivery_unconfirmed ? "deliveryUnconfirmed" : reminder.priority === "high" ? "important" : "waiting")}
@@ -159,8 +166,7 @@ function DashboardPage() {
             </ul>
           ) : (
             <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
-              Nothing scheduled for today. Reminders you add will appear here and on {patient.preferred_name || t("yourPersonFallback")}’s Today
-              screen.
+              {t("nothingScheduledToday", { name: patient.preferred_name || t("yourPersonFallback") })}
             </p>
           )}
         </section>
@@ -265,7 +271,7 @@ function DashboardPage() {
                 </span>
                 <span className="min-w-0 flex-1 truncate text-sm text-foreground">{person.full_name}</span>
                 <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium capitalize text-muted-foreground">
-                  {person.role}
+                  {roleLabel(t, person.role)}
                 </span>
               </li>
             ))}

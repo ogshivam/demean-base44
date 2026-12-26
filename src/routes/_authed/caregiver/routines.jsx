@@ -163,7 +163,7 @@ function RoutinesPage() {
         onOpenChange={(open) => !open && setPendingDelete(null)}
         title={t("archiveThisRoutine")}
         description={t("itStopsAppearingOnTodayIts")}
-        confirmLabel="Archive routine"
+        confirmLabel={t("archiveRoutine")}
         onConfirm={() => removal.mutateAsync(pendingDelete.id)}
       />
     </div>

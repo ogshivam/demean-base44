@@ -41,7 +41,7 @@ export default function ContributorShell({ membership, user, spaces = [], childr
       <main className="mx-auto w-full max-w-3xl gutter-safe py-6 sm:py-10">{children}</main>
 
       <footer className="mx-auto w-full max-w-3xl gutter-safe pb-[max(2.5rem,env(safe-area-inset-bottom))] text-xs text-muted-foreground">
-        Your name appears on what you share.{" "}
+        {t("nameAppearsOnShares")}{" "}
         <Link to="/data" className="underline underline-offset-2 hover:text-foreground">
           {t("data")}
         </Link>

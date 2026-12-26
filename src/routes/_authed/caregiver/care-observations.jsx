@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -10,6 +10,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import QueryError from "@/components/common/QueryError";
 import { useLanguage } from "@/lib/language";
+import { formatDateShort } from "@/lib/datetime";
+import { OBSERVATION_TEXT_FIELDS, pickObservation } from "@/lib/observation-day";
 import {
   getFunctioningActivities,
   listCareObservations,
@@ -43,6 +45,8 @@ const OBSERVATION_FIELDS = [
   ["assistance_needed", "obsAssistance"],
 ];
 
+// The window's edge only; which day is "today" comes from the server, in the
+// care space's own time zone.
 const today = () => new Date().toISOString().slice(0, 10);
 const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 
@@ -53,7 +57,7 @@ const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0
  * server already gates and tests cover.
  */
 function CareObservationsPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const queryClient = useQueryClient();
   const from = daysAgo(29);
   const to = today();
@@ -70,6 +74,33 @@ function CareObservationsPage() {
 
   const [newActivity, setNewActivity] = useState("");
   const [observation, setObservation] = useState({});
+  const [dirty, setDirty] = useState(false);
+
+  // The care space's own day. Until the server has said which day that is, the
+  // device's date stands in.
+  const careDay = observationsQuery.data?.today || to;
+  const observations = observationsQuery.data?.items || [];
+  const savedToday = pickObservation(
+    observations.filter((row) => row.on_date === careDay).map((row) => ({ ...row, updated_date: row.stamp })),
+  );
+  const savedStamp = savedToday?.stamp || "";
+
+  // What was saved for today comes back into the form. It used to open blank
+  // after a reload, so the day looked unrecorded and the next save started a
+  // second record. Words being typed are never replaced by a background read.
+  useEffect(() => {
+    if (dirty) return;
+    setObservation(
+      savedToday ? Object.fromEntries(OBSERVATION_TEXT_FIELDS.map((field) => [field, savedToday[field] || ""])) : {},
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedStamp, careDay, dirty]);
+
+  const edit = (key) => (event) => {
+    setDirty(true);
+    setObservation((current) => ({ ...current, [key]: event.target.value }));
+  };
+  const hasWords = OBSERVATION_TEXT_FIELDS.some((field) => (observation[field] || "").trim());
   const [reportBusy, setReportBusy] = useState(false);
 
   const refreshActivities = () => queryClient.invalidateQueries({ queryKey: ["functioning-activities"] });
@@ -85,24 +116,46 @@ function CareObservationsPage() {
   });
 
   const logActivity = useMutation({
-    mutationFn: ({ activityId, status }) => saveFunctioningLog({ data: { activity_id: activityId, on_date: today(), status } }),
+    mutationFn: ({ activityId, status }) => saveFunctioningLog({ data: { activity_id: activityId, on_date: careDay, status } }),
     onSuccess: refreshLogs,
     onError: (error) => toast.error(error?.message || t("saveError")),
   });
 
   const saveObservation = useMutation({
-    mutationFn: () => saveCareObservation({ data: { on_date: today(), ...observation } }),
-    onSuccess: () => {
-      toast.success(t("observationSavedToday"));
+    mutationFn: () =>
+      saveCareObservation({ data: { on_date: careDay, ...observation, ...(savedStamp ? { loaded_stamp: savedStamp } : {}) } }),
+    onSuccess: (result) => {
+      toast.success(t(result?.updated ? "observationUpdatedToday" : "observationSavedToday"));
+      setDirty(false);
       queryClient.invalidateQueries({ queryKey: ["care-observations"] });
     },
-    onError: (error) => toast.error(error?.message || t("saveError")),
+    onError: (error) => {
+      // Someone else saved this day first: show theirs instead of replacing it.
+      if (error?.status === 409) {
+        toast.error(t("observationChangedElsewhere"));
+        setDirty(false);
+        queryClient.invalidateQueries({ queryKey: ["care-observations"] });
+        return;
+      }
+      toast.error(error?.message || t("saveError"));
+    },
   });
 
+  // Newest first, so if a day holds more than one row for an activity the most
+  // recent choice is the one shown.
   const logsByActivity = new Map();
-  for (const log of logsQuery.data?.items || []) {
-    if (log.on_date !== today()) continue;
+  for (const log of [...(logsQuery.data?.items || [])].sort((a, b) => String(b.stamp).localeCompare(String(a.stamp)))) {
+    if (log.on_date !== careDay || logsByActivity.has(log.activity_id)) continue;
     logsByActivity.set(log.activity_id, log.status);
+  }
+
+  // One line per earlier day; a day saved more than once shows its latest record.
+  const earlier = [];
+  const seenDays = new Set([careDay]);
+  for (const row of [...observations].sort((a, b) => b.on_date.localeCompare(a.on_date) || String(b.stamp).localeCompare(String(a.stamp)))) {
+    if (seenDays.has(row.on_date)) continue;
+    seenDays.add(row.on_date);
+    earlier.push(row);
   }
 
   const downloadReport = async () => {
@@ -158,7 +211,7 @@ function CareObservationsPage() {
               placeholder={t(label)}
               aria-label={t(label)}
               value={observation[key] || ""}
-              onChange={(event) => setObservation((current) => ({ ...current, [key]: event.target.value }))}
+              onChange={edit(key)}
               maxLength={300}
             />
           ))}
@@ -167,14 +220,45 @@ function CareObservationsPage() {
           placeholder={t("contextOptional")}
           aria-label={t("context")}
           value={observation.context || ""}
-          onChange={(event) => setObservation((current) => ({ ...current, context: event.target.value }))}
+          onChange={edit("context")}
           maxLength={1000}
         />
-        <Button onClick={() => saveObservation.mutate()} disabled={saveObservation.isPending}>
+        {savedToday ? (
+          <p className="text-sm text-muted-foreground">
+            {t("observationOnRecord", { name: savedToday.created_by_name || t("yourPersonFallback") })}
+          </p>
+        ) : null}
+        <Button onClick={() => saveObservation.mutate()} disabled={saveObservation.isPending || !hasWords || (!!savedToday && !dirty)}>
           {saveObservation.isPending ? <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" /> : null}
-          {t("saveTodaySObservation")}
+          {t(savedToday ? "updateTodaySObservation" : "saveTodaySObservation")}
         </Button>
       </section>
+
+      {earlier.length ? (
+        <section className="space-y-3 rounded-3xl border border-border bg-card p-5">
+          <h2 className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{t("earlierObservations")}</h2>
+          <ul className="divide-y divide-border/70">
+            {earlier.map((row) => (
+              <li key={row.id} className="py-3 first:pt-0 last:pb-0">
+                <details>
+                  <summary className="cursor-pointer text-base font-medium text-foreground">
+                    {formatDateShort(row.on_date, language)}
+                    {row.created_by_name ? <span className="ml-2 text-sm font-normal text-muted-foreground">{row.created_by_name}</span> : null}
+                  </summary>
+                  <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                    {[...OBSERVATION_FIELDS, ["context", "context"]].filter(([key]) => row[key]).map(([key, label]) => (
+                      <div key={key}>
+                        <dt className="text-muted-foreground">{t(label)}</dt>
+                        <dd className="text-foreground">{row[key]}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </details>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section className="space-y-3 rounded-3xl border border-border bg-card p-5">
         <h2 className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">{t("functioningHistory")}</h2>

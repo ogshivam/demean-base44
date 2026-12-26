@@ -1,6 +1,6 @@
 import { zonedNow } from "@/lib/server/access.server";
 import { notifyPerson } from "@/lib/server/notify.server";
-import { reminderDue } from "@/lib/reminder-due";
+import { reminderDue, reminderNeedsFollowUp } from "@/lib/reminder-due";
 import { entityPages } from "@/lib/entity-pages";
 import { patientUserId } from "@/lib/server/patient.server";
 
@@ -12,6 +12,7 @@ export async function dispatchDueReminders(base44) {
   let considered = 0;
   let sent = 0;
   let failed = 0;
+  let followedUp = 0;
   for await (const space of entityPages(db.CareSpace, {})) {
     if (space.status === "archived") continue;
     // Not `space.patient_user_id`: that field is never written by this app, so
@@ -19,7 +20,12 @@ export async function dispatchDueReminders(base44) {
     const patient = await patientUserId(db, space);
     if (!patient) continue;
     const now = zonedNow(space.timezone || "UTC");
+    let carers = null;
     for await (const reminder of entityPages(db.Reminder, { care_space_id: space.id, active: true, archived: { $ne: true } })) {
+      if (reminderNeedsFollowUp(reminder, now)) {
+        carers ??= await followUpRecipients(db, space.id);
+        followedUp += await followUp(base44, space, reminder, now, carers);
+      }
       if (!reminderDue(reminder, now)) continue;
       considered += 1;
       const token = crypto.randomUUID();
@@ -58,5 +64,41 @@ export async function dispatchDueReminders(base44) {
       }
     }
   }
-  return { ok: true, considered, sent, failed };
+  return { ok: true, considered, sent, failed, followed_up: followedUp };
+}
+
+/** Owners, and caregivers who have been given the reminders, with an account to notify. */
+async function followUpRecipients(db, careSpaceId) {
+  const [members, grants] = await Promise.all([
+    db.Member.filter({ care_space_id: careSpaceId, status: "active" }),
+    db.PermissionGrant.filter({ care_space_id: careSpaceId, archived: { $ne: true } }),
+  ]);
+  return members.filter((member) => {
+    if (!member.user_id || member.role === "patient") return false;
+    if (member.role === "owner") return true;
+    const grant = grants.find((item) => item.member_id === member.id && item.resource_type === "reminders");
+    return !!grant && (grant.allowed_actions || []).includes("view");
+  });
+}
+
+/**
+ * Tells each carer, once per reminder per day, that it has not been marked
+ * done. `deduplicate` keys on the related id, which carries the date, so the
+ * five-minute schedule cannot repeat it and tomorrow's occurrence is its own.
+ * Each carer's own quiet hours and switched-off kinds are respected. The words
+ * name neither the reminder nor the person: a lock screen is not private.
+ * A failure here never fails the run that delivers reminders.
+ */
+async function followUp(base44, space, reminder, now, carers) {
+  let told = 0;
+  for (const carer of carers) {
+    const result = await notifyPerson(base44, {
+      careSpaceId: space.id, timeZone: space.timezone || "UTC", userId: carer.user_id,
+      kind: "followup", title: "A reminder has not been marked done",
+      body: `Something planned for ${reminder.time_of_day} has not been marked done yet. That does not mean it was missed. Open Demean to see it.`,
+      url: "/caregiver/dashboard", relatedId: `${reminder.id}:${now.date}:unconfirmed`, deduplicate: true,
+    }).catch(() => null);
+    if (result?.notice) told += 1;
+  }
+  return told;
 }

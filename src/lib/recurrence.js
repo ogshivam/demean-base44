@@ -12,10 +12,18 @@
 
 export const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
+/**
+ * How long before its time a reminder may be marked done. It matches the "Now"
+ * window on the Today screen (dayBuckets.js): a reminder shown under "Now" with
+ * no way to say it has been done read as a missing button. Anything further off
+ * still cannot be acknowledged, so tonight's reminder is never ticked at dawn.
+ */
+export const ACKNOWLEDGE_EARLY_MINUTES = 45;
+
 export function canAcknowledgeAt(timeOfDay, nowMinutes) {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(timeOfDay || "") || !Number.isFinite(nowMinutes)) return false;
   const [hours, minutes] = timeOfDay.split(":").map(Number);
-  return hours * 60 + minutes <= nowMinutes;
+  return hours * 60 + minutes - ACKNOWLEDGE_EARLY_MINUTES <= nowMinutes;
 }
 
 export function reminderInCatchupWindow(timeOfDay, nowMinutes) {

@@ -36,7 +36,7 @@ function MemoryLibraryPage() {
   const [open, setOpen] = useState(false);
   const query = useDebounced(search);
 
-  const { data: pages, isLoading, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
+  const { data: pages, isLoading, isError, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
     queryKey: ["memories", query, tag],
     initialPageParam: undefined,
     queryFn: ({ pageParam }) => listMemories({ data: { query: query || undefined, tag: tag || undefined, cursor: pageParam } }),
@@ -114,7 +114,7 @@ function MemoryLibraryPage() {
             <Skeleton key={index} className="h-64 rounded-2xl" />
           ))}
         </div>
-      ) : isError ? <QueryError retry={refetch} /> : data?.items?.length ? (
+      ) : isError ? <QueryError error={error} retry={refetch} /> : data?.items?.length ? (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {data.items.map((memory) => (
             <MemoryTile

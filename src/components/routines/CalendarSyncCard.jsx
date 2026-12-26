@@ -115,7 +115,7 @@ export default function CalendarSyncCard() {
           ) : null}
 
           {data.connected && data.last_synced_at ? (
-            <p className="mt-1 text-xs text-muted-foreground">Last synced {when(data.last_synced_at)} UTC</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t("lastSyncedAt", { when: when(data.last_synced_at) })}</p>
           ) : null}
           {error ? (
             <p role="alert" className="mt-2 text-sm text-destructive">

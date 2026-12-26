@@ -61,7 +61,7 @@ export default function RoutineAdviceCard() {
           <li key={index} className="text-sm leading-relaxed text-foreground">
             {item.text}
             {item.based_on.length ? (
-              <span className="mt-0.5 block text-[11px] text-muted-foreground">Based on: {item.based_on.join("; ")}</span>
+              <span className="mt-0.5 block text-[11px] text-muted-foreground">{t("basedOnList", { list: item.based_on.join("; ") })}</span>
             ) : null}
           </li>
         ))}

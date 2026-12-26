@@ -53,7 +53,7 @@ function CaregiverVoiceCheckInsPage() {
             <Skeleton className="h-28 rounded-3xl" />
             <Skeleton className="h-28 rounded-3xl" />
           </>
-        ) : list.isError ? <QueryError retry={list.refetch} /> : items.length ? (
+        ) : list.isError ? <QueryError error={list.error} retry={list.refetch} /> : items.length ? (
           items.map((entry) => <VoiceCheckInRow key={entry.id} entry={entry} canReview={list.data?.can_review} />)
         ) : (
           <EmptyState
