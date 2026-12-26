@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Heart, Images, MessageCircle, Mic, MonitorSmartphone } from "lucide-react";
+import { Heart, Images, Mic, MonitorSmartphone, Puzzle, Sparkles } from "lucide-react";
 import CheckInCard from "@/components/patient/CheckInCard";
 import CompanionCallCard from "@/components/patient/CompanionCallCard";
 import CompanionReminderDraftCard from "@/components/patient/CompanionReminderDraftCard";
@@ -400,11 +400,18 @@ function PatientTodayPage() {
           that remain are the only route to them from here. */}
       <section className="grid gap-4 sm:grid-cols-2">
         <Link
-          to="/patient/companion"
+          to="/patient/moments"
           className="flex min-h-[5.5rem] items-center gap-4 rounded-3xl border border-border bg-card px-6 py-5 text-xl font-medium text-foreground transition-colors hover:border-primary/30 sm:col-span-2"
         >
-          <MessageCircle className="h-7 w-7 text-primary" strokeWidth={1.6} />
-          {t("askLife")}
+          <Sparkles className="h-7 w-7 text-primary" strokeWidth={1.6} />
+          {t("moments")}
+        </Link>
+        <Link
+          to="/patient/activities"
+          className="flex min-h-[5.5rem] items-center gap-4 rounded-3xl border border-border bg-card px-6 py-5 text-xl font-medium text-foreground transition-colors hover:border-primary/30 sm:col-span-2"
+        >
+          <Puzzle className="h-7 w-7 text-primary" strokeWidth={1.6} />
+          {t("activities")}
         </Link>
         <Link
           to="/patient/voice-checkin"

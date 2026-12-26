@@ -45,6 +45,8 @@ test("grouping the navigation changed no permission check", () => {
     "priority.view",
     "checkins.view",
     "checkins.view",
+    // Caregiver observations gained an entry; it is shown only with its own grant.
+    "observations.view",
     "checkins.view",
     "checkins.view",
     "contacts.view",

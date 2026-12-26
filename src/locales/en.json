@@ -1793,5 +1793,8 @@
   "noNothingAppeared": "No, nothing appeared",
   "testNotArrivedHelp": "In this device's settings, check that notifications are allowed for this browser, that Do Not Disturb is off, and that battery saver is not stopping the browser. Then send another test.",
   "testConfirmedOn": "A notification was last seen arriving on this device on {when}.",
-  "testNeverConfirmed": "Nobody has confirmed yet that a notification arrives on this device. Send a test to check."
+  "testNeverConfirmed": "Nobody has confirmed yet that a notification arrives on this device. Send a test to check.",
+  "navGroupPlan": "Plan",
+  "navGroupReports": "Reports",
+  "navTalkToAda": "Talk to Ada"
 }
