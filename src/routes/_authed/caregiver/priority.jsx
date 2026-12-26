@@ -172,8 +172,7 @@ function PriorityPage() {
 
       {data.can_edit && !asList ? (
         <p className="text-xs text-muted-foreground">
-          {t("dragACardIntoAnotherColumn")} <span className="font-medium">{t("moveTo")}</span> on the card. Only its
-          place on the board changes.
+          {t("dragACardIntoAnotherColumn")} <span className="font-medium">{t("moveTo")}</span>. {t("onlyPlaceOnBoardChanges")}
         </p>
       ) : null}
 
@@ -270,7 +269,7 @@ function PriorityPage() {
         onOpenChange={(open) => !open && setPendingDelete(null)}
         title={t("archiveThisItem")}
         description={t("itLeavesTheBoardButIs")}
-        confirmLabel="Archive item"
+        confirmLabel={t("archiveItem")}
         onConfirm={() => removal.mutateAsync(pendingDelete.id)}
       />
     </div>

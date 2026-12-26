@@ -16,7 +16,7 @@ export default function ReviewCard({ story, busy, onApprove, onEdit, onReturn, o
         <div className="min-w-0">
           <h2 className="font-display text-lg text-foreground">{story.title}</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Shared by {story.contributor_name || "a relative"}
+            {t("sharedByName", { name: story.contributor_name || t("aRelative") })}
             {story.memory_date ? ` · ${formatDateShort(story.memory_date)}` : ""}
             {story.place ? ` · ${story.place}` : ""}
           </p>

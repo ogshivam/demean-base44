@@ -70,7 +70,7 @@ function DashboardPage() {
 
   const header = (
     <PageHeader
-        title={`${patient.preferred_name || t("yourPersonFallback")}’s day`}
+        title={t("personsDay", { name: patient.preferred_name || t("yourPersonFallback") })}
         description={formatDateLong(new Date(), data.space.timezone, language)}
         actions={
           <>
@@ -159,8 +159,7 @@ function DashboardPage() {
             </ul>
           ) : (
             <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
-              Nothing scheduled for today. Reminders you add will appear here and on {patient.preferred_name || t("yourPersonFallback")}’s Today
-              screen.
+              {t("nothingScheduledToday", { name: patient.preferred_name || t("yourPersonFallback") })}
             </p>
           )}
         </section>

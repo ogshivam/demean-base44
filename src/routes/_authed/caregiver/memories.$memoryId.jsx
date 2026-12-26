@@ -221,7 +221,7 @@ function MemoryDetailPage() {
           <SuggestionPanel memoryId={memoryId} canEdit={data.can_edit} />
 
           <p className="border-t border-border/70 pt-5 text-xs leading-relaxed text-muted-foreground">
-            Added by {memory.created_by_name || "a caregiver"}.{" "}
+            {t("addedByName", { name: memory.created_by_name || t("aCaregiverLower") })}{" "}
             {memory.ai_generated ? t("thisEntryIncludesAiGeneratedText") : t("everythingHereWasWrittenByHand")}
           </p>
         </article>
@@ -242,7 +242,7 @@ function MemoryDetailPage() {
         onOpenChange={setConfirmOpen}
         title={t("archiveThisMemory2")}
         description={t("itWillBeHiddenFromToday")}
-        confirmLabel="Archive memory"
+        confirmLabel={t("archiveMemory")}
         destructive
         onConfirm={() => removal.mutateAsync()}
       />

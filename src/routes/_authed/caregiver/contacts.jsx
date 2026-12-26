@@ -124,8 +124,8 @@ function CaregiverContactsPage() {
         open={!!pendingRemove}
         onOpenChange={(open) => !open && setPendingRemove(null)}
         title={t("removeThisContact")}
-        description={`${pendingRemove?.name || t("thisContact")} will stop appearing on the patient's screen. The change is recorded in the care space history.`}
-        confirmLabel="Remove"
+        description={t("takenOffPatientScreen", { name: pendingRemove?.name || t("thisContact") })}
+        confirmLabel={t("remove")}
         destructive
         onConfirm={confirmRemove}
       />

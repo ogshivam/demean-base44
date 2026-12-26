@@ -104,8 +104,8 @@ export default function ConsentSection({ patientName }) {
               </div>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{record.scope}</p>
               <p className="mt-1.5 text-[11px] text-muted-foreground">
-                Recorded by {record.consented_by_name || "a caregiver"} · {formatDateTime(record.recorded_at)}
-                {record.withdrawn_at ? ` · withdrawn ${formatDateTime(record.withdrawn_at)}` : ""}
+                {t("recordedByAt", { name: record.consented_by_name || t("aCaregiverLower"), when: formatDateTime(record.recorded_at) })}
+                {record.withdrawn_at ? ` · ${t("withdrawnAt", { when: formatDateTime(record.withdrawn_at) })}` : ""}
               </p>
               {record.granted && data?.can_manage ? (
                 <Button

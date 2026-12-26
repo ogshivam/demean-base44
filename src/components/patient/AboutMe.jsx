@@ -47,12 +47,12 @@ export default function AboutMe({ profile }) {
           {profile?.preferred_name || t("aboutMe")}
         </h1>
         {profile?.familiar_address ? (
-          <p className="mt-2 text-2xl text-foreground">They call you {profile.familiar_address}</p>
+          <p className="mt-2 text-2xl text-foreground">{t("theyCallYou", { name: profile.familiar_address })}</p>
         ) : null}
         {profile?.pronunciation ? (
-          <p className="mt-2 text-xl text-muted-foreground">Said like: {profile.pronunciation}</p>
+          <p className="mt-2 text-xl text-muted-foreground">{t("saidLike", { text: profile.pronunciation })}</p>
         ) : null}
-        {speaks.length ? <p className="mt-3 text-xl text-muted-foreground">You speak {speaks.join(", ")}</p> : null}
+        {speaks.length ? <p className="mt-3 text-xl text-muted-foreground">{t("youSpeak", { list: speaks.join(", ") })}</p> : null}
       </section>
 
       <Block icon={BookOpen} title={t("yourStory")}>
@@ -81,7 +81,7 @@ export default function AboutMe({ profile }) {
         {profile?.preferred_routine ? (
           <p className="whitespace-pre-line text-xl leading-relaxed">{profile.preferred_routine}</p>
         ) : null}
-        {quiet ? <p className="text-lg text-muted-foreground">Quiet hours: {quiet}</p> : null}
+        {quiet ? <p className="text-lg text-muted-foreground">{t("quietHoursAre", { hours: quiet })}</p> : null}
       </Block>
     </div>
   );

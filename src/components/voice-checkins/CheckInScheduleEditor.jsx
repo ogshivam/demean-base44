@@ -114,7 +114,7 @@ export default function CheckInScheduleEditor({ schedule }) {
 
       <Button className="mt-4 min-h-[3rem] rounded-2xl px-6 text-base font-semibold" onClick={() => save.mutate()} disabled={save.isPending}>
         {save.isPending ? <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" aria-hidden="true" /> : null}
-        Save schedule
+        {t("saveSchedule")}
       </Button>
     </section>
   );

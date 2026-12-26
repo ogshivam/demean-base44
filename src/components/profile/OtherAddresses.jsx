@@ -103,8 +103,8 @@ export default function OtherAddresses({ addresses = [], canEdit, canRemove, onC
         open={!!pendingRemove}
         onOpenChange={(open) => !open && setPendingRemove(null)}
         title={t("removeThisAddress")}
-        description={`"${pendingRemove?.label || t("thisAddress")}" will be taken off the patient's screen. The change is recorded in the care space history.`}
-        confirmLabel="Remove"
+        description={t("takenOffPatientScreen", { name: pendingRemove?.label || t("thisAddress") })}
+        confirmLabel={t("remove")}
         destructive
         onConfirm={confirmRemove}
       />

@@ -119,7 +119,7 @@ export default function PriorityCard({
                   variant="ghost"
                   size="icon"
                   className="h-11 w-11 rounded-full"
-                  aria-label={`Move “${item.title}” to another part of the board`}
+                  aria-label={t("moveCardElsewhere", { title: item.title })}
                 >
                   <MoveRight className="h-3.5 w-3.5" strokeWidth={1.8} />
                 </Button>
@@ -147,7 +147,7 @@ export default function PriorityCard({
               size="icon"
               className="h-11 w-11 rounded-full"
               onClick={() => onCreateReminder(item)}
-              aria-label={`Create a reminder from ${item.title}`}
+              aria-label={t("createReminderFrom", { title: item.title })}
             >
               <BellPlus className="h-3.5 w-3.5" strokeWidth={1.8} />
             </Button>

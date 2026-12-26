@@ -194,11 +194,10 @@ function InvitationsPage() {
             <div className="rounded-3xl border border-primary/25 bg-primary/[0.06] p-6">
               <p className="flex items-center gap-2 text-sm font-medium text-primary">
                 <Check className="h-4 w-4" strokeWidth={2.2} />
-                Invitation ready for {issued.email}
+                {t("invitationReadyFor", { email: issued.email })}
               </p>
               <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                Send this link to them. It expires {formatDateTime(issued.expires_at)} and only works for their email
-                address.
+                {t("sendInviteLinkExpires", { when: formatDateTime(issued.expires_at) })}
               </p>
               <div className="mt-4 flex items-center gap-2">
                 <Input readOnly value={issued.link} className="h-10 bg-card text-xs" onFocus={(event) => event.target.select()} />

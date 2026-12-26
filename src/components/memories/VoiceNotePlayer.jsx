@@ -111,7 +111,7 @@ export default function VoiceNotePlayer({ asset, src, canEdit = false }) {
         onOpenChange={setConfirmOpen}
         title={t("removeThisRecording")}
         description={t("theRecordingWillBeRemovedFrom")}
-        confirmLabel="Remove recording"
+        confirmLabel={t("removeRecording")}
         destructive
         onConfirm={() => remove.mutateAsync()}
       />

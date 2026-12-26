@@ -14,7 +14,7 @@ import { listMembers, revokeMember } from "@/lib/fns/access";
 import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/caregiver/permissions")({
-  head: () => ({ meta: [{ title: "People & access — Demean" }] }),
+  head: () => ({ meta: [{ title: "Members and permissions — Demean" }] }),
   component: PermissionsPage,
 });
 
@@ -92,7 +92,7 @@ function PermissionsPage() {
 
       {data.isOwner ? (
         <p className="rounded-2xl bg-secondary/60 px-5 py-4 text-xs leading-relaxed text-muted-foreground">
-          The patient’s own sign-in, their details and consent records live under{" "}
+          {t("patientSignInLivesUnder")}{" "}
           <Link to="/caregiver/settings" className="font-medium text-primary hover:underline">
             {t("space")}
           </Link>
@@ -105,7 +105,7 @@ function PermissionsPage() {
         onOpenChange={(open) => !open && setPendingRevoke(null)}
         title={t("removeThisPersonSAccess")}
         description={t("theyWillLoseAccessOnTheir")}
-        confirmLabel="Remove access"
+        confirmLabel={t("removeAccess")}
         destructive
         onConfirm={() => revoke.mutateAsync(pendingRevoke.id)}
       />

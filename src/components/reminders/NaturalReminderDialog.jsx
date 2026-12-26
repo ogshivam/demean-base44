@@ -235,7 +235,7 @@ export default function NaturalReminderDialog({ open, onOpenChange, initialText 
             disabled={!ready || save.isPending}
           >
             {save.isPending ? <Loader2 className="mr-2 h-4 w-4 motion-safe:animate-spin" aria-hidden="true" /> : null}
-            Save reminder
+            {t("saveReminder")}
           </Button>
         </DialogFooter>
       </DialogContent>
