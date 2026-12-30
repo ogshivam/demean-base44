@@ -20,7 +20,24 @@
  */
 
 /** The six pages meant to be found. Exact paths only — no prefixes. */
-export const PUBLIC_PAGES = ["/", "/features", "/how-it-works", "/for-families", "/privacy", "/terms"];
+export const PUBLIC_PAGES = [
+  "/",
+  "/features",
+  "/how-it-works",
+  "/for-families",
+  "/privacy",
+  "/terms",
+  // The comparison pages. Written to be found by somebody searching for a
+  // dementia care app or for an alternative to one, so leaving them out of
+  // this list would have our own middleware stamp noindex on the pages that
+  // exist to be indexed. A test keeps this in step with src/routes/compare/.
+  "/compare",
+  "/compare/demean-vs-memotag",
+  "/compare/demean-vs-recallcue",
+  "/compare/demean-vs-lumacare",
+  "/compare/demean-vs-ruxum",
+  "/compare/free-dementia-care-apps-india",
+];
 
 /**
  * True when this path may be indexed.

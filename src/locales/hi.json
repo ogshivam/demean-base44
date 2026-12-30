@@ -1796,5 +1796,12 @@
   "testNeverConfirmed": "अभी तक किसी ने पुष्टि नहीं की कि इस डिवाइस पर नोटिफ़िकेशन आता है। जाँचने के लिए टेस्ट भेजें।",
   "navGroupPlan": "योजना",
   "navGroupReports": "रिपोर्ट",
-  "navTalkToAda": "Ada से बातचीत"
+  "navTalkToAda": "Ada से बातचीत",
+  "cmpBreadcrumbVs": "Demean बनाम {name}",
+  "cmpOfficialSite": "{name} का अपना पेज पढ़ें",
+  "cmpTableCaption": "डिमेंशिया देखभाल के बारह पहलुओं पर Demean और {name} की तुलना, हर उत्पाद की स्थिति और उसके अपने पेज पर क्या लिखा है उसकी टिप्पणी के साथ।",
+  "cmpPageTitle": "Demean और {name}: आपके परिवार के लिए कौन सा ठीक है?",
+  "cmpWhereOther": "{name} कहाँ बेहतर बैठता है",
+  "cmpBestForHeading": "{name} किनके लिए है",
+  "cmpVerifiedOn": "{date} को पढ़ा गया"
 }
