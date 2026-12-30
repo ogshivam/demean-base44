@@ -194,7 +194,7 @@ function WelcomePage() {
         </section>
 
         <footer className="mt-16 border-t border-border/70 pt-8 text-xs text-muted-foreground">
-          {/* Footer links are the only navigation to the other four public
+          {/* Footer links help readers reach the other public
               pages on a phone, so they get touch-sized rows rather than a
               dense wrap. */}
           <nav className="flex flex-col gap-y-1 sm:flex-row sm:flex-wrap sm:gap-x-6 sm:gap-y-2">
@@ -202,6 +202,7 @@ function WelcomePage() {
             <Link to="/features" className="inline-flex min-h-11 min-w-6 items-center hover:text-foreground lg:min-h-6">{t("navWhatsInside")}</Link>
             <Link to="/for-families" className="inline-flex min-h-11 min-w-6 items-center hover:text-foreground lg:min-h-6">{t("navForFamilies")}</Link>
             <Link to="/privacy" className="inline-flex min-h-11 min-w-6 items-center hover:text-foreground lg:min-h-6">{t("navPrivacy")}</Link>
+            <Link to="/compare" className="inline-flex min-h-11 min-w-6 items-center hover:text-foreground lg:min-h-6">{t("navCompare")}</Link>
             <Link to="/terms" className="inline-flex min-h-11 min-w-6 items-center hover:text-foreground lg:min-h-6">{t("navTerms")}</Link>
           </nav>
           <div className="mt-5 flex flex-col gap-2 pb-safe sm:flex-row sm:items-center sm:justify-between">
