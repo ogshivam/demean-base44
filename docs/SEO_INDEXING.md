@@ -64,14 +64,25 @@ Check it the same way after a deploy. `curl -I` alone will not show it: that sen
 `Accept: */*`, the middleware only marks documents, and the absent header would look like a
 failure. Use `curl -sI -H 'Accept: text/html' https://demean.online/caregiver/dashboard`.
 
-Whether the platform's own document post-processing preserves the header is the one thing a
-local server cannot answer. `/onboarding` is the way to tell after publishing: it carries both
-the header and a route-head `noindex`, and it renders under `ssr: false`. If its served HTML
-contains the meta tag, a private layout's head does reach a crawler and the meta can be added
-to `_authed.jsx` as well. If it does not, the header is the only thing holding that half up.
-The four pages actually in Google's index — `/login`, `/forgot-password`, `/reset-password`,
-`/mfa` — render server-side and carry the proven route-head meta, so they are covered either
-way.
+### Confirmed in production, 31 December 2026
+
+Published and measured with a crawler user agent:
+
+| Request, with `Accept: text/html` | `X-Robots-Tag` |
+|---|---|
+| `/caregiver/dashboard`, `/admin/platform`, `/login` | `noindex` |
+| `/compare`, `/features` | none |
+
+So the platform's document post-processing **does** preserve the header. Two things follow.
+
+`/onboarding`'s served HTML contains **no** robots meta, although its route declares one. That
+settles the open question: under `ssr: false` a route's `head()` never reaches an anonymous
+crawler, so for everything under `_authed` the header is the only mechanism, and it works. The
+`noindex` declared in `_authed/onboarding.jsx` is inert today; it is left in place because it
+costs nothing and starts working if that route ever renders server-side.
+
+The four pages Google actually indexed — `/login`, `/forgot-password`, `/reset-password`,
+`/mfa` — render server-side, so they carry both the header and the route-head meta.
 
 `tests/indexing-allowlist.test.js` pins both, and asserts that no public page declares
 `noindex`. The guard is against someone inverting the list and removing the homepage.
@@ -90,6 +101,34 @@ results.
 - **Do not apply a document-level 401 to app routes.** It would break the sign-in gate.
 - **Do not create a 200 response, a redirect or a GET endpoint for the analytics path** that
   appears as a 404 in the crawl report. It is `POST`-only telemetry, not a page.
+
+## robots.txt — what it must keep saying
+
+The live file, which the owner now maintains in the dashboard in place of the platform's:
+
+```
+User-agent: *
+Allow: /
+
+Sitemap: https://demean.online/sitemap.xml
+```
+
+That is correct and should stay as it is. The single `*` group already allows Googlebot and
+OAI-SearchBot, and the sitemap line is read independently of any group.
+
+Two things not to do to it:
+
+- **Never add a `Disallow` for the account pages.** A crawler has to fetch a page to see the
+  `noindex` that drops it, and the four utilities in Google's index are exactly the ones that
+  need dropping. Blocking them freezes them in results.
+- **Do not add a `User-agent: Googlebot` group** unless it repeats every rule. A crawler obeys
+  only the most specific group that matches it, so a new group makes it ignore `*` entirely.
+
+One decision is open and belongs to the owner, not to this file's current state: `*` allows
+crawlers that gather training data (GPTBot, CCBot) as well as those that answer searches
+(Googlebot, OAI-SearchBot). Search discovery and model training are different things. If only
+the first is wanted, that is a `User-agent: GPTBot` / `Disallow: /` group added deliberately —
+not a side effect of an SEO change.
 
 ## Advertising telemetry, checked and not changed
 

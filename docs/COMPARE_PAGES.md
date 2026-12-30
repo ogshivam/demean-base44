@@ -98,17 +98,23 @@ screens do.
 The platform replaces every page's `<title>` and `<meta name="description">` with its own
 template, and generates `sitemap.xml`, `robots.txt` and `llms.txt`. See `docs/SEO_INDEXING.md`.
 
-1. **Base44 dashboard → Marketing → SEO & GEO → Pages.** Add the six URLs, set "In search" ON
-   for each, and paste each page's title and description from the table above and from the
-   route files. Until this is done the pages are not in `sitemap.xml` and the browser titles
-   will read "Compare | Demean" and so on. The sitemap should go from 7 URLs to 13.
-2. **Also still outstanding from the earlier audit:** `/register` is still in the sitemap and
-   should be switched off.
-3. **Check `llms.txt`** lists only genuine public content, with no inflated page count.
-4. **Robots rules for Googlebot and OAI-SearchBot** are in the platform's `robots.txt` and
-   cannot be set from this repository. Public-page crawling is already allowed globally. Do
-   not change training-bot permissions without deciding that separately: search discovery and
-   model training are different things.
+Done on 31 December 2026, and confirmed live: `sitemap.xml` holds twelve URLs — the six public
+pages and the six comparison pages — with `/register` gone and no account utilities. `llms.txt`
+lists the same twelve. `/compare/demean-vs-memotag` returns HTTP 200 with the twelve table rows
+and the breadcrumb data in the HTML, and carries no robots header.
+
+Two things are still outstanding:
+
+1. **Titles and descriptions for the seven new pages**, in Marketing → SEO & GEO → Pages. The
+   platform is still serving its own template: `/compare/demean-vs-memotag` has the browser
+   title "Compare Demean Vs Memotag | Demean" rather than the one its route declares. Paste
+   each from the table above; the longer descriptions are in the route files.
+2. **`llms.txt` opens with "across 60 pages"** while listing twelve. That count is the app's
+   total route count, not its public pages, and it is wrong in the one file meant to describe
+   the site to a machine. Correct it wherever the dashboard allows, or raise it with Base44.
+
+`robots.txt` needs no change; see `docs/SEO_INDEXING.md` for what it must keep saying and the
+one open decision about training crawlers.
 
 ## Release checklist for Search Console, after the above is published
 
