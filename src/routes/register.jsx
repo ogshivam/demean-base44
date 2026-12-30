@@ -3,6 +3,6 @@ import { RegisterPage } from "@/components/auth/RegisterPage";
 
 export const Route = createFileRoute("/register")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Create an account — Demean" }] }),
+  head: () => ({ meta: [{ title: "Create an account — Demean" }, { name: "robots", content: "noindex" }] }),
   component: RegisterPage,
 });

@@ -1,7 +1,8 @@
 import { createClientFromRequest, getAccessToken } from "@base44/sdk";
 import { createMiddleware } from "@tanstack/react-start";
-import { getRequest, setResponseStatus } from "@tanstack/react-start/server";
+import { getRequest, setResponseHeader, setResponseStatus } from "@tanstack/react-start/server";
 import { httpStatusOf, withStatus } from "@/lib/errorStatus";
+import { isIndexablePath } from "@/lib/publicPages";
 
 // Both middlewares hand handlers the same lazy `context.getBase44()`: a
 // function, not the client, because the client needs the platform headers and
@@ -50,9 +51,39 @@ export const authMiddleware = createMiddleware({ type: "function" })
 
 // Applied to every request by src/start.js, so a server route handler
 // (`server.handlers`) receives the same `context.getBase44()` as a server function.
-export const base44RequestMiddleware = createMiddleware({ type: "request" }).server(({ next, request }) =>
-  withGetBase44(next, request),
-);
+export const base44RequestMiddleware = createMiddleware({ type: "request" }).server(({ next, request }) => {
+  markIndexability(request);
+  return withGetBase44(next, request);
+});
+
+/**
+ * `X-Robots-Tag: noindex` on every document that is not one of the six public
+ * pages (see publicPages.js).
+ *
+ * A header rather than a meta tag, for two reasons. The private layout renders
+ * with `ssr: false`, so nothing it declares in `head()` is in the HTML an
+ * anonymous crawler receives — and that HTML is exactly what was being indexed.
+ * And a header covers an address with a query string, such as the patient's
+ * Today screen redirecting to `?call=false`.
+ *
+ * Only document navigations are marked. A stylesheet or a script has no place
+ * in an index either, but tagging every asset would be noise, and the platform
+ * serves some of them.
+ *
+ * Deliberately not robots.txt: a crawler has to be able to fetch a page to see
+ * that it should drop it, and the four account pages already in the index are
+ * the ones that need dropping.
+ */
+function markIndexability(request) {
+  try {
+    const accept = request?.headers?.get?.("accept") || "";
+    if (!accept.includes("text/html")) return;
+    if (isIndexablePath(new URL(request.url).pathname)) return;
+    setResponseHeader("X-Robots-Tag", "noindex");
+  } catch {
+    // Never let a search-engine hint stop a page from being served.
+  }
+}
 
 // Only an auth rejection means "not signed in"; outages and rate limits propagate as themselves.
 const currentUser = (context) =>
