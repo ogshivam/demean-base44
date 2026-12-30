@@ -12,8 +12,8 @@
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {
-    "@base44/sdk": "^0.8.71",
-    "@base44/vite-plugin": "^1.0.56",
+    "@base44/sdk": "^0.8.75",
+    "@base44/vite-plugin": "^1.0.57",
     "@hello-pangea/dnd": "^18.0.1",
     "@hookform/resolvers": "^5.9.1",
     "@radix-ui/react-accordion": "^1.2.3",
