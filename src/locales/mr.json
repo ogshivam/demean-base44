@@ -1796,5 +1796,12 @@
   "testNeverConfirmed": "या डिव्हाइसवर नोटिफिकेशन येते याची अजून कोणी खात्री केलेली नाही. तपासण्यासाठी टेस्ट पाठवा.",
   "navGroupPlan": "नियोजन",
   "navGroupReports": "अहवाल",
-  "navTalkToAda": "Ada शी गप्पा"
+  "navTalkToAda": "Ada शी गप्पा",
+  "cmpBreadcrumbVs": "Demean विरुद्ध {name}",
+  "cmpOfficialSite": "{name} चे स्वतःचे पान वाचा",
+  "cmpTableCaption": "स्मृतिभ्रंश काळजीच्या बारा बाबींवर Demean आणि {name} यांची तुलना, प्रत्येक उत्पादनाची स्थिती आणि त्याच्या स्वतःच्या पानावर काय म्हटले आहे याच्या नोंदीसह.",
+  "cmpPageTitle": "Demean आणि {name}: तुमच्या कुटुंबासाठी कोणते योग्य?",
+  "cmpWhereOther": "{name} कुठे अधिक योग्य ठरते",
+  "cmpBestForHeading": "{name} कोणासाठी आहे",
+  "cmpVerifiedOn": "{date} रोजी वाचले"
 }

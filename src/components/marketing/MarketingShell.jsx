@@ -32,6 +32,7 @@ export default function MarketingShell({ eyebrow, title, intro, children }) {
     { to: "/features", label: t("navWhatsInside") },
     { to: "/for-families", label: t("navForFamilies") },
     { to: "/privacy", label: t("navPrivacy") },
+    { to: "/compare", label: t("navCompare") },
   ];
 
   return (

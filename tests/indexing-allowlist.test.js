@@ -5,15 +5,31 @@
 // canonical and no instruction to leave it alone.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { PUBLIC_PAGES, isIndexablePath } from "../src/lib/publicPages.js";
 
-test("the six pages written to be found are indexable", () => {
-  for (const page of ["/", "/features", "/how-it-works", "/for-families", "/privacy", "/terms"]) {
+test("the pages written to be found are indexable", () => {
+  for (const page of [
+    "/", "/features", "/how-it-works", "/for-families", "/privacy", "/terms",
+    "/compare", "/compare/demean-vs-memotag", "/compare/demean-vs-recallcue",
+    "/compare/demean-vs-lumacare", "/compare/demean-vs-ruxum",
+    "/compare/free-dementia-care-apps-india",
+  ]) {
     assert.equal(isIndexablePath(page), true, page);
   }
   // Pinned, so inverting the list cannot quietly drop the homepage.
-  assert.deepEqual(PUBLIC_PAGES.length, 6);
+  assert.deepEqual(PUBLIC_PAGES.length, 12);
+});
+
+test("every comparison route has an allowlist entry", () => {
+  // The two drift silently: a new competitor page would be served, linked from
+  // the hub, and stamped noindex by our own middleware.
+  const dir = new URL("../src/routes/compare/", import.meta.url);
+  const routes = readdirSync(dir)
+    .filter((name) => name.endsWith(".jsx"))
+    .map((name) => (name === "index.jsx" ? "/compare" : `/compare/${name.replace(/\.jsx$/, "")}`));
+  assert.ok(routes.length >= 6, `expected the comparison routes, found ${routes.length}`);
+  for (const route of routes) assert.equal(isIndexablePath(route), true, route);
 });
 
 test("account utilities and private screens are not indexable", () => {
