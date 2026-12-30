@@ -1,4 +1,5 @@
 import { canDo } from "@/lib/permissions";
+import { withRateLimitRetry } from "@/lib/rateLimit";
 import { isAppStorageUrl } from "@/lib/server/storage.server";
 
 /** A typed error the client can show as a calm sentence. */
@@ -20,7 +21,11 @@ export async function loadAccess(base44, user) {
   // own seats, once for a patient seat pre-bound to their email - doubled this
   // app's traffic on the collection the request limit refused first. The two
   // conditions are disjoint, so one $or returns exactly what the two reads did.
-  const rows = (await db.Member.filter(
+  // The first read of every server request in the app, and so the one the
+  // per-caller limit refuses first. A refusal here fails a screen for a reason
+  // that has nothing to do with that screen, so it waits out the short delay
+  // the platform asks for and asks once more. See rateLimit.js.
+  const rows = (await withRateLimitRetry(() => db.Member.filter(
     {
       $or: [
         { user_id: user.id, status: "active" },
@@ -28,7 +33,7 @@ export async function loadAccess(base44, user) {
       ],
     },
     { sort: "-created_date", limit: 40 },
-  )).items || [];
+  ))).items || [];
 
   let memberships = rows.filter((row) => row.status === "active" && row.user_id === user.id);
   const pendingSeats = rows.filter((row) => row.status === "pending" && row.role === "patient");
@@ -88,7 +93,7 @@ export async function loadAccess(base44, user) {
   // could never change the answer.
   const grants =
     member.role === "caregiver"
-      ? (await db.PermissionGrant.filter({ member_id: member.id, archived: { $ne: true } })).map((grant) => ({
+      ? (await withRateLimitRetry(() => db.PermissionGrant.filter({ member_id: member.id, archived: { $ne: true } }))).map((grant) => ({
           resource_type: grant.resource_type,
           allowed_actions: grant.allowed_actions || [],
         }))
