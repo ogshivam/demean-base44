@@ -51,6 +51,28 @@ Two mechanisms, because neither covers everything:
    `/onboarding`. These render server-side, and the live site proves a route's robots meta
    survives the platform's head injection.
 
+Verified on a local dev server, which answers a document GET without needing Base44 (the
+client is created lazily, after the header is set):
+
+| Request, with `Accept: text/html` | `X-Robots-Tag` |
+|---|---|
+| `/caregiver/dashboard`, `/admin/platform`, `/login` | `noindex` |
+| `/patient/today` | 307 to `?call=false`, and that 200 carries `noindex` |
+| `/`, `/features`, `/privacy` | none |
+
+Check it the same way after a deploy. `curl -I` alone will not show it: that sends
+`Accept: */*`, the middleware only marks documents, and the absent header would look like a
+failure. Use `curl -sI -H 'Accept: text/html' https://demean.online/caregiver/dashboard`.
+
+Whether the platform's own document post-processing preserves the header is the one thing a
+local server cannot answer. `/onboarding` is the way to tell after publishing: it carries both
+the header and a route-head `noindex`, and it renders under `ssr: false`. If its served HTML
+contains the meta tag, a private layout's head does reach a crawler and the meta can be added
+to `_authed.jsx` as well. If it does not, the header is the only thing holding that half up.
+The four pages actually in Google's index — `/login`, `/forgot-password`, `/reset-password`,
+`/mfa` — render server-side and carry the proven route-head meta, so they are covered either
+way.
+
 `tests/indexing-allowlist.test.js` pins both, and asserts that no public page declares
 `noindex`. The guard is against someone inverting the list and removing the homepage.
 
@@ -68,6 +90,25 @@ results.
 - **Do not apply a document-level 401 to app routes.** It would break the sign-in gate.
 - **Do not create a 200 response, a redirect or a GET endpoint for the analytics path** that
   appears as a 404 in the crawl report. It is `POST`-only telemetry, not a page.
+
+## Advertising telemetry, checked and not changed
+
+Read only, because the audit asks for investigation rather than edits here.
+
+`loadGoogleAds()` is called from `MarketingShell.jsx` and the home route only, so the tag is
+not loaded inside a care space. `trackSignupConversion()` fires once when a new account first
+appears, guarded by a 24-hour window and a per-account key on the device. The conversion
+payload carries a value, a currency, the Ads destination, a transaction id and the click id —
+no care-space id, no health detail, no patient content.
+
+One thing worth knowing rather than fixing: the platform's injected tag reports
+`page_url: location.origin + location.pathname`, so the query string never leaves the device,
+but the path does. A new account lands on a route such as `/caregiver/dashboard` or
+`/onboarding`, which carry no identifier. A path that embedded a record id would. Nothing
+sends one today.
+
+Which URL the Ads account uses as its final destination, and the suspension itself, stay with
+the owner.
 
 ## What only the owner can do
 
