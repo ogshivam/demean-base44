@@ -54,6 +54,21 @@ PR #6 (`37b65ae`, 26 December) raised default staleness from 30 s to 60 s and th
 bootstrap from 30 s to 5 minutes, which removes most repeat reads inside a minute, and made a
 refused refresh keep the loaded screen instead of blanking it.
 
+### What changed in response to these entries
+
+A read refused for the limit now waits the delay the platform states — it says
+"Retry after 1s" — and is asked once more. One retry, never a loop: a caller already over
+budget must not spend more than one extra request per read. See `src/lib/rateLimit.js`.
+
+It is applied to the two reads that every server function makes before it does anything else
+(the membership read in `loadAccess`, and the grant read for a caregiver) and to
+`entityPages`, the shared paging helper. Those are the reads the limit refuses first, which is
+why a function with no list request of its own was reported as the failure. A permission
+refusal, a missing record or a fault is rethrown at once and is never retried.
+
+This rides out a brief overshoot. It does not reduce the number of reads a page makes, so it
+is not a substitute for the work below.
+
 ### Before changing anything else
 
 Read the last-seen time of each rate-limit entry on the dashboard and compare it with
