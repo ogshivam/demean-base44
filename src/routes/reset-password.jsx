@@ -3,6 +3,6 @@ import { ResetPasswordPage } from "@/components/auth/ResetPasswordPage";
 
 export const Route = createFileRoute("/reset-password")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Choose a new password — Demean" }] }),
+  head: () => ({ meta: [{ title: "Choose a new password — Demean" }, { name: "robots", content: "noindex" }] }),
   component: ResetPasswordPage,
 });

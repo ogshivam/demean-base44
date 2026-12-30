@@ -6,7 +6,7 @@ import { useCareSpace } from "@/lib/useCareSpace";
 import { useLanguage } from "@/lib/language";
 
 export const Route = createFileRoute("/_authed/onboarding")({
-  head: () => ({ meta: [{ title: "Set up your care space — Demean" }] }),
+  head: () => ({ meta: [{ title: "Set up your care space — Demean" }, { name: "robots", content: "noindex" }] }),
   // `another` is the difference between "I have no care space yet" and "I have
   // one and want a second". Without it an existing member is sent home, which
   // is right for the first case and made the second impossible.

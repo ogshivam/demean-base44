@@ -3,6 +3,6 @@ import { MfaPage } from "@/components/auth/MfaPage";
 
 export const Route = createFileRoute("/mfa")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Two-factor authentication — Demean" }] }),
+  head: () => ({ meta: [{ title: "Two-factor authentication — Demean" }, { name: "robots", content: "noindex" }] }),
   component: MfaPage,
 });
