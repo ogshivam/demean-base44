@@ -108,8 +108,23 @@ test("no comparison page invents a rating, a review or a medical claim", () => {
   for (const forbidden of ["AggregateRating", "aggregateRating", "ratingValue", "reviewCount", "Review\"", "FAQPage"]) {
     assert.ok(!sources.includes(forbidden), `${forbidden} must not appear`);
   }
-  // The only structured data is the breadcrumb trail the page itself shows.
-  assert.match(read("components/marketing/ComparisonPage.jsx"), /"@type": "BreadcrumbList"/);
+  // Base44 emits the BreadcrumbList for these public URLs. App-authored
+  // structured data would duplicate it or introduce unsupported claims.
+  assert.doesNotMatch(sources, /"@type":\s*"BreadcrumbList"/);
+  assert.doesNotMatch(sources, /application\/ld\+json/);
+});
+
+test("comparison pages keep the visible breadcrumb trail", () => {
+  const layout = read("components/marketing/ComparisonPage.jsx");
+  const breadcrumb = layout.slice(layout.indexOf("export function Breadcrumb("), layout.indexOf("function SummaryCard("));
+  assert.match(breadcrumb, /name: t\("homeLabel"\), to: "\/"/);
+  assert.match(breadcrumb, /name: t\("navCompare"\), to: "\/compare"/);
+  assert.match(breadcrumb, /\{ name: label, to: path \}/);
+  assert.match(breadcrumb, /<nav aria-label=\{t\("cmpBreadcrumb"\)\}/);
+  assert.match(breadcrumb, /<ol\b[\s\S]*<li\b[\s\S]*<\/ol>/);
+  assert.match(breadcrumb, /<Link to=\{step\.to\}/);
+  assert.match(breadcrumb, /index === trail\.length - 1/);
+  assert.match(breadcrumb, /<span aria-current="page"/);
 });
 
 test("the publisher disclosure and the source rules are on every page", () => {
@@ -124,6 +139,7 @@ test("the publisher disclosure and the source rules are on every page", () => {
 });
 
 test("the comparison hub is reachable from the public pages", () => {
-  // No orphans: the footer every marketing page renders carries the link.
+  // No orphans: both the shared marketing footer and homepage footer link here.
   assert.match(read("components/marketing/MarketingShell.jsx"), /to: "\/compare", label: t\("navCompare"\)/);
+  assert.match(read("routes/index.jsx"), /<footer\b[\s\S]*<Link to="\/compare"[^>]*>\{t\("navCompare"\)\}<\/Link>[\s\S]*<\/footer>/);
 });
