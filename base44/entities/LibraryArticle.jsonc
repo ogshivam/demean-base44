@@ -1,0 +1,131 @@
+{
+  // The Care Library's editorial record.
+  //
+  // Deliberately has no `care_space_id`. Every other entity in this app is
+  // scoped to a care space because it holds one family's information; this one
+  // holds published writing about dementia and nothing about anybody's
+  // relative. The absence of that field is what keeps the library out of
+  // patient data, so do not add it.
+  //
+  // `rls` is closed on all four operations, as everywhere else in this app: no
+  // client, signed in or anonymous, reads or writes this entity directly. The
+  // reader goes through a server function that returns `published_snapshot` for
+  // published records only; the editor goes through server functions that check
+  // `requireAdmin` first. A draft is therefore unreachable by entity access
+  // even for a signed-in caregiver.
+  "name": "LibraryArticle",
+  "type": "object",
+  "properties": {
+    "slug": { "type": "string" },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "in_review", "approved", "published", "unpublished"],
+      "enumColors": ["gray", "yellow", "blue", "green", "red"],
+      "default": "draft"
+    },
+    "category": {
+      "type": "string",
+      "enum": ["understanding-dementia", "everyday-care", "family-and-relationships", "caregiver-wellbeing"]
+    },
+    "title": { "type": "string" },
+    "description": { "type": "string" },
+    "author": { "type": "string" },
+
+    // The working copy. Editing it raises `revision` and changes
+    // `content_hash`, which is what invalidates an earlier approval.
+    "body": { "type": "string" },
+    "revision": { "type": "number", "default": 1 },
+    "content_hash": { "type": "string" },
+
+    "published_on": { "type": "string" },
+    "updated_on": { "type": "string" },
+    "reading_minutes": { "type": "number" },
+    "related": { "type": "array", "items": { "type": "string" } },
+
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "url": { "type": "string" },
+          "publisher": { "type": "string" },
+          "retrievedOn": { "type": "string" }
+        }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "claim": { "type": "string" },
+          "sourceUrl": { "type": "string" }
+        }
+      }
+    },
+    "image": {
+      "type": "object",
+      "properties": {
+        "src": { "type": "string" },
+        "alt": { "type": "string" },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "srcSet": { "type": "string" }
+      }
+    },
+
+    // The reviewer's sign-off, recorded against the hash of the text they read.
+    // `content_hash` moving away from `approval.contentHash` is what stops an
+    // old approval authorizing newly edited content, and the publish path
+    // compares the two rather than trusting the status.
+    "approval": {
+      "type": "object",
+      "properties": {
+        "contentHash": { "type": "string" },
+        "revision": { "type": "number" },
+        "reviewerName": { "type": "string" },
+        "reviewerCredential": {
+          "type": "string",
+          "enum": [
+            "registered-nurse",
+            "physician",
+            "geriatrician",
+            "psychiatrist",
+            "clinical-psychologist",
+            "occupational-therapist",
+            "registered-social-worker"
+          ]
+        },
+        "reviewerAffiliation": { "type": "string" },
+        "reviewedOn": { "type": "string" },
+        "approvedByUserId": { "type": "string" },
+        "approvedByEmail": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    },
+
+    // What a reader gets: a frozen copy of the approved text. The reader never
+    // reads the working fields above, so an unfinished edit cannot appear on a
+    // public page, and unpublishing is emptying this object rather than
+    // deleting the work.
+    "published_snapshot": { "type": "object" },
+    "published_hash": { "type": "string" },
+    "published_at": { "type": "string" },
+    "unpublished_at": { "type": "string" },
+    "unpublished_reason": { "type": "string" },
+
+    // Import bookkeeping. `import_key` is the caller's idempotency key for the
+    // row that last wrote this record; a repeat of the same key with the same
+    // hash is a no-op rather than a new revision.
+    "import_key": { "type": "string" },
+    "import_run_id": { "type": "string" }
+  },
+  "required": ["slug", "status"],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

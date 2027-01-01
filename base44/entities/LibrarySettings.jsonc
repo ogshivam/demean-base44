@@ -1,0 +1,20 @@
+{
+  // One row. The switches an administrator needs without a deploy: whether the
+  // scheduled publication pass runs at all, and how many articles it may
+  // publish in a day. It ships disabled, and nothing activates it but a person.
+  "name": "LibrarySettings",
+  "type": "object",
+  "properties": {
+    "scheduled_publishing_enabled": { "type": "boolean", "default": false },
+    "daily_publish_cap": { "type": "number", "default": 2 },
+    "paused_reason": { "type": "string" },
+    "updated_by_email": { "type": "string" }
+  },
+  "required": [],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

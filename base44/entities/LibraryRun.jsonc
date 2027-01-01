@@ -1,0 +1,53 @@
+{
+  // A receipt for one import or one scheduled publication pass.
+  //
+  // Two jobs. It is the record an administrator reads to find out what a run
+  // did, and it is the claim that stops a run happening twice: a run is created
+  // with its `idempotency_key` before any article is touched, and a second
+  // attempt with the same key finds the existing row and returns its receipt
+  // instead of repeating the work.
+  //
+  // No `care_space_id`, for the same reason as `LibraryArticle`.
+  "name": "LibraryRun",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": ["import", "publish"],
+      "enumColors": ["blue", "green"]
+    },
+    "idempotency_key": { "type": "string" },
+    "status": {
+      "type": "string",
+      "enum": ["claimed", "succeeded", "failed"],
+      "enumColors": ["yellow", "green", "red"],
+      "default": "claimed"
+    },
+    "started_at": { "type": "string" },
+    "finished_at": { "type": "string" },
+    "actor_user_id": { "type": "string" },
+    "actor_email": { "type": "string" },
+    // A line per article the run touched: slug, what happened, and why not.
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "slug": { "type": "string" },
+          "outcome": { "type": "string" },
+          "detail": { "type": "string" }
+        }
+      }
+    },
+    "counts": { "type": "object" },
+    "attempts": { "type": "number", "default": 1 },
+    "error": { "type": "string" }
+  },
+  "required": ["kind", "idempotency_key"],
+  "rls": {
+    "read": false,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

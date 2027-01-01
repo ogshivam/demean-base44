@@ -16,10 +16,15 @@
  * the sign-in gate and the server's own access checks. This only stops empty
  * shells and account pages from appearing in results.
  *
- * No imports: the test reads this file directly.
+ * One import, relative so the tests can load this file directly: the Care
+ * Library's published articles are the one set of public URLs that is not a
+ * fixed list, and only a *published* article may be indexed. Deriving them from
+ * the same registry the pages and the sitemap read is what keeps a draft from
+ * ever being indexable.
  */
+import { publishedPaths } from "./library/articles.js";
 
-/** The six pages meant to be found. Exact paths only — no prefixes. */
+/** The fixed pages meant to be found. Exact paths only — no prefixes. */
 export const PUBLIC_PAGES = [
   "/",
   "/features",
@@ -53,5 +58,13 @@ export function isIndexablePath(pathname) {
   // to one that cannot be read is to keep it out.
   if (!path.startsWith("/")) return false;
   const trimmed = path.length > 1 ? path.replace(/\/+$/, "") || "/" : path;
-  return PUBLIC_PAGES.includes(trimmed);
+  // A blog path is indexable only while the article behind it is published, so
+  // unpublishing one removes it from the index as well as from the site, and an
+  // unknown slug — which answers 404 — is never indexable.
+  return PUBLIC_PAGES.includes(trimmed) || publishedPaths().includes(trimmed);
+}
+
+/** Every indexable URL, for the sitemap and for the tests. */
+export function indexablePaths() {
+  return [...PUBLIC_PAGES, ...publishedPaths()];
 }
