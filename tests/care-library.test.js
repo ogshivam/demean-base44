@@ -4,17 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import {
-  CATEGORY_LABELS,
-  SUPPORT_RESOURCES,
-  publishedArticle,
-  publishedArticles,
-  publishedCategories,
-  publishedPaths,
-  registryProblems,
-  relatedArticles,
-} from "../src/lib/library/articles.js";
-import { PUBLISHED_ARTICLES } from "../src/lib/library/published.js";
+import { CATEGORY_LABELS, SUPPORT_RESOURCES } from "../src/lib/library/articles.js";
 import {
   ASSET_HOST,
   CATEGORIES,
@@ -25,12 +15,15 @@ import {
   inspectMarkdown,
   isCalendarDate,
   isPublishable,
+  isReadable,
   isRenderableImageSrc,
+  publicArticleProblems,
   validateArticle,
   validateBatch,
 } from "../src/lib/library/schema.js";
 import { canonicalContent, contentHash } from "../src/lib/library/hash.js";
 import { safeJsonLd } from "../src/lib/library/jsonld.js";
+import { PUBLIC_FIELDS, leakedFields, publicArticleFrom, publishedRowFrom } from "../src/lib/library/dto.js";
 import { indexablePaths, isIndexablePath } from "../src/lib/publicPages.js";
 import draft from "./fixtures/library/synthetic-demo-article.js";
 
@@ -79,12 +72,14 @@ const valid = (patch = {}) => ({
 
 // ---------------------------------------------------------------- the snapshot
 
-test("the published snapshot holds only approved, published records", () => {
-  assert.deepEqual(registryProblems(options), []);
-  for (const article of PUBLISHED_ARTICLES) {
-    assert.equal(article.status, "published", article.slug);
-    assert.ok(article.approval?.contentHash, `${article.slug} must carry an approval`);
-  }
+test("no article text is in the repository's source at all", () => {
+  // The reader reads `LibraryPublishedArticle`. There is no committed snapshot
+  // any more, so there is no published article body in a client bundle either —
+  // and no stale copy to fall back to when a withdrawal has just happened.
+  assert.ok(!readdirSync(new URL("../src/lib/library/", import.meta.url)).includes("published.js"));
+  const reader = readCode("lib/library/articles.js");
+  assert.ok(!reader.includes("PUBLISHED_ARTICLES"));
+  assert.ok(!/publishedArticles|publishedPaths|registryProblems/.test(reader));
 });
 
 test("the three finished articles are in review, not published, and ship no reviewer", async () => {
@@ -101,17 +96,55 @@ test("the three finished articles are in review, not published, and ship no revi
     assert.equal(isPublishable(record, options), false, file);
     assert.ok(Array.isArray(record.claims) && record.claims.length >= 1, `${file} must carry its load-bearing claims`);
   }
-  assert.deepEqual(publishedArticles(options), []);
-  assert.deepEqual(publishedPaths(options), []);
 });
 
-test("an empty library offers a crawler nothing at all", () => {
-  // A hub with no articles on it is a thin page. It stays reachable, because
-  // the footer links to it and it explains itself, but it is not indexable and
-  // it is not in any sitemap.
+test("an empty library offers a crawler nothing, and no rule pre-authorises /blog", () => {
+  // The hub and every article are `noindex` by default; a published article
+  // lifts it for its own URL from its loader. So nothing is indexable until a
+  // record exists, and there is no `/blog/*` rule to get wrong.
   assert.equal(isIndexablePath("/blog"), false);
+  assert.equal(isIndexablePath("/blog/anything"), false);
   assert.ok(!indexablePaths().some((path) => path.startsWith("/blog")));
-  assert.match(readCode("routes/api/blog-sitemap.js"), /articles\.length \? \[\{ loc: "https:\/\/demean\.online\/blog"/);
+  assert.ok(!readCode("lib/publicPages.js").includes("/blog"));
+  for (const file of ["routes/blog/index.jsx", "routes/blog/$slug.jsx"]) {
+    assert.match(readCode(file), /getLibrary(Page|ArticlePublic)\(/, file);
+  }
+  assert.match(readCode("lib/fns/library-read.js"), /setResponseHeader\("X-Robots-Tag", "all"\)/);
+});
+
+test("the reader's payload is a whitelist, and a leak is an error rather than a leak", () => {
+  const record = valid({ status: "published", updatedOn: TODAY, readingMinutes: 6, approval: { ...reviewer, creditPublicly: true } });
+  const row = publishedRowFrom(record, { contentHash: "a".repeat(64) });
+  const article = publicArticleFrom({ ...row, id: "row-1", created_date: "2027-05-10T00:00:00Z" });
+
+  assert.deepEqual(leakedFields(article), [], "no approval, no ids, no hashes, no revision");
+  for (const key of Object.keys(article)) {
+    assert.ok([...PUBLIC_FIELDS, "status"].includes(key), `${key} is not a public field`);
+  }
+  assert.deepEqual(article.reviewerCredit, { name: reviewer.reviewerName, credential: reviewer.reviewerCredential, reviewedOn: reviewer.reviewedOn });
+
+  // Consent is opt-in: without it the reader's copy carries no credit at all.
+  const unnamed = publicArticleFrom(publishedRowFrom({ ...record, approval: { ...reviewer, creditPublicly: false } }, { contentHash: "b".repeat(64) }));
+  assert.equal(unnamed.reviewerCredit, undefined);
+
+  // And the detector itself works, or the assertions above prove nothing.
+  assert.deepEqual(leakedFields({ article: { approval: { notes: "x" } } }), ["payload.article.approval", "payload.article.approval.notes"]);
+  assert.deepEqual(leakedFields({ rows: [{ id: "1" }] }), ["payload.rows[0].id"]);
+});
+
+test("a public row is judged by the reader's rules, not the editor's", () => {
+  // A projection carries no revision and no approval; requiring them here
+  // would make every published article unreadable.
+  const row = publicArticleFrom(publishedRowFrom(valid({ status: "published", approval: { ...reviewer } }), { contentHash: "c".repeat(64) }));
+  assert.deepEqual(publicArticleProblems(row, options), []);
+  assert.equal(isReadable(row, options), true);
+
+  // What it still refuses.
+  assert.equal(isReadable({ ...row, publishedOn: "2027-12-01" }, options), false, "not yet its date");
+  assert.equal(isReadable({ ...row, body: `<script>alert(1)</script>\n\n${row.body}` }, options), false, "unsafe body");
+  assert.equal(isReadable({ ...row, image: { src: "https://elsewhere.example/x.png", alt: "x", width: 1, height: 1 } }, options), false, "remote image");
+  assert.equal(isReadable({ ...row, sources: [{ name: "x", url: "https://www.nhs.uk/", publisher: "NHS", retrievedOn: "2027-05-01" }] }, options), false, "homepage source");
+  assert.equal(isReadable(null, options), false);
 });
 
 // -------------------------------------------------------------- unpublished
@@ -119,13 +152,8 @@ test("an empty library offers a crawler nothing at all", () => {
 test("a draft is not readable, not listed and not linked", () => {
   assert.deepEqual(validateArticle(draft, options), [], "the fixture is valid in every respect except its status");
   assert.equal(isPublishable(draft, options), false);
-  assert.equal(publishedArticle(draft.slug, options), null);
   assert.equal(isIndexablePath(`/blog/${draft.slug}`), false);
   assert.equal(isIndexablePath(`/blog/${draft.slug}?preview=1`), false);
-  for (const group of publishedCategories(options)) {
-    assert.ok(!group.articles.some((article) => article.slug === draft.slug), group.key);
-  }
-  assert.deepEqual(relatedArticles({ related: [draft.slug] }, options), []);
 });
 
 test("every unreadable status is unreadable", () => {
@@ -137,12 +165,6 @@ test("every unreadable status is unreadable", () => {
   // Withdrawn is its own state, distinct from never-written.
   assert.ok(STATUSES.includes("unpublished"));
   assert.equal(isPublishable(valid({ status: "unpublished", approval: { ...reviewer } }), options), false);
-});
-
-test("an unknown slug is indistinguishable from a draft", () => {
-  for (const slug of ["nothing-by-this-name", "", undefined, null, 0]) {
-    assert.equal(publishedArticle(slug, options), null, String(slug));
-  }
 });
 
 test("a scheduled article may have been edited before its publication date", () => {
@@ -433,8 +455,12 @@ test("the reading layout carries no advertising tag and no signup funnel", () =>
   assert.ok(!layout.includes("dangerouslySetInnerHTML"), "nothing is injected as HTML");
 });
 
-test("an unknown slug answers 404 rather than rendering", () => {
-  assert.match(readCode("routes/blog/$slug.jsx"), /if \(!article\) throw notFound\(\)/);
+test("an unknown slug, a draft and a withdrawn article are one case: 404", () => {
+  const source = readCode("routes/blog/$slug.jsx");
+  assert.match(source, /if \(!found\) throw notFound\(\)/);
+  // The loader has nothing to fall back to, which is what makes the 404 honest.
+  assert.ok(!source.includes("publishedArticle"), "no committed copy is consulted");
+  assert.match(source, /getLibraryArticlePublic\(\{ data: \{ slug: params\.slug \} \}\)/);
 });
 
 test("the hub and the articles are reachable, and the library links out", () => {
@@ -462,8 +488,9 @@ test("no private route became indexable", () => {
 
 test("the blog sitemap lists published articles only, and never the platform's own file", () => {
   const source = readCode("routes/api/blog-sitemap.js");
-  assert.match(source, /publishedArticles/);
-  assert.ok(!source.includes("lastmod: hubLastModified"), "the hub does not claim a lastmod it cannot know");
+  assert.match(source, /readPublishedPaths/);
+  assert.ok(!source.includes("asServiceRole"), "a public route has no business holding the service role");
+  assert.match(source, /status: 503/, "it fails closed rather than serving a stale list");
   assert.ok(!source.includes('"/sitemap.xml"'), "the platform's sitemap is left alone");
   assert.match(source, /X-Robots-Tag/);
   assert.match(source, /application\/xml/);
@@ -479,7 +506,7 @@ test("the schema's own vocabulary is what the content uses", () => {
 test("no article is an advertisement for the app", async () => {
   // Education first: Demean is the publisher, not the subject. This covers the
   // drafts too, because the rule is about the writing, not about its status.
-  const records = [...PUBLISHED_ARTICLES];
+  const records = [];
   for (const file of readdirSync(new URL("../content/library/drafts/", import.meta.url))) {
     records.push((await import(new URL(`../content/library/drafts/${file}`, import.meta.url))).default);
   }

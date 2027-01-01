@@ -101,7 +101,7 @@ export const getLibraryArticle = createServerFn({ method: "POST" })
 
 export const saveLibraryArticle = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(articleInput)
+  .validator(articleInput.extend({ expectedHash: z.string().length(64).optional() }))
   .handler(async ({ data, context }) => {
     requireAdmin(context.user);
     const { article, changed } = await saveArticle(entities(context), data, { actorEmail: context.user.email });
@@ -117,6 +117,7 @@ export const approveLibraryRevision = createServerFn({ method: "POST" })
       reviewerCredential: z.enum(REVIEWER_CREDENTIALS),
       reviewerAffiliation: z.string().min(1).max(200),
       reviewedOn: DATE.optional(),
+      creditPublicly: z.boolean().optional(),
       notes: z.string().max(2_000).optional(),
     }),
   )

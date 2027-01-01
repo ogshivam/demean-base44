@@ -1903,5 +1903,11 @@
   "libAdminScheduleCap": "Daily cap:",
   "libAdminRunsHeading": "Recent runs",
   "libAdminNoRuns": "No import or publication run has happened yet.",
-  "libAdminPreviewNotice": "This is a preview of unpublished work. Status:"
+  "libAdminPreviewNotice": "This is a preview of unpublished work. Status:",
+  "libReviewedBy": "Reviewed by {name}, {credential}",
+  "libPagination": "More articles",
+  "libNewer": "Newer articles",
+  "libOlder": "Older articles",
+  "libPageOf": "Page {page} of {pages}",
+  "libAdminCreditReviewer": "Name the reviewer publicly on the article"
 }

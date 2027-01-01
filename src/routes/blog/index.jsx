@@ -1,11 +1,25 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import LibraryShell, { SupportResources } from "@/components/library/ArticleLayout";
-import { CATEGORY_LABELS, publishedArticles, publishedCategories } from "@/lib/library/articles";
+import { CATEGORY_LABELS } from "@/lib/library/articles";
+import { getLibraryPage } from "@/lib/fns/library-read";
 import { formatDateShort } from "@/lib/datetime";
 import { useLanguage } from "@/lib/language";
 
+const pageOf = (search) => {
+  const value = Math.floor(Number(search?.page));
+  return Number.isFinite(value) && value > 1 ? Math.min(value, 500) : 1;
+};
+
 export const Route = createFileRoute("/blog/")({
-  head: () => ({
+  // `?page=` only. Anything else a crawler appends is dropped rather than
+  // becoming part of the URL the canonical points at.
+  validateSearch: (search) => {
+    const page = pageOf(search);
+    return page > 1 ? { page } : {};
+  },
+  loaderDeps: ({ search }) => ({ page: pageOf(search) }),
+  loader: ({ deps }) => getLibraryPage({ data: { page: deps.page } }),
+  head: ({ loaderData }) => ({
     meta: [
       { title: "Care Library — reading on dementia, everyday care and caregiving" },
       {
@@ -18,7 +32,13 @@ export const Route = createFileRoute("/blog/")({
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://demean.online/blog" },
     ],
-    links: [{ rel: "canonical", href: "https://demean.online/blog" }],
+    // Page two is its own URL and says so; it is not a duplicate of page one.
+    links: [
+      {
+        rel: "canonical",
+        href: loaderData?.page > 1 ? `https://demean.online/blog?page=${loaderData.page}` : "https://demean.online/blog",
+      },
+    ],
   }),
   component: LibraryHub,
 });
@@ -44,8 +64,10 @@ function ArticleCard({ article }) {
 
 function LibraryHub() {
   const { t } = useLanguage();
-  const articles = publishedArticles();
-  const categories = publishedCategories();
+  const { articles, page, pages } = Route.useLoaderData();
+  const categories = Object.keys(CATEGORY_LABELS)
+    .map((key) => ({ key, label: CATEGORY_LABELS[key], articles: articles.filter((article) => article.category === key) }))
+    .filter((group) => group.articles.length > 0);
 
   return (
     <LibraryShell eyebrow={t("navResources")} title={t("libHubTitle")} intro={t("libHubIntro")}>
@@ -77,6 +99,26 @@ function LibraryHub() {
       ) : (
         <p className="mt-10 border-t border-border/70 pt-10 text-lg leading-relaxed text-muted-foreground">{t("libEmpty")}</p>
       )}
+
+      {pages > 1 ? (
+        <nav aria-label={t("libPagination")} className="mt-12 flex items-center justify-between border-t border-border/70 pt-6 text-sm">
+          {page > 1 ? (
+            <Link to="/blog" search={page - 1 > 1 ? { page: page - 1 } : {}} className="inline-flex min-h-11 items-center text-primary hover:underline">
+              {t("libNewer")}
+            </Link>
+          ) : (
+            <span />
+          )}
+          <span className="text-muted-foreground">{t("libPageOf", { page, pages })}</span>
+          {page < pages ? (
+            <Link to="/blog" search={{ page: page + 1 }} className="inline-flex min-h-11 items-center text-primary hover:underline">
+              {t("libOlder")}
+            </Link>
+          ) : (
+            <span />
+          )}
+        </nav>
+      ) : null}
 
       <SupportResources />
     </LibraryShell>

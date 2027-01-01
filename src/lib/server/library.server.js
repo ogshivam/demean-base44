@@ -13,7 +13,8 @@
  * the one public entry point reads published snapshots only.
  */
 import { contentHash } from "../library/hash.js";
-import { approvalCoversContent, isPublishable, todayUtc, validateArticle, validateBatch } from "../library/schema.js";
+import { publicArticleFrom, publishedRowFrom } from "../library/dto.js";
+import { approvalCoversContent, isPublishable, isReadable, todayUtc, validateArticle, validateBatch } from "../library/schema.js";
 
 /**
  * The same shape `access.server.js` produces, defined here rather than imported
@@ -64,7 +65,45 @@ export function toRecord(row) {
   };
 }
 
-const firstItem = (page) => (Array.isArray(page?.items) ? page.items[0] : Array.isArray(page) ? page[0] : null) || null;
+const items = (page) => (Array.isArray(page?.items) ? page.items : Array.isArray(page) ? page : []);
+const firstItem = (page) => items(page)[0] || null;
+
+/**
+ * Claim a run, without pretending a read-then-create is a lock.
+ *
+ * Checking for an existing key and then creating one if there is none is two
+ * operations with a gap, and two callers can both pass the check. This instead
+ * always creates its row and then looks at every row carrying the key: the
+ * oldest one wins, ties broken on id, and a caller that did not win deletes
+ * nothing and does no work. Both callers end up agreeing on which run is the
+ * run, which is what the lock was for.
+ *
+ * It is not a transaction. Two simultaneous claims can both write a row and one
+ * is then ignored, so a `LibraryRun` table may hold an abandoned `claimed` row.
+ * That is the trade a store without unique constraints forces, and it is the
+ * safe direction: the failure is a spare receipt, not a double publication.
+ */
+async function claimRun(db, { kind, idempotencyKey, now, actor = {} }) {
+  const existing = items(await db.LibraryRun.filter({ kind, idempotency_key: idempotencyKey }, { limit: 20 }));
+  const winnerOf = (rows) =>
+    [...rows].sort((a, b) => String(a.created_date || "").localeCompare(String(b.created_date || "")) || String(a.id).localeCompare(String(b.id)))[0];
+
+  if (existing.length) return { run: winnerOf(existing), mine: false };
+
+  const mine = await db.LibraryRun.create({
+    kind,
+    idempotency_key: idempotencyKey,
+    status: "claimed",
+    started_at: new Date(now).toISOString(),
+    actor_user_id: actor.id || "",
+    actor_email: actor.email || "",
+    attempts: 1,
+  });
+
+  const all = items(await db.LibraryRun.filter({ kind, idempotency_key: idempotencyKey }, { limit: 20 }));
+  const winner = winnerOf(all.length ? all : [mine]);
+  return { run: winner, mine: winner.id === mine.id };
+}
 
 async function bySlug(db, slug) {
   const page = await db.LibraryArticle.filter({ slug }, { limit: 2 });
@@ -82,6 +121,15 @@ async function bySlug(db, slug) {
  */
 export async function saveArticle(db, input, { actorEmail = "", now = new Date() } = {}) {
   const existing = await bySlug(db, input.slug);
+
+  // Two editors, one article. A caller that loaded revision 3 sends the hash it
+  // loaded; if the stored hash has moved on, the save is refused rather than
+  // overwriting work the caller never saw. Omitting it is allowed for an
+  // import, which is not editing somebody else's open form.
+  if (input.expectedHash !== undefined && existing && existing.content_hash !== input.expectedHash) {
+    throw fail(409, "Somebody else has edited this article since you opened it. Reload it and make your change again.");
+  }
+  if (input.expectedHash !== undefined && !existing) throw fail(404, "No such article.");
   const draft = {
     ...CONTENT_FIELDS.reduce((out, field) => (input[field] === undefined ? out : { ...out, [field]: input[field] }), {}),
   };
@@ -131,6 +179,7 @@ export async function approveRevision(db, { slug, reviewer }, { actor = {}, now 
     reviewerCredential: reviewer.reviewerCredential,
     reviewerAffiliation: reviewer.reviewerAffiliation,
     reviewedOn: reviewer.reviewedOn || todayUtc(now),
+    creditPublicly: reviewer.creditPublicly === true,
     approvedByUserId: actor.id || "",
     approvedByEmail: actor.email || "",
     ...(reviewer.notes ? { notes: reviewer.notes } : {}),
@@ -166,6 +215,16 @@ export async function publishArticle(db, { slug }, { now = new Date() } = {}) {
   if (problems.length) throw fail(422, problems.join(" "));
   if (candidate.publishedOn > today) throw fail(409, `This article is scheduled for ${candidate.publishedOn} and cannot be published before then.`);
 
+  // The reader's copy is a whitelisted projection in its own table, written
+  // before the editorial row is marked published: if the second write fails,
+  // the article is readable and the admin screen says it is not, which is the
+  // safe way round. The opposite order would claim published and serve nothing.
+  const existingPublic = firstItem(await db.LibraryPublishedArticle.filter({ slug }, { limit: 2 }));
+  const publicRow = publishedRowFrom(candidate, { contentHash: hash });
+  if (existingPublic) await db.LibraryPublishedArticle.update(existingPublic.id, publicRow);
+  else await db.LibraryPublishedArticle.create(publicRow);
+  bumpPublicVersion();
+
   return db.LibraryArticle.update(row.id, {
     status: "published",
     published_snapshot: candidate,
@@ -188,6 +247,14 @@ export async function publishArticle(db, { slug }, { now = new Date() } = {}) {
 export async function unpublishArticle(db, { slug, reason }, { now = new Date() } = {}) {
   const row = await bySlug(db, slug);
   if (!row) throw fail(404, "No such article.");
+
+  // The reader's copy goes first. Until it is gone the article is still being
+  // served, so this is the order that makes withdrawal mean withdrawal.
+  for (const existing of items(await db.LibraryPublishedArticle.filter({ slug }, { limit: 5 }))) {
+    await db.LibraryPublishedArticle.delete(existing.id);
+  }
+  bumpPublicVersion();
+
   return db.LibraryArticle.update(row.id, {
     status: "unpublished",
     published_snapshot: null,
@@ -208,9 +275,6 @@ export async function unpublishArticle(db, { slug, reason }, { now = new Date() 
  * written, so running the same import twice returns the first run's receipt.
  */
 export async function importArticles(db, { idempotencyKey, records }, { actor = {}, now = new Date() } = {}) {
-  const existingRun = firstItem(await db.LibraryRun.filter({ kind: "import", idempotency_key: idempotencyKey }, { limit: 2 }));
-  if (existingRun) return { run: existingRun, replayed: true };
-
   const today = todayUtc(now);
   // An import never publishes. Whatever a manifest claims its status is, it
   // arrives as a draft and goes through review like everything else.
@@ -220,15 +284,10 @@ export async function importArticles(db, { idempotencyKey, records }, { actor = 
     throw fail(422, JSON.stringify({ message: "Nothing was imported. Fix every row and try again.", errors: batch.errors }));
   }
 
-  const run = await db.LibraryRun.create({
-    kind: "import",
-    idempotency_key: idempotencyKey,
-    status: "claimed",
-    started_at: new Date(now).toISOString(),
-    actor_user_id: actor.id || "",
-    actor_email: actor.email || "",
-    attempts: 1,
-  });
+  const { run, mine } = await claimRun(db, { kind: "import", idempotencyKey, now, actor });
+  // Somebody else holds this key. Their run is the run; this caller reports it
+  // and writes nothing, which is what makes a retry after a timeout safe.
+  if (!mine) return { run, replayed: true };
 
   const results = [];
   for (const record of batch.accepted) {
@@ -287,13 +346,17 @@ export async function publishDue(db, { now = new Date(), maxAttempts = 3 } = {})
   }
 
   const key = `publish:${today}`;
-  const claimed = firstItem(await db.LibraryRun.filter({ kind: "publish", idempotency_key: key }, { limit: 2 }));
-  if (claimed && claimed.status !== "failed") return { skipped: "already-ran", run: claimed, published: 0 };
-  if (claimed && (claimed.attempts || 1) >= maxAttempts) return { skipped: "attempts-exhausted", run: claimed, published: 0 };
+  const { run: claim, mine } = await claimRun(db, { kind: "publish", idempotencyKey: key, now });
+  // One pass per day. A caller that did not win the claim stops here, and so
+  // does a caller that finds the day's run already finished.
+  if (!mine) return { skipped: "already-ran", run: claim, published: 0 };
+  if (claim.status === "succeeded") return { skipped: "already-ran", run: claim, published: 0 };
+  if (claim.status === "failed" && (claim.attempts || 1) >= maxAttempts) {
+    return { skipped: "attempts-exhausted", run: claim, published: 0 };
+  }
 
-  const run = claimed
-    ? await db.LibraryRun.update(claimed.id, { status: "claimed", attempts: (claimed.attempts || 1) + 1 })
-    : await db.LibraryRun.create({ kind: "publish", idempotency_key: key, status: "claimed", started_at: new Date(now).toISOString(), attempts: 1 });
+  const run =
+    claim.status === "failed" ? await db.LibraryRun.update(claim.id, { status: "claimed", attempts: (claim.attempts || 1) + 1 }) : claim;
 
   const cap = Math.max(0, Number(settings.daily_publish_cap ?? 2));
   const page = await db.LibraryArticle.filter({ status: "approved" }, { limit: 50 });
@@ -322,14 +385,95 @@ export async function publishDue(db, { now = new Date(), maxAttempts = 3 } = {})
 }
 
 /**
- * What a reader may see. The only function here an anonymous visitor reaches,
- * and the only one that returns anything: published status, a snapshot, and a
- * snapshot that still validates as publishable on the day it is asked for.
+ * The reader's data, and nothing else.
+ *
+ * Reads `LibraryPublishedArticle`, whose rows are already a public projection,
+ * through whichever client the caller hands in — the anonymous reader passes
+ * the visitor client, not the service role, so row-level security is what
+ * permits the read rather than a bypass of it.
+ *
+ * Fails closed. A failed entity read throws; it never falls back to a copy held
+ * anywhere else, because the copy it would fall back to is exactly the article
+ * somebody has just withdrawn.
  */
-export async function readPublished(db, { today = todayUtc() } = {}) {
-  const page = await db.LibraryArticle.filter({ status: "published" }, { limit: 200 });
-  return (page.items || [])
-    .map((row) => row.published_snapshot)
-    .filter((snapshot) => snapshot && isPublishable(snapshot, { today }))
+
+const PAGE_SIZE = 12;
+const MAX_PAGE_SIZE = 24;
+/** Enough to spare a burst of crawler traffic; short enough that a withdrawal
+ *  is not served for long. One minute is the same window the app already uses
+ *  for its other read caches. */
+const CACHE_MS = 60_000;
+
+// Per-isolate. `workerd` runs many, so a publish clears this instance's copy at
+// once and other instances inside a minute. That is the ceiling, and it is why
+// the cache is a minute rather than an hour.
+// ponytail: per-isolate cache, move to a KV or a cache-tag purge if a minute
+// of staleness after a withdrawal ever matters more than the reads it saves.
+let publicCache = null;
+let publicVersion = 0;
+
+export function bumpPublicVersion() {
+  publicVersion += 1;
+  publicCache = null;
+}
+
+/** For tests, and for a worker that wants a cold read. */
+export function clearPublicCache() {
+  publicCache = null;
+}
+
+async function allPublished(db, { now }) {
+  if (publicCache && publicCache.version === publicVersion && Date.now() - publicCache.at < CACHE_MS) {
+    return publicCache.rows;
+  }
+  // Bounded: 200 articles is far beyond anything this library will hold, and a
+  // limit is what stops one bad row count becoming an unbounded read.
+  const page = await db.LibraryPublishedArticle.filter({}, { limit: 200 });
+  const today = todayUtc(now);
+  const rows = items(page)
+    .map((row) => publicArticleFrom(row))
+    // Verified again here. A row in this table should already be readable, and
+    // the reader still refuses anything that is not: a future date, a malformed
+    // record, an unsafe body, an image belonging to another article.
+    .filter((article) => article && isReadable(article, { today }))
     .sort((a, b) => b.publishedOn.localeCompare(a.publishedOn));
+
+  publicCache = { rows, at: Date.now(), version: publicVersion };
+  return rows;
+}
+
+/** One page of the hub, newest first. */
+export async function readPublishedPage(db, { page = 1, pageSize = PAGE_SIZE, now = new Date() } = {}) {
+  const size = Math.min(Math.max(1, Number(pageSize) || PAGE_SIZE), MAX_PAGE_SIZE);
+  const rows = await allPublished(db, { now });
+  const pages = Math.max(1, Math.ceil(rows.length / size));
+  const current = Math.min(Math.max(1, Math.floor(Number(page) || 1)), pages);
+  return {
+    articles: rows.slice((current - 1) * size, current * size),
+    page: current,
+    pages,
+    total: rows.length,
+  };
+}
+
+/** One article plus the published ones it links to. Null for anything else. */
+export async function readPublishedOne(db, { slug, now = new Date() } = {}) {
+  if (typeof slug !== "string" || !slug) return null;
+  const rows = await allPublished(db, { now });
+  const article = rows.find((entry) => entry.slug === slug);
+  if (!article) return null;
+  const related = (article.related || []).map((other) => rows.find((entry) => entry.slug === other)).filter(Boolean);
+  return {
+    article,
+    // Summaries only: the related list renders a title and a description, and
+    // shipping three more full article bodies in the hydration payload of every
+    // article page is three times the HTML for nothing.
+    related: related.map(({ slug: relatedSlug, title, description, category }) => ({ slug: relatedSlug, title, description, category })),
+  };
+}
+
+/** Every published URL, for the sitemap. The same data, bounded the same way. */
+export async function readPublishedPaths(db, { now = new Date() } = {}) {
+  const rows = await allPublished(db, { now });
+  return rows.map((article) => ({ slug: article.slug, lastmod: article.updatedOn || article.publishedOn }));
 }

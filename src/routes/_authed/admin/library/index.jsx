@@ -35,7 +35,13 @@ const errorText = (error) => String(error?.message || error || "");
 
 function ApproveForm({ slug, onDone }) {
   const { t } = useLanguage();
-  const [form, setForm] = useState({ reviewerName: "", reviewerCredential: REVIEWER_CREDENTIALS[0], reviewerAffiliation: "", notes: "" });
+  const [form, setForm] = useState({
+    reviewerName: "",
+    reviewerCredential: REVIEWER_CREDENTIALS[0],
+    reviewerAffiliation: "",
+    notes: "",
+    creditPublicly: false,
+  });
   const approve = useMutation({ mutationFn: (data) => approveLibraryRevision({ data }), onSuccess: onDone });
   const field = (key) => ({ value: form[key], onChange: (event) => setForm((previous) => ({ ...previous, [key]: event.target.value })) });
 
@@ -76,6 +82,17 @@ function ApproveForm({ slug, onDone }) {
         <Label htmlFor="reviewNotes">{t("libAdminReviewNotes")}</Label>
         <Textarea id="reviewNotes" rows={2} maxLength={2000} {...field("notes")} />
       </div>
+      {/* Opt-in. A reviewer who does not want a public byline still gets
+          recorded on the editorial record; the reader's copy carries no name. */}
+      <label className="flex items-start gap-2 text-sm text-muted-foreground">
+        <input
+          type="checkbox"
+          className="mt-1"
+          checked={form.creditPublicly}
+          onChange={(event) => setForm((previous) => ({ ...previous, creditPublicly: event.target.checked }))}
+        />
+        <span>{t("libAdminCreditReviewer")}</span>
+      </label>
       {approve.isError ? <p className="text-sm text-destructive">{errorText(approve.error)}</p> : null}
       <Button type="submit" disabled={approve.isPending}>
         {t("libAdminRecordApproval")}

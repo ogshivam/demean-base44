@@ -99,6 +99,8 @@
         },
         "reviewerAffiliation": { "type": "string" },
         "reviewedOn": { "type": "string" },
+        // Opt-in. False or absent means the reader's copy carries no credit.
+        "creditPublicly": { "type": "boolean", "default": false },
         "approvedByUserId": { "type": "string" },
         "approvedByEmail": { "type": "string" },
         "notes": { "type": "string" }

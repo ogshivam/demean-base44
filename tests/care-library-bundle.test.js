@@ -55,11 +55,17 @@ test("nothing under src imports the draft directory or the test fixtures", () =>
   assert.deepEqual(offenders, []);
 });
 
-test("the published snapshot is the only library content a component can reach", () => {
-  const published = readFileSync(join(src, "lib/library/published.js"), "utf8");
-  const records = published.match(/PUBLISHED_ARTICLES\s*=\s*\[\s*\]/);
-  assert.ok(records, "the snapshot is empty while the articles are in review");
-  for (const phrase of DRAFT_PHRASES) assert.ok(!published.includes(phrase), phrase);
+test("no article text is committed anywhere under src", () => {
+  // There is no committed snapshot at all now: the reader reads
+  // `LibraryPublishedArticle`, so published text is not in the repository and
+  // cannot be in a bundle. Nothing here should mention an article body.
+  assert.ok(!existsSync(join(src, "lib/library/published.js")), "the committed snapshot is gone");
+  for (const file of walk(src, /\.(?:js|jsx)$/)) {
+    const code = readFileSync(file, "utf8");
+    for (const phrase of DRAFT_PHRASES) {
+      assert.ok(!code.includes(phrase), `${file.slice(root.length)} contains article text`);
+    }
+  }
 });
 
 test("no draft text is in the built client or server output", { skip: existsSync(join(root, "dist/client")) ? false : "run `npm run build` first" }, () => {
