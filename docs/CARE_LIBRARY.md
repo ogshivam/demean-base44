@@ -364,6 +364,67 @@ read each claim against its page — including two Indian government services wh
 pages render in the browser, so their phone numbers could not be confirmed
 server-side.
 
+## Actual deployed behaviour, 1 January 2027
+
+`npx base44 entities push` has been run. The app now has 47 entity schemas, and
+the four library ones are deployed exactly as committed:
+
+| Entity | `rls` as deployed |
+| --- | --- |
+| `LibraryArticle` | `{ create: false, read: false, update: false, delete: false }` |
+| `LibraryPublishedArticle` | `{ create: false, read: true, update: false, delete: false }` |
+| `LibraryRun` | all four false |
+| `LibrarySettings` | all four false |
+
+**The anonymous read works, and needs no service role.** Against the deployed
+(and empty) table, through the visitor's own client:
+
+| Check | Result |
+| --- | --- |
+| `/blog` | 200, one `<h1>`, `X-Robots-Tag: noindex` — correct for an empty hub |
+| `/blog/nope` | 404 |
+| `/blog?page=3` | 200, clamped to the only page |
+| `/api/blog-sitemap` | 200, empty but valid `<urlset>` |
+| draft text, approval fields, reviewer names, hashes in the HTML | none |
+
+That settles the question the two-entity split was built on: `rls.read: true` on
+a table of public-only fields is enough, so `asServiceRole` is not needed
+anywhere in the reader.
+
+### The one thing the local dev server cannot show
+
+A request to `localhost` carries no `Base44-App-Id` header — the dev proxy only
+adds the platform headers to `/api/apps` paths — and `context.getBase44()`
+refuses without it:
+
+```
+Base44-App-Id header is required, but is was not found on the request
+```
+
+So on a bare `curl http://localhost:5173/blog` the reader throws and the page
+answers 500. Supply the header and every check above passes. Production injects
+those headers on requests it proxies to the worker, which is how every existing
+server function already works — **but no anonymous, non-`/api` page in this app
+has ever called `getBase44()` before**, so that this holds for an ordinary page
+view is an inference, not a measurement.
+
+It is the first thing to check after publishing: if `/blog` answers 500 in
+production, the header is not injected on page requests and the reader needs a
+different client. Failing loudly is deliberate — a hub that quietly rendered
+empty would leave the library dark with nobody noticing.
+
+### Not verified: a published article rendering
+
+No article has been published, so the article page, its canonical, its `Article`
+JSON-LD, its `X-Robots-Tag: all` and its sitemap entry have not been seen
+end to end against the entities. The pieces have each been verified separately —
+the header override on a dev server before any of this was built, and the full
+article rendering earlier against a temporarily committed snapshot — but not
+together on this data path.
+
+Closing that gap needs one synthetic row in `LibraryPublishedArticle`, which is a
+write to the production app's records.
+
 ## What the owner has to do
 
 1. **Deploy the entities.** `npx base44 entities push`, or `npx base44 deploy`,
