@@ -355,12 +355,14 @@ parsed that article's Markdown on every HTML response in the app.
 Still not verified, and it cannot be from here: the same page after a real
 staging publish, because nothing is approved and the entities are not deployed.
 
-**The `claims` arrays on the three in-review articles are not verified against
-their sources.** Each cited URL was fetched and its status and title checked, and
-the NHS delirium page was read in full, but the claims drawn from the
-Alzheimer's Society repetitive-behaviour page and the two NIA pages were written
-against a 200 response rather than against the text. A reviewer should check
-each claim against its source rather than assume the mechanism already did.
+**The `claims` arrays are source-checked but not all source-read.** Revision 2
+of all three articles was written against the evidence audit of 1 January 2027,
+which removed every claim the sources do not carry. `docs/CARE_LIBRARY_REVIEW.md`
+records what changed, which URLs were read in full, which only resolve, and which
+proposed citations were dropped for failing verification. A reviewer still has to
+read each claim against its page — including two Indian government services whose
+pages render in the browser, so their phone numbers could not be confirmed
+server-side.
 
 ## What the owner has to do
 
