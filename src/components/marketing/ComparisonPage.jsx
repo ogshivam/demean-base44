@@ -42,24 +42,14 @@ function Status({ status }) {
   );
 }
 
-/** Home → Compare → this page. A real trail of links, and the matching JSON-LD. */
+/** Home → Compare → this page. Base44 emits the matching BreadcrumbList; keep one visible trail. */
 export function Breadcrumb({ label, path }) {
   const { t } = useLanguage();
   const trail = [
-    { name: t("homeLabel"), to: "/", url: "https://demean.online/" },
-    { name: t("navCompare"), to: "/compare", url: "https://demean.online/compare" },
-    ...(path ? [{ name: label, to: path, url: `https://demean.online${path}` }] : []),
+    { name: t("homeLabel"), to: "/" },
+    { name: t("navCompare"), to: "/compare" },
+    ...(path ? [{ name: label, to: path }] : []),
   ];
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: trail.map((step, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      name: step.name,
-      item: step.url,
-    })),
-  };
   return (
     <nav aria-label={t("cmpBreadcrumb")} className="pt-2 text-xs text-muted-foreground">
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -74,8 +64,6 @@ export function Breadcrumb({ label, path }) {
           </li>
         ))}
       </ol>
-      {/* Only the trail above, restated. No ratings, no reviews, no credentials. */}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
     </nav>
   );
 }
