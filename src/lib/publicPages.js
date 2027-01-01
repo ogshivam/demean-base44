@@ -22,8 +22,6 @@
  * the same registry the pages and the sitemap read is what keeps a draft from
  * ever being indexable.
  */
-import { publishedPaths } from "./library/articles.js";
-
 /** The fixed pages meant to be found. Exact paths only — no prefixes. */
 export const PUBLIC_PAGES = [
   "/",
@@ -58,13 +56,17 @@ export function isIndexablePath(pathname) {
   // to one that cannot be read is to keep it out.
   if (!path.startsWith("/")) return false;
   const trimmed = path.length > 1 ? path.replace(/\/+$/, "") || "/" : path;
-  // A blog path is indexable only while the article behind it is published, so
-  // unpublishing one removes it from the index as well as from the site, and an
-  // unknown slug — which answers 404 — is never indexable.
-  return PUBLIC_PAGES.includes(trimmed) || publishedPaths().includes(trimmed);
+  // Deliberately no rule for `/blog`. Which articles are published is a
+  // question for the database, and this function is called from request
+  // middleware for every HTML response in the app, where it must not query
+  // anything. So every `/blog/…` address is `noindex` here, and a published
+  // article lifts it for its own URL by setting `X-Robots-Tag: all` from its
+  // loader, once the record has been found and verified. Exactly the published
+  // URLs are indexable, and there is no `/blog/*` rule to get wrong.
+  return PUBLIC_PAGES.includes(trimmed);
 }
 
-/** Every indexable URL, for the sitemap and for the tests. */
+/** The fixed indexable URLs. Articles are not here; see above. */
 export function indexablePaths() {
-  return [...PUBLIC_PAGES, ...publishedPaths()];
+  return [...PUBLIC_PAGES];
 }

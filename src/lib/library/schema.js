@@ -338,6 +338,11 @@ function approvalProblems(record, { today }) {
     problems.push(`approval.reviewerCredential must be one of: ${REVIEWER_CREDENTIALS.join(", ")}.`);
   }
   if (!isString(approval.reviewerAffiliation)) problems.push("approval.reviewerAffiliation must say where the reviewer practises.");
+  // Consenting to review is not consenting to a public byline, so the credit
+  // is opt-in and absent from the reader's copy unless it is true.
+  if (approval.creditPublicly !== undefined && typeof approval.creditPublicly !== "boolean") {
+    problems.push("approval.creditPublicly must be true or false.");
+  }
   if (!isCalendarDate(approval.reviewedOn)) problems.push("approval.reviewedOn must be a real YYYY-MM-DD date.");
   else if (approval.reviewedOn > today) problems.push("approval.reviewedOn is in the future.");
   if (!Number.isInteger(approval.revision) || approval.revision !== record.revision) {
@@ -361,6 +366,29 @@ export function isPublishable(record, { today = todayUtc(), contentHash = null }
   if (record.publishedOn > today) return false;
   if (contentHash && record.approval?.contentHash !== contentHash) return false;
   return true;
+}
+
+/**
+ * The reader's own check on a public row.
+ *
+ * A public row is a projection: it deliberately carries no `revision` and no
+ * `approval`, because neither is a reader's business. So `validateArticle`,
+ * which requires both on a published record, is the wrong gate here. These are
+ * the rules that still matter once the text is in front of somebody — the body
+ * is safe, the links go somewhere allowed, the images belong to this article,
+ * the sources are real pages, and the date has arrived.
+ */
+export function publicArticleProblems(record, { today = todayUtc() } = {}) {
+  if (!record || typeof record !== "object") return ["The record is not an object."];
+  const editorial = new Set(["revision must be a whole number from 1 up."]);
+  return validateArticle({ ...record, revision: 1, status: "draft" }, { today })
+    .filter((problem) => !editorial.has(problem))
+    .concat(record.publishedOn > today ? ["publishedOn has not arrived yet."] : []);
+}
+
+/** May this public row be served? */
+export function isReadable(record, { today = todayUtc() } = {}) {
+  return publicArticleProblems(record, { today }).length === 0;
 }
 
 /** Is the recorded approval still the approval of the text as it stands now? */

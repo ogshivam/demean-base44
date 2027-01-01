@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { publishedArticles } from "@/lib/library/articles";
+import { readPublishedPaths } from "@/lib/server/library.server";
 
 /**
  * A second sitemap, for the Care Library only.
@@ -8,12 +8,16 @@ import { publishedArticles } from "@/lib/library/articles";
  * the twelve fixed public routes. A Care Library article is not a Pages entry,
  * so it will never appear there, and replacing that file with one of our own
  * would put two generators in competition — the thing the SEO audit warned
- * against. So this is an additional file, submitted to Search Console
- * alongside the platform's, listing published articles and nothing else.
+ * against. This is an additional file, left for the owner to submit alongside
+ * the platform's, and the platform's is untouched.
  *
- * Published only. A draft has no URL a reader can reach, and it must not have
- * one here either: the same `publishedArticles()` the pages and the indexing
- * allowlist read is what decides.
+ * It reads the same authoritative table the pages read, so an article appears
+ * here exactly when it is readable and disappears when it is withdrawn. No
+ * `lastmod` for the hub, deliberately: the newest article's date is not the
+ * date the hub changed, and an absent optional field beats a wrong one.
+ *
+ * Fails closed. If the read throws, this answers 503 and no XML, rather than
+ * serving a stale list that might still name a withdrawn article.
  */
 
 const escapeXml = (value) =>
@@ -22,29 +26,25 @@ const escapeXml = (value) =>
 export const Route = createFileRoute("/api/blog-sitemap")({
   server: {
     handlers: {
-      GET: () => {
-        const articles = publishedArticles();
-        // Nothing published means nothing to offer a crawler. An empty urlset
-        // is valid XML and says exactly that, where a sitemap listing a hub
-        // with no articles on it would point at a thin page.
-        const entries = [
-          // No `lastmod` for the hub, deliberately. The hub's own content is
-          // the set of articles it lists and their summaries, and the newest
-          // article's date is not that: a body edit would move the hub's
-          // `lastmod` though nothing on the hub changed. `lastmod` is optional,
-          // and a crawler is better served by its absence than by a date that
-          // means something else.
-          ...(articles.length ? [{ loc: "https://demean.online/blog", lastmod: null }] : []),
-          ...articles.map((article) => ({
-            loc: `https://demean.online/blog/${article.slug}`,
-            lastmod: article.updatedOn || article.publishedOn,
-          })),
+      GET: async ({ context }) => {
+        let entries = [];
+        try {
+          // The visitor's client, as on the pages: this route is public and has
+          // no business holding the service role.
+          entries = await readPublishedPaths(context.getBase44().entities);
+        } catch {
+          return new Response("", { status: 503, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+        }
+
+        const urls = [
+          ...(entries.length ? [{ loc: "https://demean.online/blog", lastmod: null }] : []),
+          ...entries.map((entry) => ({ loc: `https://demean.online/blog/${entry.slug}`, lastmod: entry.lastmod })),
         ];
 
         const body = [
           '<?xml version="1.0" encoding="UTF-8"?>',
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-          ...entries.map(
+          ...urls.map(
             (entry) =>
               `  <url><loc>${escapeXml(entry.loc)}</loc>${entry.lastmod ? `<lastmod>${escapeXml(entry.lastmod)}</lastmod>` : ""}</url>`,
           ),
@@ -57,7 +57,8 @@ export const Route = createFileRoute("/api/blog-sitemap")({
             "Content-Type": "application/xml; charset=utf-8",
             // The sitemap itself is not a page to index; the URLs inside it are.
             "X-Robots-Tag": "noindex",
-            "Cache-Control": "public, max-age=3600",
+            // Short, so a withdrawal is not cached at the edge for an hour.
+            "Cache-Control": "public, max-age=300",
           },
         });
       },

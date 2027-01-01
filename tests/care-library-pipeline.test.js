@@ -9,19 +9,22 @@ import {
   approveRevision,
   importArticles,
   publishArticle,
+  clearPublicCache,
   publishDue,
-  readPublished,
+  readPublishedOne,
+  readPublishedPage,
+  readPublishedPaths,
   saveArticle,
   toRecord,
   unpublishArticle,
 } from "../src/lib/server/library.server.js";
 import { contentHash } from "../src/lib/library/hash.js";
-import { isPublishable } from "../src/lib/library/schema.js";
+import { isReadable, leakedFieldsOf } from "./helpers/library-public.js";
 import fixture from "./fixtures/library/synthetic-demo-article.js";
 
 /** The smallest thing that behaves like the entity client. */
 function makeDb() {
-  const tables = { LibraryArticle: [], LibraryRun: [], LibrarySettings: [] };
+  const tables = { LibraryArticle: [], LibraryRun: [], LibrarySettings: [], LibraryPublishedArticle: [] };
   let next = 1;
   const api = (name) => ({
     filter: async (query, arg) => {
@@ -40,14 +43,30 @@ function makeDb() {
       Object.assign(row, data);
       return row;
     },
+    delete: async (id) => {
+      const index = tables[name].findIndex((entry) => entry.id === id);
+      if (index < 0) throw new Error(`no ${name} ${id}`);
+      return tables[name].splice(index, 1)[0];
+    },
   });
-  return { tables, LibraryArticle: api("LibraryArticle"), LibraryRun: api("LibraryRun"), LibrarySettings: api("LibrarySettings") };
+  clearPublicCache();
+  return {
+    tables,
+    LibraryArticle: api("LibraryArticle"),
+    LibraryRun: api("LibraryRun"),
+    LibrarySettings: api("LibrarySettings"),
+    LibraryPublishedArticle: api("LibraryPublishedArticle"),
+  };
 }
+
+/** The reader, as the routes call it. */
+const readPublished = async (db, { today }) => (await readPublishedPage(db, { now: new Date(`${today}T12:00:00Z`) })).articles;
 
 const NOW = new Date("2027-06-01T09:00:00Z");
 const today = "2027-06-01";
 const actor = { id: "user-1", email: "admin@example.com" };
 const reviewer = {
+  creditPublicly: true,
   reviewerName: "A named reviewer",
   reviewerCredential: "geriatrician",
   reviewerAffiliation: "A named hospital",
@@ -131,7 +150,23 @@ test("import, review, publish, read, withdraw — the whole cycle", async () => 
   assert.equal(readable.length, 1);
   assert.equal(readable[0].slug, "synthetic-cycle-article");
   assert.equal(readable[0].status, "published");
-  assert.ok(isPublishable(readable[0], { today }));
+  assert.ok(isReadable(readable[0], { today }));
+  // What a reader gets, and nothing else: no approval block, no reviewer notes,
+  // no approving administrator, no revision, no hash, no entity id.
+  assert.deepEqual(leakedFieldsOf(readable[0]), []);
+  assert.deepEqual(Object.keys(readable[0]).sort(), [
+    "author",
+    "body",
+    "category",
+    "description",
+    "publishedOn",
+    "reviewerCredit",
+    "slug",
+    "sources",
+    "status",
+    "title",
+  ]);
+  assert.deepEqual(Object.keys(readable[0].reviewerCredit).sort(), ["credential", "name", "reviewedOn"]);
 
   // --- editing a published article does not change what a reader sees --------
   await saveArticle(db, { slug: "synthetic-cycle-article", title: "A title changed after publication" }, { actorEmail: actor.email, now: NOW });
@@ -308,4 +343,219 @@ test("the entity definitions parse and match the schema's vocabulary", async () 
     JSON.parse(readFileSync(new URL(`../base44/entities/${name}.jsonc`, import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, ""));
   }
   assert.ok(!readdirSync(new URL("../base44/workflows/", import.meta.url)).some((file) => /Library/i.test(file)), "no library workflow is activated");
+});
+
+// ------------------------------------------------- concurrency and isolation
+
+test("two editors cannot overwrite each other silently", async () => {
+  const db = makeDb();
+  await importArticles(db, { idempotencyKey: "concurrent-edit-key", records: [manifestRow()] }, { actor, now: NOW });
+  const loaded = db.tables.LibraryArticle[0].content_hash;
+
+  // Editor A saves against the hash they loaded. Fine.
+  const first = await saveArticle(
+    db,
+    { slug: "synthetic-cycle-article", expectedHash: loaded, title: "Edited by the first editor" },
+    { actorEmail: "a@example.com", now: NOW },
+  );
+  assert.equal(first.article.revision, 2);
+
+  // Editor B still holds the old hash. Refused, rather than quietly winning.
+  await assert.rejects(
+    () =>
+      saveArticle(
+        db,
+        { slug: "synthetic-cycle-article", expectedHash: loaded, title: "Edited by the second editor" },
+        { actorEmail: "b@example.com", now: NOW },
+      ),
+    (error) => {
+      assert.equal(error.status, 409);
+      assert.match(error.message, /edited this article since you opened it/);
+      return true;
+    },
+  );
+  assert.equal(db.tables.LibraryArticle[0].title, "Edited by the first editor");
+});
+
+test("an approval signs the revision actually read, not the one the caller names", async () => {
+  const db = makeDb();
+  await importArticles(db, { idempotencyKey: "approval-race-key", records: [manifestRow()] }, { actor, now: NOW });
+
+  // A reviewer signs. Meanwhile somebody saves. The approval on file is for the
+  // text as it was, and the hash says so — the approval is not retroactively
+  // applied to the new body, and publishing refuses.
+  await approveRevision(db, { slug: "synthetic-cycle-article", reviewer }, { actor, now: NOW });
+  const signedHash = db.tables.LibraryArticle[0].approval.contentHash;
+  await saveArticle(db, { slug: "synthetic-cycle-article", title: "Changed while under review" }, { actorEmail: actor.email, now: NOW });
+  assert.equal(db.tables.LibraryArticle[0].approval.contentHash, signedHash, "the signature is not rewritten by an edit");
+  assert.notEqual(db.tables.LibraryArticle[0].content_hash, signedHash);
+  await assert.rejects(() => publishArticle(db, { slug: "synthetic-cycle-article" }, { now: NOW }), /reviewing again/);
+
+  // A caller cannot send a hash to be signed; it is read from storage.
+  const cheat = await approveRevision(
+    db,
+    { slug: "synthetic-cycle-article", reviewer: { ...reviewer, contentHash: signedHash, revision: 1 } },
+    { actor, now: NOW },
+  );
+  assert.equal(cheat.approval.contentHash, cheat.content_hash);
+  assert.notEqual(cheat.approval.contentHash, signedHash);
+});
+
+test("editing a published article never removes the approved version a reader has", async () => {
+  const db = makeDb();
+  await importArticles(db, { idempotencyKey: "published-edit-key", records: [manifestRow()] }, { actor, now: NOW });
+  await approveRevision(db, { slug: "synthetic-cycle-article", reviewer }, { actor, now: NOW });
+  await publishArticle(db, { slug: "synthetic-cycle-article" }, { now: NOW });
+
+  const before = db.tables.LibraryPublishedArticle[0];
+  await saveArticle(
+    db,
+    { slug: "synthetic-cycle-article", body: `${manifestRow().body}\n\nA pending paragraph nobody has reviewed.` },
+    { actorEmail: actor.email, now: NOW },
+  );
+
+  // The reader's row is untouched, and the pending paragraph is nowhere in it.
+  assert.equal(db.tables.LibraryPublishedArticle.length, 1);
+  assert.equal(db.tables.LibraryPublishedArticle[0].body, before.body);
+  assert.ok(!db.tables.LibraryPublishedArticle[0].body.includes("A pending paragraph"));
+  const readable = await readPublished(db, { today });
+  assert.equal(readable.length, 1, "it did not vanish from the site because somebody started editing");
+  assert.ok(!readable[0].body.includes("A pending paragraph"));
+});
+
+test("two overlapping scheduler runs publish once between them", async () => {
+  const db = makeDb();
+  await db.LibrarySettings.create({ scheduled_publishing_enabled: true, daily_publish_cap: 5 });
+  await importArticles(db, { idempotencyKey: "overlap-key", records: [manifestRow()] }, { actor, now: NOW });
+  await approveRevision(db, { slug: "synthetic-cycle-article", reviewer }, { actor, now: NOW });
+
+  // Started together, not one after the other: the claim has to hold when both
+  // callers look before either has written.
+  const [one, two] = await Promise.all([publishDue(db, { now: NOW }), publishDue(db, { now: NOW })]);
+  const published = (one.published || 0) + (two.published || 0);
+  assert.equal(published, 1, "exactly one of them published");
+  assert.equal(db.tables.LibraryPublishedArticle.length, 1, "and the reader has one copy, not two");
+  assert.equal((await readPublished(db, { today })).length, 1);
+});
+
+test("two overlapping imports of the same key write one set of articles", async () => {
+  const db = makeDb();
+  const runs = await Promise.all([
+    importArticles(db, { idempotencyKey: "overlap-import-key", records: [manifestRow()] }, { actor, now: NOW }),
+    importArticles(db, { idempotencyKey: "overlap-import-key", records: [manifestRow()] }, { actor, now: NOW }),
+  ]);
+  assert.equal(db.tables.LibraryArticle.length, 1, "one article, not two");
+  assert.equal(new Set(runs.map((run) => run.run.idempotency_key)).size, 1);
+  // One of them may have written a losing claim row; neither published twice.
+  assert.ok(db.tables.LibraryRun.filter((row) => row.kind === "import").length <= 2);
+});
+
+// ------------------------------------------------------- reading and paging
+
+test("the hub pages, bounded and clamped", async () => {
+  const db = makeDb();
+  for (let index = 0; index < 15; index += 1) {
+    const slug = `synthetic-article-${String(index).padStart(2, "0")}`;
+    await importArticles(
+      db,
+      { idempotencyKey: `page-${slug}`, records: [{ ...manifestRow(), slug, publishedOn: `2027-05-${String((index % 28) + 1).padStart(2, "0")}` }] },
+      { actor, now: NOW },
+    );
+    await approveRevision(db, { slug, reviewer }, { actor, now: NOW });
+    await publishArticle(db, { slug }, { now: NOW });
+  }
+
+  const first = await readPublishedPage(db, { now: NOW });
+  assert.equal(first.articles.length, 12);
+  assert.equal(first.page, 1);
+  assert.equal(first.pages, 2);
+  assert.equal(first.total, 15);
+  // Newest first.
+  assert.deepEqual([...first.articles].sort((a, b) => b.publishedOn.localeCompare(a.publishedOn)), first.articles);
+
+  const second = await readPublishedPage(db, { page: 2, now: NOW });
+  assert.equal(second.articles.length, 3);
+  assert.equal(new Set([...first.articles, ...second.articles].map((article) => article.slug)).size, 15);
+
+  // A page number out of range is clamped, never an error and never empty.
+  assert.equal((await readPublishedPage(db, { page: 99, now: NOW })).page, 2);
+  assert.equal((await readPublishedPage(db, { page: 0, now: NOW })).page, 1);
+  assert.equal((await readPublishedPage(db, { page: "nonsense", now: NOW })).page, 1);
+  // And the page size cannot be talked upwards without bound.
+  assert.equal((await readPublishedPage(db, { pageSize: 5000, now: NOW })).articles.length, 15);
+});
+
+test("related reading lists published siblings as summaries, never bodies", async () => {
+  const db = makeDb();
+  for (const slug of ["synthetic-first", "synthetic-second"]) {
+    await importArticles(
+      db,
+      { idempotencyKey: `related-${slug}`, records: [{ ...manifestRow(), slug, related: ["synthetic-first", "synthetic-second"].filter((other) => other !== slug) }] },
+      { actor, now: NOW },
+    );
+    await approveRevision(db, { slug, reviewer }, { actor, now: NOW });
+  }
+  await publishArticle(db, { slug: "synthetic-first" }, { now: NOW });
+
+  // Only one is published, so the other must not appear in the first's related
+  // list — an unpublished sibling is not a link, it is a 404.
+  const found = await readPublishedOne(db, { slug: "synthetic-first", now: NOW });
+  assert.equal(found.article.slug, "synthetic-first");
+  assert.deepEqual(found.related, []);
+
+  await publishArticle(db, { slug: "synthetic-second" }, { now: NOW });
+  const both = await readPublishedOne(db, { slug: "synthetic-first", now: NOW });
+  assert.equal(both.related.length, 1);
+  assert.deepEqual(Object.keys(both.related[0]).sort(), ["category", "description", "slug", "title"]);
+  assert.ok(!("body" in both.related[0]), "a related entry does not ship another article's body");
+  assert.deepEqual(leakedFieldsOf(both), []);
+
+  assert.equal(await readPublishedOne(db, { slug: "synthetic-nothing", now: NOW }), null);
+  assert.equal(await readPublishedOne(db, { slug: "", now: NOW }), null);
+});
+
+test("a withdrawal is visible to the reader at once, not after a cache expires", async () => {
+  const db = makeDb();
+  await importArticles(db, { idempotencyKey: "cache-key", records: [manifestRow()] }, { actor, now: NOW });
+  await approveRevision(db, { slug: "synthetic-cycle-article", reviewer }, { actor, now: NOW });
+  await publishArticle(db, { slug: "synthetic-cycle-article" }, { now: NOW });
+  assert.equal((await readPublished(db, { today })).length, 1, "warms the cache");
+
+  await unpublishArticle(db, { slug: "synthetic-cycle-article", reason: "Synthetic." }, { now: NOW });
+  assert.deepEqual(await readPublished(db, { today }), [], "publish and unpublish invalidate it");
+  assert.deepEqual(await readPublishedPaths(db, { now: NOW }), []);
+});
+
+test("the reader fails closed when the entity read fails", async () => {
+  const db = makeDb();
+  db.LibraryPublishedArticle.filter = async () => {
+    throw Object.assign(new Error("Service unavailable"), { status: 503 });
+  };
+  clearPublicCache();
+  await assert.rejects(() => readPublishedPage(db, { now: NOW }), /Service unavailable/);
+  await assert.rejects(() => readPublishedOne(db, { slug: "anything", now: NOW }), /Service unavailable/);
+  await assert.rejects(() => readPublishedPaths(db, { now: NOW }), /Service unavailable/);
+});
+
+test("the public reader holds no service role and touches no editorial table", () => {
+  // Comments explain why those names are absent, so they are cut before the
+  // absence is checked.
+  const stripComments = (text) =>
+    text
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .split("\n")
+      .map((line) => line.replace(/(^|\s)\/\/.*$/, "$1"))
+      .join("\n");
+  const source = stripComments(readFileSync(new URL("../src/lib/fns/library-read.js", import.meta.url), "utf8"));
+  assert.ok(!source.includes("asServiceRole"), "the visitor's own client, not a bypass of entity rules");
+  assert.ok(!source.includes("requireUser"), "anonymous on purpose");
+  // `getLibraryArticlePublic` is a function name; what matters is that no
+  // entity access of the editorial table appears.
+  assert.ok(!/LibraryArticle\s*\.|entities\.LibraryArticle|LibraryRun|LibrarySettings/.test(source), "no editorial table is reached");
+  assert.match(source, /context\.getBase44\(\)\.entities/);
+  assert.match(source, /assertPublic\(/);
+
+  const server = stripComments(readFileSync(new URL("../src/lib/server/library.server.js", import.meta.url), "utf8"));
+  const readers = server.slice(server.indexOf("async function allPublished"));
+  assert.ok(!readers.includes("LibraryArticle."), "the read path never reaches the editorial table");
 });

@@ -31,6 +31,7 @@ const NOT_CARE_SPACE_CONTENT = new Set([
   // delete and an export has nothing to hand back. That absence is deliberate:
   // see the note at the top of base44/entities/LibraryArticle.jsonc.
   "LibraryArticle",
+  "LibraryPublishedArticle",
   "LibraryRun",
   "LibrarySettings",
 ]);

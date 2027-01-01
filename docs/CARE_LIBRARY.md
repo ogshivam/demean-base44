@@ -34,19 +34,54 @@ indexable.
 
 ## Where content lives, and why that matters
 
-| Directory | Holds | Reachable from a browser |
+| Where | Holds | Reachable from a browser |
 | --- | --- | --- |
-| `src/lib/library/published.js` | approved, published snapshots | yes — it is in the client bundle |
+| `LibraryPublishedArticle` (entity) | the reader's copy: a whitelisted public projection | yes, by design — that is what a reader reads |
+| `LibraryArticle` (entity) | working copy, every revision, the approval block | no — `rls` closed on all four operations |
 | `content/library/drafts/` | finished writing awaiting review | no — nothing under `src/` imports it |
 | `tests/fixtures/library/` | one synthetic record that must never publish | no — tests only |
 
-This split is the whole defence. A draft cannot leak through a bundle, the
-server-rendered HTML, the hydration payload, a sitemap or an API response if no
-module graph reaches it. `tests/care-library-bundle.test.js` proves it twice:
-it greps every file under `src/` for an import of those directories, and it
-greps the built `dist/client` and `dist/server` for a phrase unique to each
-draft. A 404 at an article's URL was the only thing the earlier version tested,
-and a 404 says nothing about what is in the bundle.
+There is **no committed snapshot**. `src/lib/library/published.js` is gone, so
+no article body — published or not — is in the repository or in a client bundle
+at all, and there is no stale copy for the reader to fall back to when an
+article has just been withdrawn.
+
+`tests/care-library-bundle.test.js` proves it: it greps every file under `src/`
+for an import of the draft directories or the fixtures, greps every source file
+for article text, and greps the built `dist/client` and `dist/server` for a
+phrase unique to each draft. A 404 at an article's URL was the only thing the
+first version tested, and a 404 says nothing about what is in the bundle.
+
+### Why two entities, and not one with a read rule
+
+Base44's `rls` accepts a condition, so `LibraryArticle` could have been opened
+for reading with `{ "status": "published" }`. That was rejected: **a row-level
+rule restricts rows, not fields.** Opening the editorial entity would hand an
+anonymous caller, through the entity API, the approval block, the reviewer's
+name and notes, the approving administrator's id and email, and the pending body
+of any published article — whatever this app's own pages choose to render.
+
+So the editorial entity stays closed to every client, and publication copies a
+whitelisted projection into `LibraryPublishedArticle`, whose `rls.read` is open
+because every field in it is already public. Three consequences worth having:
+the public reader needs no service role, a field added to the editorial entity
+cannot become public by accident, and "fail closed" is the natural behaviour
+rather than something to remember.
+
+### The projection is a whitelist
+
+`src/lib/library/dto.js` builds the reader's payload from a fixed field list.
+Building it by *removing* fields would make every newly added editorial field
+public until somebody remembered to remove that too. `leakedFields()` is the
+inverse check — it walks a payload for an approval block, reviewer notes, an
+approving administrator, a revision, a content hash, an import key or an entity
+`id`/`created_date` — and `assertPublic()` in `src/lib/fns/library-read.js`
+throws rather than serialising a payload that trips it.
+
+The reviewer credit is **opt-in**. Consenting to review is not consenting to a
+public byline, so `approval.creditPublicly` has to be true before the reader's
+copy carries a name at all; otherwise the reviewer is recorded only on the
+editorial record.
 
 ## The rules a record must satisfy
 
@@ -137,7 +172,33 @@ against an in-memory double — no Base44 credits, no real app.
 | `unpublishArticle` | empties the snapshot; keeps the work and the review history |
 | `importArticles` | batch import, claimed by an idempotency key |
 | `publishDue` | the scheduled pass |
-| `readPublished` | published snapshots only; used by the pipeline test, not yet by the reader |
+| `readPublishedPage` | one page of the hub, newest first |
+| `readPublishedOne` | one article plus its published siblings, as summaries |
+| `readPublishedPaths` | every published URL, for the sitemap |
+
+**Claims are not read-then-create.** Checking for an existing key and creating
+one if there is none is two operations with a gap, and two callers can both pass
+the check. `claimRun` always creates its row and then looks at every row
+carrying the key: oldest wins, ties broken on id, and a caller that did not win
+writes nothing. It is not a transaction — two simultaneous claims can leave an
+abandoned `claimed` row — but the failure is a spare receipt, not a double
+publication. Tested with `Promise.all`, for both the import and the scheduled
+pass.
+
+**Concurrent edits.** `saveArticle` takes an `expectedHash`: a caller that
+loaded revision 3 sends the hash it loaded, and a save against a hash the store
+has moved past is refused with a 409 rather than overwriting work the caller
+never saw. An import omits it, because an import is not editing somebody's open
+form.
+
+**Concurrent approvals.** `approveRevision` hashes the record *as stored*, never
+a hash from the request body, so a caller cannot sign text it has not read. An
+edit made while a review is in flight leaves the signature where it was and the
+publish step refuses — it does not retroactively cover the new body.
+
+**Editing a published article.** The reader's row is untouched by a save, so an
+article does not vanish from the site because somebody started editing it, and
+the pending paragraph is in no payload a reader receives.
 
 **Imports.** The batch is validated as a whole first, so one bad row writes
 nothing and no run is claimed. A manifest never publishes: whatever status it
@@ -146,8 +207,20 @@ claims, a row arrives as `draft`. Idempotency works at two levels — the same
 already matches is recorded as `unchanged` rather than becoming a new revision.
 A slug repeated inside one batch is an error, not an overwrite.
 
-**The reader reads the snapshot, never the working copy.** Editing a published
+**The reader reads the public row, never the working copy.** Editing a published
 article changes nothing a visitor sees until it is reviewed and published again.
+
+**Reads are bounded and cached.** One `filter` capped at 200 rows, held for 60
+seconds per isolate, and invalidated immediately on publish or unpublish in the
+isolate that did it. Other isolates catch up within the minute; that is the
+ceiling and it is why the window is a minute rather than an hour. The hub pages
+at twelve, clamped — an out-of-range page number is clamped rather than erroring,
+and the page size cannot be talked above 24.
+
+**It fails closed.** A failed entity read throws. The article route answers 500,
+never 404, because a transient failure must not look to a crawler like a
+withdrawal; the sitemap answers 503 with no XML rather than a list that might
+still name a withdrawn article.
 
 **Withdrawal** sets `unpublished`, which is its own state, not `draft`: a
 reader's 404 should not be the only record that something was once here.
@@ -190,11 +263,21 @@ nothing to delete and an export has nothing to hand back.
 
 ## Indexing
 
-`src/lib/publicPages.js` is the single source of truth. `isIndexablePath`
-returns true for the twelve fixed public pages plus `publishedPaths()`, which is
-derived from published records — **there is no `/blog*` rule**. A draft, a
-withdrawn article, an unknown slug and a private route therefore behave alike,
-and the hub is only indexable while there is at least one article on it.
+`src/lib/publicPages.js` lists the **twelve fixed public pages and nothing
+else**. There is no `/blog` rule of any kind, because which articles are
+published is a question for the database and `isIndexablePath` runs in request
+middleware for every HTML response in the app, where it must not query anything.
+
+So every `/blog/…` address is `noindex` by default — the hub, an article, a
+withdrawn article, a 404 — and a published article lifts it **for its own URL**
+by setting `X-Robots-Tag: all` from its loader, after the record has been found
+and verified. Exactly the published URLs are indexable, nothing is
+pre-authorised, and an empty hub stays `noindex` because the header is only set
+when there is at least one article. The mechanism was verified on a dev server
+before anything was built on it: a server function called from an SSR loader
+does override the middleware's header on the document response.
+
+Page two of the hub carries its own canonical (`/blog?page=2`), not page one's.
 
 An article emits `Article` JSON-LD and nothing else. Base44 injects `WebSite`,
 `Organization` and `BreadcrumbList` on every public page; the second
@@ -223,9 +306,12 @@ carries one `Sitemap:` line pointing at it.
 
 `/api/blog-sitemap` is therefore an additional file, not a replacement —
 replacing the platform's would put two generators in competition, which the SEO
-audit warned against. It lists published articles only, is served
-`X-Robots-Tag: noindex` and `Cache-Control: public, max-age=3600`, and when
-nothing is published it returns an empty but valid `<urlset>`.
+audit warned against. **The platform's file is untouched.** Ours reads the same
+`LibraryPublishedArticle` table the pages read, so an article appears here
+exactly when it is readable and disappears when it is withdrawn. It is served
+`X-Robots-Tag: noindex` and `Cache-Control: public, max-age=300` — five minutes,
+not an hour, so a withdrawal is not cached at the edge — and when nothing is
+published it returns an empty but valid `<urlset>`.
 
 To have crawlers find it, the owner adds a second line in the Base44 robots.txt
 editor — the platform's own combining mechanism, since that file is owner-edited

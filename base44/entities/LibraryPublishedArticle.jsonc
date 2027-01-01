@@ -1,0 +1,79 @@
+{
+  // What a reader is allowed to see. Nothing else is in this table.
+  //
+  // `LibraryArticle` holds the working copy, the reviewer's name and notes, the
+  // approving administrator's id and email, and every unpublished revision.
+  // Row-level security restricts rows, not fields, so opening that entity for
+  // reading would hand an anonymous caller the approval block and the pending
+  // body of any published article through the entity API, whatever the app's
+  // own pages render. So it stays closed, and publication copies a whitelisted
+  // projection into this separate table instead.
+  //
+  // `read` is open because every field here is already public. There is nothing
+  // to leak, which is the point of the split: the reader needs no service role,
+  // and a field added to the editorial entity cannot become public by accident.
+  // Writes stay closed — only a server function holding the service role, after
+  // `requireAdmin`, creates or removes a row.
+  //
+  // No `care_space_id`, as with the rest of the library.
+  "name": "LibraryPublishedArticle",
+  "type": "object",
+  "properties": {
+    "slug": { "type": "string" },
+    "category": {
+      "type": "string",
+      "enum": ["understanding-dementia", "everyday-care", "family-and-relationships", "caregiver-wellbeing"]
+    },
+    "title": { "type": "string" },
+    "description": { "type": "string" },
+    "author": { "type": "string" },
+    "body": { "type": "string" },
+    "published_on": { "type": "string" },
+    "updated_on": { "type": "string" },
+    "reading_minutes": { "type": "number" },
+    "related": { "type": "array", "items": { "type": "string" } },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "url": { "type": "string" },
+          "publisher": { "type": "string" },
+          "retrievedOn": { "type": "string" }
+        }
+      }
+    },
+    "image": {
+      "type": "object",
+      "properties": {
+        "src": { "type": "string" },
+        "alt": { "type": "string" },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "srcSet": { "type": "string" }
+      }
+    },
+    // The reviewer credit, and only the part they agreed to have shown. A
+    // reviewer who does not consent to being named is recorded on the
+    // editorial entity and does not appear here at all.
+    "reviewer_credit": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "credential": { "type": "string" },
+        "reviewedOn": { "type": "string" }
+      }
+    },
+    // The hash of the text this row was made from, so a reader's copy can be
+    // matched against the revision a reviewer signed.
+    "content_hash": { "type": "string" }
+  },
+  "required": ["slug", "title", "published_on"],
+  "rls": {
+    "read": true,
+    "create": false,
+    "update": false,
+    "delete": false
+  }
+}

@@ -1,6 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import LibraryShell, { ArticleBody, SupportResources } from "@/components/library/ArticleLayout";
-import { CATEGORY_LABELS, publishedArticle, relatedArticles } from "@/lib/library/articles";
+import { CATEGORY_LABELS } from "@/lib/library/articles";
+import { getLibraryArticlePublic } from "@/lib/fns/library-read";
 import { safeJsonLd } from "@/lib/library/jsonld";
 import { isRenderableImageSrc } from "@/lib/library/schema";
 import { formatDateShort } from "@/lib/datetime";
@@ -22,10 +23,18 @@ import { useLanguage } from "@/lib/language";
 const absoluteAssetUrl = (src) => (src.startsWith("/") ? `https://demean.online${src}` : src);
 
 export const Route = createFileRoute("/blog/$slug")({
-  loader: ({ params }) => {
-    const article = publishedArticle(params.slug);
-    if (!article) throw notFound();
-    return { article };
+  loader: async ({ params }) => {
+    // The authoritative read: `LibraryPublishedArticle`, through the visitor's
+    // own client. A draft, a withdrawn article and an unknown slug all come
+    // back null and all answer 404, so nothing about an unpublished record
+    // leaks — not its existence, not its title, not a different status code.
+    //
+    // It fails closed. If the entity read throws, the error propagates and the
+    // page does not render; there is no committed copy to fall back to, which
+    // is the point: the copy would be the article somebody just withdrew.
+    const found = await getLibraryArticlePublic({ data: { slug: params.slug } });
+    if (!found) throw notFound();
+    return found;
   },
   head: ({ loaderData }) => {
     const article = loaderData?.article;
@@ -79,9 +88,8 @@ export const Route = createFileRoute("/blog/$slug")({
 });
 
 function ArticlePage() {
-  const { article } = Route.useLoaderData();
+  const { article, related } = Route.useLoaderData();
   const { t, language } = useLanguage();
-  const related = relatedArticles(article);
 
   return (
     <LibraryShell eyebrow={CATEGORY_LABELS[article.category]} title={article.title} intro={article.description}>
@@ -93,6 +101,13 @@ function ArticlePage() {
           <>
             <span aria-hidden="true">·</span>
             <span>{t("libUpdatedOn", { date: formatDateShort(article.updatedOn, language) })}</span>
+          </>
+        ) : null}
+        {article.reviewerCredit ? (
+          <>
+            <span aria-hidden="true">·</span>
+            {/* Shown only where the reviewer agreed to be named. */}
+            <span>{t("libReviewedBy", { name: article.reviewerCredit.name, credential: article.reviewerCredit.credential.replace(/-/g, " ") })}</span>
           </>
         ) : null}
         {article.readingMinutes ? (

@@ -36,11 +36,34 @@ test("there are server functions to check", () => {
   assert.ok(functions.length > 100, `expected the app's server functions, found ${functions.length}`);
 });
 
+// The Care Library's public reads. A library nobody can read without an
+// account is not a library, so these three are anonymous on purpose — and
+// unlike the endpoint that was removed from this branch earlier, they do not
+// hold the service role. They read `LibraryPublishedArticle`, which contains
+// only a whitelisted public projection and whose `rls.read` is open, through
+// `context.getBase44()`: the row-level rule is what permits the read rather
+// than a bypass of it, and `LibraryArticle` stays unreachable from them.
+// A separate test asserts none of the three mentions `asServiceRole`.
+const WITHOUT_AUTHENTICATION = new Map([
+  ["getLibraryPage", "public Care Library hub; visitor client, published projection only"],
+  ["getLibraryArticlePublic", "public Care Library article; same"],
+  ["getLibrarySitemapEntries", "public Care Library sitemap; same"],
+]);
+
 test("every server function authenticates", () => {
   const offenders = functions
+    .filter(({ name }) => !WITHOUT_AUTHENTICATION.has(name))
     .filter(({ body }) => !/requireUser/.test(body))
     .map(({ file, name }) => `${file}:${name}`);
   assert.deepEqual(offenders, [], "these run without establishing who is calling");
+});
+
+test("no anonymous server function holds the service role", () => {
+  const offenders = functions
+    .filter(({ name }) => WITHOUT_AUTHENTICATION.has(name))
+    .filter(({ body }) => /asServiceRole/.test(body))
+    .map(({ file, name }) => `${file}:${name}`);
+  assert.deepEqual(offenders, [], "these bypass entity rules without establishing who is calling");
 });
 
 test("every server function that reaches the database resolves the care space", () => {
