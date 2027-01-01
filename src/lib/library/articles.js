@@ -11,7 +11,7 @@
  * contains no unpublished text, and importing it cannot pull any in.
  */
 import { PUBLISHED_ARTICLES } from "./published.js";
-import { isPublishable, todayUtc, validateArticle } from "./schema.js";
+import { todayUtc, validateArticle } from "./schema.js";
 
 /**
  * Support that is not us, for a reader who needs more than an article.
@@ -61,11 +61,24 @@ export const CATEGORY_LABELS = {
   "caregiver-wellbeing": "Caregiver wellbeing",
 };
 
-/** Newest first. Validated again here: a snapshot is trusted, not assumed. */
+/**
+ * Validated once, at module load, not once per request.
+ *
+ * `isIndexablePath` is called from request middleware for every HTML response
+ * in the whole app, and it reaches `publishedArticles()`. Validating here meant
+ * parsing the Markdown of every published article on every page view of every
+ * route, inside `workerd` — invisible while the snapshot is empty and a serious
+ * problem the day it is not. The snapshot is a committed file whose validity is
+ * asserted by `registryProblems()` in the test suite, so the check belongs at
+ * load and at commit, not in the hot path.
+ */
+const VALID_SNAPSHOT = PUBLISHED_ARTICLES.filter((article) => validateArticle(article).length === 0 && article.status === "published").sort((a, b) =>
+  b.publishedOn.localeCompare(a.publishedOn),
+);
+
+/** Newest first, and only those whose publication date has arrived. */
 export function publishedArticles({ today = todayUtc() } = {}) {
-  return PUBLISHED_ARTICLES.filter((article) => isPublishable(article, { today })).sort((a, b) =>
-    b.publishedOn.localeCompare(a.publishedOn),
-  );
+  return VALID_SNAPSHOT.filter((article) => article.publishedOn <= today);
 }
 
 /** One article, or null. A draft, a withdrawn piece and a typo are all null. */
@@ -94,18 +107,6 @@ export function publishedPaths(options = {}) {
   const articles = publishedArticles(options);
   if (articles.length === 0) return [];
   return ["/blog", ...articles.map((article) => `/blog/${article.slug}`)];
-}
-
-/**
- * When the hub itself last changed, which is not the same as the newest
- * article's date. Re-stating the latest publication date as the hub's `lastmod`
- * tells a crawler the hub changed when only a linked page did; the hub changes
- * when the set of articles it lists changes, or when one of their summaries
- * does. The newest of those is the honest answer.
- */
-export function hubLastModified(options = {}) {
-  const dates = publishedArticles(options).map((article) => article.updatedOn || article.publishedOn);
-  return dates.length ? dates.sort().at(-1) : null;
 }
 
 /** Everything wrong with the snapshot, for the test that must find nothing. */

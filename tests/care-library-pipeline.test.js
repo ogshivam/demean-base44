@@ -249,18 +249,18 @@ test("the reader endpoint cannot be made to return unpublished work", async () =
   assert.deepEqual(await readPublished(db, { today }), []);
 });
 
-test("every editorial endpoint checks for an administrator, and only the reader does not", () => {
+test("every endpoint checks for an administrator, without exception", () => {
   const source = readFileSync(new URL("../src/lib/fns/library.js", import.meta.url), "utf8");
   const blocks = source.split(/(?=export const \w+ = createServerFn)/).slice(1);
-  assert.ok(blocks.length >= 9, `expected the library endpoints, found ${blocks.length}`);
+  assert.ok(blocks.length >= 8, `expected the library endpoints, found ${blocks.length}`);
+  // There is no anonymous endpoint here. One was written and removed: every
+  // function in this file reaches the entity client through `asServiceRole`,
+  // which AGENTS.md forbids in a handler an anonymous caller reaches, and an
+  // exemption in the guard test would have been the one change on this branch
+  // that weakened a control. The reader reads the committed snapshot instead.
+  assert.ok(!source.includes("listPublishedLibraryArticles"), "no anonymous service-role endpoint");
   for (const block of blocks) {
     const name = block.match(/export const (\w+)/)[1];
-    if (name === "listPublishedLibraryArticles") {
-      assert.ok(!block.includes("requireUser"), "the reader is anonymous by design");
-      assert.ok(!block.includes(".validator("), "and takes no arguments that could widen it");
-      assert.match(block, /readPublished/);
-      continue;
-    }
     assert.match(block, /requireUser/, name);
     assert.match(block, /requireAdmin\(context\.user\)/, name);
     // The administrator check comes before the data, not after it.

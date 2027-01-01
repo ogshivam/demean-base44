@@ -137,7 +137,7 @@ against an in-memory double — no Base44 credits, no real app.
 | `unpublishArticle` | empties the snapshot; keeps the work and the review history |
 | `importArticles` | batch import, claimed by an idempotency key |
 | `publishDue` | the scheduled pass |
-| `readPublished` | published snapshots only — the one thing an anonymous visitor reaches |
+| `readPublished` | published snapshots only; used by the pipeline test, not yet by the reader |
 
 **Imports.** The batch is validated as a whole first, so one bad row writes
 nothing and no run is claimed. A manifest never publishes: whatever status it
@@ -164,11 +164,14 @@ Two layers, and neither is the route that renders a page.
    function. `requireAdmin` is the *platform* administrator role; a care-space
    owner does not have it.
 
-The one exception is `listPublishedLibraryArticles`: anonymous by design, takes
-no arguments at all, and returns `published_snapshot` for records whose status
-is published and whose snapshot still validates today. It is named with that
-reason in `tests/tenant-guard.test.js`, which otherwise requires every server
-function to authenticate.
+There is no exception. An anonymous reader endpoint was written and then
+removed: every function in `src/lib/fns/library.js` reaches the entity client
+through `asServiceRole`, and `AGENTS.md` is explicit that `asServiceRole` is
+never used "in a handler an anonymous caller reaches". Exempting it in
+`tests/tenant-guard.test.js` would have been the one change on this branch that
+weakened a control rather than added one. The reader reads the committed
+snapshot instead, and the endpoint comes back with the switchover below, paired
+with caching.
 
 `/api/library/publish-due` uses `requireUserRoute` plus an explicit
 `role !== "admin"` rejection, on the same pattern as the reminder dispatch
@@ -204,9 +207,12 @@ title containing `</script>` cannot close the block. The validator rejects such
 a title anyway; the serializer is safe on its own because a renderer that
 depends on validation having happened is one import bug away from an injection.
 
-`hubLastModified()` is the newest publication or revision date among the
-articles the hub lists — the hub changes when its set of articles changes, not
-every time a linked page does.
+The hub has **no `lastmod`** in the sitemap, deliberately. The hub's own content
+is the set of articles it lists and their summaries; the newest article's date is
+not that, because a body edit would move the hub's `lastmod` though nothing on
+the hub changed. `lastmod` is optional, and a crawler is better served by its
+absence than by a date that means something else. An article carries its own,
+which is accurate.
 
 ### The two sitemaps
 
@@ -250,10 +256,25 @@ not need a deploy.
 | `dist/client`, `dist/server` | no draft phrase, no fixture slug |
 | live DNS | `demean.online` → 216.24.57.1, HTTPS serving |
 
-Not verified, and it cannot be from here: an article rendering with real
-metadata after a staging publish, because nothing is approved and the entities
-are not deployed. The pipeline test covers the logic; the page needs a published
-record.
+A published article was also verified, by temporarily placing one approved
+record in the snapshot, building, and then reverting it: the article served 200
+with one `<h1>`, `Article` JSON-LD, no `BreadcrumbList`, the correct canonical,
+its urgent-versus-routine block and its NHS source link; the hub and the article
+served **no** `X-Robots-Tag` while `/blog/nope` stayed 404; and the sitemap
+listed the hub without a `lastmod` and the article with one. The same run
+confirmed the middleware fix: a warm `/features` answered in 16 ms with an
+article in the snapshot, where validating inside `isIndexablePath` would have
+parsed that article's Markdown on every HTML response in the app.
+
+Still not verified, and it cannot be from here: the same page after a real
+staging publish, because nothing is approved and the entities are not deployed.
+
+**The `claims` arrays on the three in-review articles are not verified against
+their sources.** Each cited URL was fetched and its status and title checked, and
+the NHS delirium page was read in full, but the claims drawn from the
+Alzheimer's Society repetitive-behaviour page and the two NIA pages were written
+against a 200 response rather than against the text. A reviewer should check
+each claim against its source rather than assume the mechanism already did.
 
 ## What the owner has to do
 
@@ -294,16 +315,24 @@ it does spend entity reads and writes, and this app has already hit the
 
 ## Known gaps
 
-- **The reader reads the committed snapshot, not the entity.** `readPublished`
-  and `listPublishedLibraryArticles` exist and are tested, but `/blog` and
-  `/blog/$slug` still read `src/lib/library/published.js`. Two reasons: an
-  entity read on every anonymous page view is what produced the rate-limit
-  incident the app has already had, and `isIndexablePath` is called from request
-  middleware where it cannot await. Switching over means giving the two routes a
-  loader that calls `listPublishedLibraryArticles`, and replacing the allowlist
-  entry for `/blog` paths with an `X-Robots-Tag: all` set from the loader once
-  the article is found. With nothing published, the two behave identically
-  today.
+- **Publishing through `/admin/library` does not yet put an article on the
+  site.** This is the brief's "publish → sitemap" step, and it is **not met**.
+  The reader, `/api/blog-sitemap` and `isIndexablePath` all read
+  `src/lib/library/published.js`; `publishArticle` writes
+  `LibraryArticle.published_snapshot`. Nothing joins the two, so approving and
+  publishing a record changes the admin screen and nothing a visitor or a
+  crawler sees. It is stated as a gap rather than closed because the obvious
+  closures are each worse: an entity read per anonymous page view is what caused
+  this app's rate-limit incident, `isIndexablePath` runs in request middleware
+  where it cannot await, and a sitemap listing an article that `isIndexablePath`
+  still marks `noindex` sends a crawler two contradictory signals.
+
+  The work to close it: give `/blog` and `/blog/$slug` a loader that calls a
+  reinstated (authenticated-or-cached) published-snapshot read, have the sitemap
+  route await the same, and replace the `/blog` allowlist entries with an
+  `X-Robots-Tag: all` set from the article loader once the record is found. With
+  nothing published the snapshot and the entity agree, so the two behave
+  identically today.
 - **A 404 under `/blog` carries no `X-Robots-Tag`.** The middleware marks the
   document, but the `notFound()` response does not carry the header through. A
   404 is not indexable regardless; it is noted because the header is absent

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { hubLastModified, publishedArticles } from "@/lib/library/articles";
+import { publishedArticles } from "@/lib/library/articles";
 
 /**
  * A second sitemap, for the Care Library only.
@@ -28,7 +28,13 @@ export const Route = createFileRoute("/api/blog-sitemap")({
         // is valid XML and says exactly that, where a sitemap listing a hub
         // with no articles on it would point at a thin page.
         const entries = [
-          ...(articles.length ? [{ loc: "https://demean.online/blog", lastmod: hubLastModified() }] : []),
+          // No `lastmod` for the hub, deliberately. The hub's own content is
+          // the set of articles it lists and their summaries, and the newest
+          // article's date is not that: a body edit would move the hub's
+          // `lastmod` though nothing on the hub changed. `lastmod` is optional,
+          // and a crawler is better served by its absence than by a date that
+          // means something else.
+          ...(articles.length ? [{ loc: "https://demean.online/blog", lastmod: null }] : []),
           ...articles.map((article) => ({
             loc: `https://demean.online/blog/${article.slug}`,
             lastmod: article.updatedOn || article.publishedOn,

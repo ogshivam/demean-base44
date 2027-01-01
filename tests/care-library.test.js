@@ -7,7 +7,6 @@ import { readFileSync, readdirSync } from "node:fs";
 import {
   CATEGORY_LABELS,
   SUPPORT_RESOURCES,
-  hubLastModified,
   publishedArticle,
   publishedArticles,
   publishedCategories,
@@ -104,7 +103,6 @@ test("the three finished articles are in review, not published, and ship no revi
   }
   assert.deepEqual(publishedArticles(options), []);
   assert.deepEqual(publishedPaths(options), []);
-  assert.equal(hubLastModified(options), null);
 });
 
 test("an empty library offers a crawler nothing at all", () => {
@@ -465,7 +463,7 @@ test("no private route became indexable", () => {
 test("the blog sitemap lists published articles only, and never the platform's own file", () => {
   const source = readCode("routes/api/blog-sitemap.js");
   assert.match(source, /publishedArticles/);
-  assert.match(source, /hubLastModified/);
+  assert.ok(!source.includes("lastmod: hubLastModified"), "the hub does not claim a lastmod it cannot know");
   assert.ok(!source.includes('"/sitemap.xml"'), "the platform's sitemap is left alone");
   assert.match(source, /X-Robots-Tag/);
   assert.match(source, /application\/xml/);

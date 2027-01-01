@@ -18,12 +18,11 @@ import {
   approveRevision,
   importArticles,
   publishArticle,
-  readPublished,
   toRecord,
   unpublishArticle,
   saveArticle,
 } from "@/lib/server/library.server";
-import { CATEGORIES, REVIEWER_CREDENTIALS, STATUSES, todayUtc } from "@/lib/library/schema";
+import { CATEGORIES, REVIEWER_CREDENTIALS, STATUSES } from "@/lib/library/schema";
 
 const SLUG = z.string().min(1).max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -209,12 +208,3 @@ export const getLibraryRuns = createServerFn({ method: "POST" })
     const page = await entities(context).LibraryRun.filter({}, "-created_date", 20);
     return { runs: (page.items || page || []).map((row) => ({ id: row.id, kind: row.kind, status: row.status, counts: row.counts || {}, finishedAt: row.finished_at, attempts: row.attempts })) };
   });
-
-/**
- * The reader's endpoint. Anonymous, and takes nothing: there is no argument
- * that could be sent to make it return a draft, because there is no argument.
- */
-export const listPublishedLibraryArticles = createServerFn({ method: "GET" }).handler(async ({ context }) => {
-  const articles = await readPublished(entities(context), { today: todayUtc() });
-  return { articles };
-});
