@@ -1803,5 +1803,8 @@
   "cmpPageTitle": "Demean और {name}: आपके परिवार के लिए कौन सा ठीक है?",
   "cmpWhereOther": "{name} कहाँ बेहतर बैठता है",
   "cmpBestForHeading": "{name} किनके लिए है",
-  "cmpVerifiedOn": "{date} को पढ़ा गया"
+  "cmpVerifiedOn": "{date} को पढ़ा गया",
+  "libReadingMinutes": "{count} मिनट का पाठ",
+  "libPublishedOn": "{date} को प्रकाशित",
+  "libUpdatedOn": "{date} को अपडेट किया गया"
 }

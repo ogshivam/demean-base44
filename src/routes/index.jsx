@@ -203,6 +203,7 @@ function WelcomePage() {
             <Link to="/for-families" className="inline-flex min-h-11 min-w-6 items-center hover:text-foreground lg:min-h-6">{t("navForFamilies")}</Link>
             <Link to="/privacy" className="inline-flex min-h-11 min-w-6 items-center hover:text-foreground lg:min-h-6">{t("navPrivacy")}</Link>
             <Link to="/compare" className="inline-flex min-h-11 min-w-6 items-center hover:text-foreground lg:min-h-6">{t("navCompare")}</Link>
+            <Link to="/blog" className="inline-flex min-h-11 min-w-6 items-center hover:text-foreground lg:min-h-6">{t("navResources")}</Link>
             <Link to="/terms" className="inline-flex min-h-11 min-w-6 items-center hover:text-foreground lg:min-h-6">{t("navTerms")}</Link>
           </nav>
           <div className="mt-5 flex flex-col gap-2 pb-safe sm:flex-row sm:items-center sm:justify-between">

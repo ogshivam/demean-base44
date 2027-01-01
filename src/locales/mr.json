@@ -1803,5 +1803,8 @@
   "cmpPageTitle": "Demean आणि {name}: तुमच्या कुटुंबासाठी कोणते योग्य?",
   "cmpWhereOther": "{name} कुठे अधिक योग्य ठरते",
   "cmpBestForHeading": "{name} कोणासाठी आहे",
-  "cmpVerifiedOn": "{date} रोजी वाचले"
+  "cmpVerifiedOn": "{date} रोजी वाचले",
+  "libReadingMinutes": "{count} मिनिटांचे वाचन",
+  "libPublishedOn": "{date} रोजी प्रकाशित",
+  "libUpdatedOn": "{date} रोजी अद्ययावत"
 }
