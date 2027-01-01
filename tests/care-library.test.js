@@ -95,6 +95,10 @@ test("the three finished articles are in review, not published, and ship no revi
     assert.equal(record.approval, undefined, `${file} must not carry an approval`);
     assert.equal(isPublishable(record, options), false, file);
     assert.ok(Array.isArray(record.claims) && record.claims.length >= 1, `${file} must carry its load-bearing claims`);
+    assert.equal(record.revision, 2, `${file} is the source-checked revision`);
+    assert.equal(record.author, "The Demean editorial team", `${file} must not name an author who did not write it`);
+    // The review's instruction, enforced: no sign-off is stamped on any of them.
+    assert.equal(record.approval, undefined, file);
   }
 });
 
@@ -503,6 +507,30 @@ test("the schema's own vocabulary is what the content uses", () => {
   assert.ok(CATEGORIES.includes(draft.category));
 });
 
+test("no article claims more certainty than its sources carry", async () => {
+  // The editorial review of 1 January 2027 found revision 1 asserting that a
+  // repeated question is "usually about a feeling", that sequence matters more
+  // than the clock, that carers experience grief and resentment, and that an
+  // afternoon a fortnight beats a week off. None of those is in a source. These
+  // are the phrasings that were removed; none of them comes back.
+  const removed = [
+    /usually about a feeling/i,
+    /is usually the sequence, not the minute/i,
+    /Carers report grief/i,
+    /does more than a week off in a year/i,
+    /the most common pattern carers describe/i,
+    /most families find a pattern quickly/i,
+    /most countries have more support/i,
+  ];
+  for (const file of readdirSync(new URL("../content/library/drafts/", import.meta.url))) {
+    const record = (await import(new URL(`../content/library/drafts/${file}`, import.meta.url))).default;
+    for (const pattern of removed) assert.doesNotMatch(record.body, pattern, `${file} re-states an unsupported claim`);
+    // And every claim still points at a source the record lists.
+    const urls = new Set(record.sources.map((source) => source.url));
+    for (const claim of record.claims) assert.ok(urls.has(claim.sourceUrl), `${file}: ${claim.sourceUrl}`);
+  }
+});
+
 test("no article is an advertisement for the app", async () => {
   // Education first: Demean is the publisher, not the subject. This covers the
   // drafts too, because the rule is about the writing, not about its status.
@@ -521,10 +549,13 @@ test("no article is an advertisement for the app", async () => {
 test("health material distinguishes urgent sudden confusion from a routine appointment", async () => {
   for (const file of readdirSync(new URL("../content/library/drafts/", import.meta.url))) {
     const record = (await import(new URL(`../content/library/drafts/${file}`, import.meta.url))).default;
-    assert.match(record.body, /## When to get medical help/, file);
-    // Both branches, named as such: an article that says only "ask a doctor"
-    // leaves a reader with delirium waiting for an appointment.
+    // Both branches, named as such, under a heading of the article's own
+    // choosing: an article that says only "ask a doctor" leaves a reader with
+    // delirium waiting for an appointment.
+    assert.match(record.body, /^## (?:When|Know when).*(?:medical help|professional attention|more than a break)/m, `${file} needs a when-to-get-help section`);
     assert.match(record.body, /\*\*(?:Immediately|Now, today)\.\*\*/, `${file} must name the urgent case`);
-    assert.match(record.body, /\*\*(?:At a routine appointment|Soon, as a patient of your own)\.\*\*/, `${file} must name the routine case`);
+    assert.match(record.body, /\*\*(?:At an appointment|At a routine appointment|Soon, as a patient of your own)\.\*\*/, `${file} must name the routine case`);
+    // India's emergency number, which the editorial review asked for by name.
+    assert.match(record.body, /call 112/, `${file} must carry the Indian emergency number`);
   }
 });

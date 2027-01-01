@@ -1,14 +1,19 @@
 /**
  * Draft. Not published, and not readable by anybody.
  *
+ * Revision 2, rewritten against the source-checked editorial review of
+ * 1 January 2027. The review's finding was that revision 1 overstated its
+ * evidence: it told the reader that a repeated question is "usually about a
+ * feeling", where the guidance says memory difficulty and anxiety are among the
+ * possibilities. Certainty a source does not carry is the thing this library
+ * most needs not to do, so the confident framing is gone throughout.
+ *
  * Draft bodies live outside `src/` on purpose: nothing under `src/` imports
  * this directory, so unreviewed writing cannot reach a client bundle, the SSR
- * HTML, the hydration payload, the sitemap or an API response. The build test
- * in `tests/care-library-bundle.test.js` is what keeps that true.
+ * HTML, the hydration payload, the sitemap or an API response.
  *
- * Status is `in_review`, not `draft`: the writing is finished and it is waiting
- * for a qualified reviewer. It cannot become `approved` until a real reviewer
- * with a real credential has read it. Nobody invents one.
+ * No `approval` and no `reviewedOn`. A qualified reviewer has not read this,
+ * and none is invented to unblock a release.
  */
 export default {
   slug: "what-to-say-when-someone-asks-the-same-question",
@@ -16,11 +21,11 @@ export default {
   category: "family-and-relationships",
   title: "What to say when someone asks the same question again",
   description:
-    "A question repeated for the tenth time is usually about a feeling, not a fact. What tends to help, what tends not to, and why correcting rarely works.",
+    "When someone with dementia repeats a question, a familiar answer, reassurance or a simple reminder may help. Here are ways to respond with patience and respect.",
   author: "The Demean editorial team",
-  revision: 1,
+  revision: 2,
   publishedOn: "2027-01-08",
-  readingMinutes: 6,
+  readingMinutes: 5,
   related: ["a-day-that-makes-sense", "looking-after-the-person-who-is-looking-after-someone"],
   sources: [
     {
@@ -35,70 +40,68 @@ export default {
       publisher: "NHS",
       retrievedOn: "2027-01-01",
     },
+    {
+      name: "Emergency Response Support System: about 112",
+      url: "https://112.gov.in/about-us",
+      publisher: "Ministry of Home Affairs, Government of India",
+      retrievedOn: "2027-01-01",
+    },
   ],
   claims: [
     {
-      claim: "Repeating a question or an action is a common symptom in dementia and often expresses an unmet need or feeling rather than a request for information.",
+      claim: "Repeating a question is a recognised symptom in dementia, and among its possible reasons are memory difficulty and anxiety. It is not always an expression of a feeling.",
       sourceUrl: "https://www.alzheimers.org.uk/about-dementia/stages-and-symptoms/dementia-symptoms/repetitive-behaviour",
     },
     {
-      claim: "Unmet physical needs, discomfort and the surrounding environment can drive repetitive questioning.",
+      claim: "Discomfort, an unmet physical need and the surrounding environment are among the things worth checking when questioning is persistent. They are possibilities to consider, not a diagnostic checklist.",
       sourceUrl: "https://www.alzheimers.org.uk/about-dementia/stages-and-symptoms/dementia-symptoms/repetitive-behaviour",
     },
     {
-      claim: "Sudden confusion has many possible causes, several of which need assessing and treating as soon as possible and can be life threatening; the advice is to get medical help immediately.",
+      claim: "Sudden confusion has many possible causes, several of which need assessing and treating as soon as possible and some of which are life threatening; the advice is to get medical help immediately.",
       sourceUrl: "https://www.nhs.uk/conditions/confusion/",
     },
     {
-      claim: "Becoming gradually more forgetful or confused is advised as a non-urgent reason to see a GP.",
+      claim: "Becoming gradually more forgetful or confused is advised as a non-urgent reason to see a doctor.",
       sourceUrl: "https://www.nhs.uk/conditions/confusion/",
+    },
+    {
+      claim: "112 is India's single emergency number, answered by the Emergency Response Support System. The page is rendered in the browser, so its text could not be read server-side and a reviewer should confirm the number on the page itself.",
+      sourceUrl: "https://112.gov.in/about-us",
     },
   ],
-  body: `"What time is the appointment?" Fifteen minutes ago you answered it. You answer again. Five minutes later, the same words, the same tone, as though the question is brand new — because to the person asking, it is.
+  body: `"What time are we leaving?" You answered a few minutes ago. Now you hear the same question again. It may feel like the conversation is going in circles, but the person asking may not remember the earlier answer. Sometimes the question also expresses worry, or a need to feel secure.
 
-## The question is rarely the question
+You do not have to find the perfect reply. You can try a few simple approaches and notice what seems to help this person.
 
-Repeating a question is a recognised symptom, and guidance on it starts from the same place: the repetition usually expresses a need or a feeling rather than a request for information. When short-term memory will not hold a new fact, the fact does not get stored, so the worry that produced the question never gets answered. The person is not testing you. They are uneasy, and asking is what people do when they are uneasy.
+## Listen for what is behind the question
 
-That is why the content of the question matters less than its feeling. "What time is the appointment?" often carries *am I going to be late, is somebody coming, am I all right here*. Answer the worry and the question frequently stops for longer than answering the fact ever did.
+If someone keeps asking about an appointment, they may be concerned about being late, or wondering who will go with them. Start by answering the question itself. Then, if they seem worried, offer reassurance: "We leave at two. I'll be coming with you."
 
-## What tends to help
+Repetition can have several causes, and not every question has an emotional explanation. A calm response is worth trying even when you do not know the reason.
 
-**Answer briefly, then add reassurance.** "Two o'clock. I'll be driving you, and I've set a reminder." The second sentence is the one doing the work.
+## Make it easier to find an answer
 
-**Keep your answer the same each time.** A different phrasing invites the listener to notice the difference and start again. The same words are restful.
+Try a clear note on the fridge, a calendar, or a clock where the person usually looks. Use their preferred language and familiar wording. If a note is not useful to them, do not insist they use it. You can also offer an activity they enjoy, if a change of focus is what they want.
 
-**Write it down where they will look.** A note by the chair, a whiteboard in the kitchen, a clock that shows the day as well as the time. Something they can check without asking another person turns a dependence into an answer they find themselves.
+## Keep the conversation respectful
 
-**Let the feeling lead.** If the asking has a worried edge, sit down. A person who is anxious and standing over a reply stays anxious.
+Give them time to respond. Try short sentences, an even tone and a familiar phrase. Avoid turning the exchange into a memory test, or repeatedly telling them that they have already asked.
 
-## What tends not to help
+If they say something that is not accurate, consider whether correcting it is necessary. A conversation about how they feel may be more helpful than an argument over the details. Do not ignore a concern that could involve immediate safety.
 
-**"I've already told you."** It cannot land as information, because the telling was not stored. What lands is the tone — that they have done something wrong.
+## Look at the person and the surroundings
 
-**Testing.** "Do you remember what I said?" puts someone in an exam they will fail, with the person they trust as the examiner.
+If the questioning is unusually persistent, consider whether the person looks uncomfortable or needs something, and whether the room is overwhelming. They may be hungry, thirsty, tired, worried, or finding it difficult to communicate. These are possibilities to check, not a list that explains every case. If you cannot work out what is happening, or the pattern has changed, discuss it with a healthcare professional.
 
-**Long explanations.** More detail is more to hold. A short answer is kinder than a complete one.
+## When to seek medical help
 
-**Arguing with a belief.** If someone says their mother is coming, "your mother died in 1994" is true and useless. Asking about her — what she was like, what she would have said — keeps the person company inside the thought instead of stranding them outside it.
+**Immediately.** Get medical help straight away if someone becomes suddenly confused. Do not assume it is the dementia, and do not wait for a familiar routine to settle them. In India, call 112 in an emergency, or go for immediate medical assessment; in the UK this is A&E or 999.
 
-## When it is relentless
+**At an appointment.** Gradually increasing forgetfulness or confusion also deserves a medical appointment.
 
-Some days the same question arrives every few minutes and no answer touches it. Guidance on repetitive behaviour points at the same short list of causes worth checking first: discomfort or pain, hunger or thirst, needing the lavatory, too much noise, too little light, or simply being tired. Look at the person and the room before you look for better words.
+If you are uncertain which of the two you are looking at, seek medical advice rather than waiting.
 
-And say plainly that some days nothing works and you lose your patience. That is not a failure of character. It is what happens to a person doing something difficult without a break.
+You might lose patience sometimes. Arrange a break, or ask someone else to take over, if you can. The aim is a kinder interaction, not the elimination of every repeated question.
 
-## What to take from this
-
-The aim is not to stop the repetition. It is to make the asking and the answering cost both of you less. Short answers, the same each time, something written down, and attention to the feeling underneath.
-
-## When to get medical help
-
-These are two different situations and it matters which one you are in.
-
-**Immediately.** If someone *suddenly* becomes confused, NHS advice is to get medical help straight away — A&E or 999 in the UK, your local emergency number elsewhere — because several of the causes need assessing and treating as soon as possible and some are life threatening. Do not wait to see whether the questioning settles, and do not drive yourself; call an ambulance or ask somebody to drive. Take a list of the person's medicines.
-
-**At a routine appointment.** Becoming gradually more forgetful or confused over weeks and months is a non-urgent reason to see a GP. The questioning slowly becoming more frequent, or a new worry appearing in it, belongs in that conversation along with what you have already tried.
-
-Nothing here is a substitute for that conversation, and none of it is a diagnosis.`,
+This article is general education. It is not a diagnosis and not a treatment plan for anybody in particular.`,
 };

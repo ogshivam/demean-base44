@@ -26,9 +26,9 @@ const walk = (dir, match) => {
  * in a build output, that draft was bundled.
  */
 const DRAFT_PHRASES = [
-  "the repetition usually expresses a need or a feeling",
-  "every unstructured hour is an hour somebody has to work out",
-  "hides about thirty jobs",
+  "It may feel like the conversation is going in circles",
+  "A day can begin with something as small as a cup of tea",
+  "Make the invisible work visible",
 ];
 
 test("each phrase really is in exactly one draft, so the search means something", () => {

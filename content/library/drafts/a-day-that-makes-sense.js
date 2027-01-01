@@ -1,19 +1,35 @@
-/** Draft. See the note in `what-to-say-when-someone-asks-the-same-question.js`. */
+/**
+ * Draft, revision 2. See the note in
+ * `what-to-say-when-someone-asks-the-same-question.js`.
+ *
+ * The editorial review's findings, applied: revision 1 asserted that the order
+ * of a day matters more than the clock, which the sources do not say — both can
+ * matter — and it closed by telling the reader that changes in sleep, appetite,
+ * continence or mood belong at a routine appointment. That blanket reassurance
+ * is gone. So is any suggestion that medication timing is part of a flexible
+ * routine.
+ */
 export default {
   slug: "a-day-that-makes-sense",
   status: "in_review",
   category: "everyday-care",
   title: "Building a day that makes sense",
   description:
-    "Routine is not about filling time. It is about lowering how much a person has to work out for themselves. How families build a day that holds.",
+    "A familiar daily routine can make shared care easier. Start with the person's habits, preferences and abilities, and leave space for the day to change.",
   author: "The Demean editorial team",
-  revision: 1,
+  revision: 2,
   publishedOn: "2027-01-08",
-  readingMinutes: 7,
+  readingMinutes: 6,
   related: ["what-to-say-when-someone-asks-the-same-question", "looking-after-the-person-who-is-looking-after-someone"],
   sources: [
     {
-      name: "Bathing, dressing and grooming: Alzheimer's caregiving tips",
+      name: "Daily care plan",
+      url: "https://www.alz.org/help-support/caregiving/daily-care/daily-care-plan",
+      publisher: "Alzheimer's Association",
+      retrievedOn: "2027-01-01",
+    },
+    {
+      name: "Alzheimer's caregiving: bathing, dressing, and grooming",
       url: "https://www.nia.nih.gov/health/alzheimers-caregiving/bathing-dressing-and-grooming-alzheimers-caregiving-tips",
       publisher: "National Institute on Aging",
       retrievedOn: "2027-01-01",
@@ -24,64 +40,64 @@ export default {
       publisher: "NHS",
       retrievedOn: "2027-01-01",
     },
+    {
+      name: "Emergency Response Support System: about 112",
+      url: "https://112.gov.in/about-us",
+      publisher: "Ministry of Home Affairs, Government of India",
+      retrievedOn: "2027-01-01",
+    },
   ],
   claims: [
     {
-      claim: "Keeping personal-care tasks to a familiar routine, at the time of day the person is most settled, makes them easier.",
+      claim: "Building a daily plan around the person's own preferences, habits and abilities, and involving them in it, is the recommended starting point.",
+      sourceUrl: "https://www.alz.org/help-support/caregiving/daily-care/daily-care-plan",
+    },
+    {
+      claim: "Keeping personal care to a familiar routine, at a time of day that suits the person, makes it easier. Both the order of activities and their timing can matter.",
       sourceUrl: "https://www.nia.nih.gov/health/alzheimers-caregiving/bathing-dressing-and-grooming-alzheimers-caregiving-tips",
     },
     {
-      claim: "Breaking a task into short steps, given one at a time, helps a person with dementia take part in it.",
+      claim: "Breaking a task into short steps, offered one at a time and with enough time to respond, helps a person with dementia take part in it. The full current page could not be opened by the research tool; an indexed excerpt carried these recommendations, and a reviewer should read the page itself.",
       sourceUrl: "https://www.nia.nih.gov/health/alzheimers-caregiving/bathing-dressing-and-grooming-alzheimers-caregiving-tips",
     },
     {
-      claim: "Sudden confusion has many possible causes, several of which need assessing and treating as soon as possible and can be life threatening; the advice is to get medical help immediately.",
+      claim: "Sudden confusion needs immediate medical help; becoming gradually more forgetful or confused is a non-urgent reason to see a doctor.",
       sourceUrl: "https://www.nhs.uk/conditions/confusion/",
     },
     {
-      claim: "Becoming gradually more forgetful or confused is advised as a non-urgent reason to see a GP.",
-      sourceUrl: "https://www.nhs.uk/conditions/confusion/",
+      claim: "112 is India's single emergency number, answered by the Emergency Response Support System. The page is rendered in the browser, so its text could not be read server-side and a reviewer should confirm the number on the page itself.",
+      sourceUrl: "https://112.gov.in/about-us",
     },
   ],
-  body: `A day with a shape is easier than a day without one. Not because being busy is good for anybody, but because every unstructured hour is an hour somebody has to work out for themselves — what now, what next, where is everyone — and that working out is exactly what has become expensive.
+  body: `A day can begin with something as small as a cup of tea in a familiar chair. For a family supporting someone with dementia, the familiar parts of a day can be a helpful starting point. A routine is not a test of how productive anybody has been.
 
-## Start from the day that already exists
+## Start with the day they already know
 
-It is tempting to design a better day instead of noticing the real one. For a week, write down only what happens: when they wake, when they are brightest, when they flag, when they get restless, what they reach for unprompted. A routine built on that is one they already half-live. A routine built on what a day *ought* to look like is something new to learn.
+Notice when the person tends to enjoy particular activities, when they prefer a quiet break, and what they like to do for themselves. Ask about their preferences, and involve them in planning as much as they want to be and are able to be. A few notes over several days can help the whole family see what is already working.
 
-Caregiving guidance makes the same point about personal care in particular: the job goes better when it keeps to a familiar routine and happens at the time of day the person is most settled. Your week of notes is how you find out when that is for this person, rather than assuming it.
+## Choose a few familiar points
 
-## Anchor the day, do not fill it
+Think about waking up, meals, personal care, something enjoyable, and winding down in the evening. Use those as starting points, not as rules that have to be followed without exception. The rest of the day can hold a favourite radio programme, a chat with a family member, or some quiet time. Leave room for rest, and for somebody changing their mind.
 
-Three or four fixed points carry a whole day: getting up, a main meal, something out of the chair, a settled evening. Everything between them can drift without the day losing its shape. A timetable with eleven entries is a timetable somebody will fail.
+## Break tasks into manageable parts
 
-Put the hardest thing in the best hour. If washing is difficult, it belongs in whichever part of the day your notes say is clearest, not at the end of the afternoon when everything is harder for both of you.
+Where someone wants help, offer one small step at a time and give them time to do it. When folding laundry, they might choose to fold a towel while you do the rest. Respect privacy and personal preference during personal care. Do not push someone to finish an activity if it is distressing, or if it is no longer safe for them.
 
-## Keep the order, loosen the clock
+## Keep a little flexibility
 
-What steadies someone is usually the sequence, not the minute: tea, then the radio, then a walk. Holding the order and letting the times move gives a day that survives a late start. Holding the times instead means a delayed breakfast knocks over everything after it.
+Consider the time of day that works for this person and plan around it where that is practical. A familiar order of activities may help; timing can matter too, and one is not simply more important than the other.
 
-## Same place, same words
+Keep any prescribed medication or care schedule as agreed with the clinician responsible for it. Do not move medication timing to fit an everyday timetable without professional advice.
 
-A routine lives in the room as much as the diary. The same chair, the cup in the same cupboard, the towel on the same hook. Saying the steps in the same order each time lets someone follow a shape they recognise rather than instructions they have to decode.
+## Make the plan shared
 
-## Let them do what they can
+On a page of paper or in a calendar, note a few preferences and who has agreed to help with what. One relative could call after breakfast; another could collect groceries on Thursday. Revisiting the plan when needs change keeps the whole family informed.
 
-There is a strong pull towards doing things for someone because it is quicker. It is quicker. It also narrows what they can still do. Handing over the part of a job somebody manages — drying rather than washing, laying the table, folding — keeps the doing with them.
+## Know when a change needs professional attention
 
-This is where breaking a job into steps earns its place. Guidance on bathing and dressing is consistent about it: short steps, one instruction at a time, allowing plenty of time. A task that is impossible as one request is often still possible as six.
+**Immediately.** If someone becomes suddenly confused, get medical help straight away. In India, call 112 in an emergency, or go for immediate medical assessment; in the UK this is A&E or 999. Do not assume sudden confusion is simply the dementia changing.
 
-## Expect to redraw it
+**At an appointment.** If memory or confusion changes gradually, arrange a medical appointment. Seek advice sooner if other symptoms concern you — a change in sleep, appetite, continence or mood is not automatically something that can wait.
 
-A routine that worked in March may not work in September. That is not the routine failing; it is a changing condition. Reviewing it every few months, and after anything that disrupts it — an illness, a hospital stay, a move — is ordinary maintenance, not starting again.
-
-## Where this stops
-
-Routine helps with orientation and with how much effort a day costs. It does not treat dementia, and a well-built day is not a measure of how well anybody is doing. Nobody should read a disrupted week as something they did wrong.
-
-## When to get medical help
-
-**Immediately.** A routine coming apart *suddenly* is a medical question, not a scheduling one. If someone suddenly becomes confused, NHS advice is to get medical help straight away — A&E or 999 in the UK, your local emergency number elsewhere — because several of the causes need treating as soon as possible and some are life threatening. Do not spend a week adjusting the timetable first.
-
-**At a routine appointment.** Gradual change over weeks or months — sleep, appetite, continence or mood slowly shifting, or someone becoming gradually more forgetful — is a non-urgent reason to see a GP. Take your notes. They are more useful than any description from memory.`,
+A routine is a practical aid, not a treatment for dementia. The best plan is the one that respects this person's needs, choices and changing abilities.`,
 };

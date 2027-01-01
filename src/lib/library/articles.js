@@ -36,6 +36,21 @@ export const SUPPORT_RESOURCES = [
     note: "Chapters, day care and caregiver support across India.",
   },
   {
+    name: "Dementia India Alliance",
+    url: "https://dementiaindiaalliance.org/",
+    note: "Caregiver support groups and a national dementia helpline.",
+  },
+  {
+    name: "Tele MANAS (India): 14416",
+    url: "https://telemanas.mohfw.gov.in/home",
+    note: "India's national tele mental health service, for a carer's own health.",
+  },
+  {
+    name: "Emergency in India: 112",
+    url: "https://112.gov.in/about-us",
+    note: "The single emergency number. Counselling is not a substitute for it.",
+  },
+  {
     name: "NHS: dementia",
     url: "https://www.nhs.uk/conditions/dementia/",
     note: "Symptoms, diagnosis and what support is available in the UK.",

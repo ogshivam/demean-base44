@@ -1,13 +1,22 @@
-/** Draft. See the note in `what-to-say-when-someone-asks-the-same-question.js`. */
+/**
+ * Draft, revision 2. See the note in
+ * `what-to-say-when-someone-asks-the-same-question.js`.
+ *
+ * The editorial review's findings, applied: revision 1 told the reader that
+ * carers experience grief and resentment, where the guidance says these
+ * feelings are common, not universal; and it claimed an afternoon a fortnight
+ * does more than a week off a year, which no source supports and which is gone.
+ * Crisis guidance now separates counselling from emergency medical help.
+ */
 export default {
   slug: "looking-after-the-person-who-is-looking-after-someone",
   status: "in_review",
   category: "caregiver-wellbeing",
   title: "Looking after the person who is looking after someone",
   description:
-    "Caring for a relative with dementia is work, and it is usually unshared. What carers say actually helps, and what to do before you are at the end of it.",
+    "Practical ways for family caregivers to share responsibility, ask for specific help, make room for rest and find support for their own wellbeing.",
   author: "The Demean editorial team",
-  revision: 1,
+  revision: 2,
   publishedOn: "2027-01-08",
   readingMinutes: 6,
   related: ["a-day-that-makes-sense", "what-to-say-when-someone-asks-the-same-question"],
@@ -19,63 +28,77 @@ export default {
       retrievedOn: "2027-01-01",
     },
     {
-      name: "Respite care",
+      name: "What is respite care?",
       url: "https://www.nia.nih.gov/health/caregiving/what-respite-care",
       publisher: "National Institute on Aging",
+      retrievedOn: "2027-01-01",
+    },
+    {
+      name: "Tele MANAS: national tele mental health service",
+      url: "https://telemanas.mohfw.gov.in/home",
+      publisher: "Ministry of Health and Family Welfare, Government of India",
+      retrievedOn: "2027-01-01",
+    },
+    {
+      name: "Emergency Response Support System: about 112",
+      url: "https://112.gov.in/about-us",
+      publisher: "Ministry of Home Affairs, Government of India",
       retrievedOn: "2027-01-01",
     },
   ],
   claims: [
     {
-      claim: "Caregivers commonly experience grief, anger, guilt and exhaustion, and these feelings are a recognised part of caregiving rather than a personal failing.",
+      claim: "Sadness, frustration, guilt and exhaustion are common among caregivers and are recognised as part of caregiving rather than a personal failing. They are common, not universal.",
       sourceUrl: "https://www.nia.nih.gov/health/caregiving/taking-care-yourself-tips-caregivers",
     },
     {
-      claim: "Caregivers are advised to ask for and accept specific help, keep up their own medical care, and take breaks rather than wait until they are overwhelmed.",
+      claim: "Caregivers are advised to ask for specific help, accept it, keep up their own medical appointments and rest, and not wait until they are overwhelmed.",
       sourceUrl: "https://www.nia.nih.gov/health/caregiving/taking-care-yourself-tips-caregivers",
     },
     {
-      claim: "Respite care provides planned short-term relief for a caregiver and can be arranged at home, in adult day programmes or in residential settings.",
+      claim: "Respite care is short-term relief for a caregiver and may be provided at home, through day services or in a care facility. The source describes settings, not a recommended duration or frequency. The full current page could not be opened by the research tool; an indexed excerpt carried this, and a reviewer should read the page itself.",
       sourceUrl: "https://www.nia.nih.gov/health/caregiving/what-respite-care",
     },
+    {
+      claim: "Tele MANAS is India's national tele mental health service and offers support on 14416. The page is rendered in the browser, so its text could not be read server-side and a reviewer should confirm the number on the page itself.",
+      sourceUrl: "https://telemanas.mohfw.gov.in/home",
+    },
+    {
+      claim: "112 is India's single emergency number, answered by the Emergency Response Support System. The page is rendered in the browser, so its text could not be read server-side and a reviewer should confirm the number on the page itself.",
+      sourceUrl: "https://112.gov.in/about-us",
+    },
   ],
-  body: `Many people caring for a relative with dementia did not decide to. It arrived, and they absorbed it, usually alongside a job and often alongside children. It is work. Naming it as work is not self-pity; it is the thing that makes asking for help possible.
+  body: `Caregiving can become part of everyday life so gradually that the family never pauses to discuss how much work one person is doing. There are meals to plan, appointments to arrange, calls to make, and ordinary things to keep track of. Some days there is little time left for anything else.
 
-## Name the tasks, not the role
+## Make the invisible work visible
 
-"Helping out with Mum" hides about thirty jobs: medicines, appointments, laundry, money, meals, the phone calls, the nights. Relatives who say they want to help frequently mean it and have no idea what to offer.
+Write down a few of the tasks that recur. Shopping, household chores, calls, transport, keeping relatives informed. Then ask who can take responsibility for one of them.
 
-Writing the list down changes the conversation. "Can you take Tuesday evenings" is answerable. "Can you help more" is not. The list also shows how much sits with one person — which is usually a surprise to everyone except that person.
+"Could you arrange transport for the Wednesday appointment?" gives somebody a concrete way to help, where a general request to do more usually does not.
 
-## Ask for something specific, to someone specific, for a fixed time
+## Arrange a break that fits your family
 
-Caregiving guidance is direct about this: ask for help, and be specific about what would help. A request that names the job, the person and the end date is the one that gets taken up. "Would you phone her at seven on Wednesdays for the next month" is a thing somebody can say yes to. A standing offer to help, left open, rarely becomes anything.
+Consider asking a trusted family member or friend to take over for a while, where that is safe for the person receiving care.
 
-## Rest before you need it
+Respite care means short-term support that gives a caregiver time away from their usual responsibilities. Depending on where you live it may be available at home, through day services, or in a care facility. Ask local providers about suitability, cost and availability; these differ a great deal from place to place. What size or shape of break works better is not something the guidance settles, and not something an article can settle for your family.
 
-The advice is to take breaks, not to earn them. Respite care exists for exactly this: planned short-term cover, at home, at an adult day programme or in a residential setting, arranged so that a carer can stop for a while. Breaks work better arranged in advance, small and regular, than as emergency cover after something has already given way. An afternoon a fortnight that is genuinely yours does more than a week off in a year.
+## Give yourself permission to have feelings
 
-## The feelings are not a character flaw
+Caregiving can involve sadness, frustration, guilt or exhaustion. These are common, though not everybody feels all of them, and they can be difficult to talk about. A conversation with someone you trust, a support group, or a mental health professional may help you feel less alone. There is no need to pretend that every day has been easy.
 
-Grief for someone still alive, resentment, guilt about the resentment, and relief that frightens you are all described in caregiving guidance as part of the territory. They are not a sign of loving somebody badly. They are quieter when they are said out loud to somebody who has been through the same thing — which is what carer groups are for, and part of why helplines exist.
+## Keep something in the week for you
 
-## Keep one thing that is yours
+Try to protect time for something you ordinarily enjoy — a walk, reading, meeting a friend, or sitting quietly. Make time for your own medical appointments and for rest. Ask for support before every free hour has disappeared.
 
-One thing that is not caring: swimming, a choir, a friend you see, a morning in a garden. The first thing that goes is usually the thing that was holding you up.
+## Find help close to home
 
-## Keep your own medical care
+A family doctor or local healthcare provider can help you find support in your area, and national and local caregiver organisations run support groups and information lines. Those are independent organisations, not partners of ours and not endorsements.
 
-Carers are repeatedly advised not to let their own appointments, prescriptions, sleep and exercise slide. This is the part that is easiest to drop and hardest to recover, and the person being cared for loses most if their carer becomes unwell.
+## When you need more than a break
 
-## Know what exists before you need it
+**Now, today.** If you think you or the person you care for is in immediate danger, get emergency help. In India, call 112. Counselling is not a substitute for emergency medical help.
 
-Support varies a great deal by country and by area: carer's assessments and allowances, day services, sitting services, befriending, respite, and the helplines listed at the foot of this page. What exists where you live is worth finding out while things are steady, because it is much harder to research during a crisis.
+**Soon, as a patient of your own.** If low mood, exhaustion or anxiety is affecting your daily life, talk to a healthcare professional about your own health, in your own name. In India, Tele MANAS offers mental health support on 14416.
 
-## When to get medical help
-
-**Now, today.** Thoughts of harming yourself or the person you care for are a reason to contact your doctor or an emergency service immediately, or to call a crisis line. This is not something to sit with.
-
-**Soon, as a patient of your own.** Exhaustion that does not lift with sleep, dread in the mornings, or a low mood that has lasted weeks are reasons to make an appointment about your own health, in your own name, rather than as somebody's carer.
-
-An article cannot assess any of this, and is not trying to.`,
+You deserve support in your own right. This article is general information and cannot assess your particular situation.`,
 };
