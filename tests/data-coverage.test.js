@@ -20,7 +20,20 @@ const exportBuild = read("../src/lib/server/export-build.server.js");
 
 // Not care-space content: the platform owns these, or they are the erasure and
 // export machinery itself.
-const NOT_CARE_SPACE_CONTENT = new Set(["User", "CareSpace", "PushConfig", "ErasureRequest", "ExportRequest"]);
+const NOT_CARE_SPACE_CONTENT = new Set([
+  "User",
+  "CareSpace",
+  "PushConfig",
+  "ErasureRequest",
+  "ExportRequest",
+  // The Care Library. Published writing about dementia, with no care_space_id
+  // and nothing about anybody's relative in it, so an erasure has nothing to
+  // delete and an export has nothing to hand back. That absence is deliberate:
+  // see the note at the top of base44/entities/LibraryArticle.jsonc.
+  "LibraryArticle",
+  "LibraryRun",
+  "LibrarySettings",
+]);
 
 // Deliberately outside the archive, each for a stated reason. Erasure still
 // covers all of them — this list is only about what a family gets back.

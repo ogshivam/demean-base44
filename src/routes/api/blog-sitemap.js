@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { publishedArticles } from "@/lib/library/articles";
+import { hubLastModified, publishedArticles } from "@/lib/library/articles";
 
 /**
  * A second sitemap, for the Care Library only.
@@ -24,8 +24,11 @@ export const Route = createFileRoute("/api/blog-sitemap")({
     handlers: {
       GET: () => {
         const articles = publishedArticles();
+        // Nothing published means nothing to offer a crawler. An empty urlset
+        // is valid XML and says exactly that, where a sitemap listing a hub
+        // with no articles on it would point at a thin page.
         const entries = [
-          { loc: "https://demean.online/blog", lastmod: articles[0]?.updatedOn || articles[0]?.publishedOn || null },
+          ...(articles.length ? [{ loc: "https://demean.online/blog", lastmod: hubLastModified() }] : []),
           ...articles.map((article) => ({
             loc: `https://demean.online/blog/${article.slug}`,
             lastmod: article.updatedOn || article.publishedOn,

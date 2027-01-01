@@ -1,6 +1,8 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import LibraryShell, { ArticleBody, SupportResources } from "@/components/library/ArticleLayout";
 import { CATEGORY_LABELS, publishedArticle, relatedArticles } from "@/lib/library/articles";
+import { safeJsonLd } from "@/lib/library/jsonld";
+import { isRenderableImageSrc } from "@/lib/library/schema";
 import { formatDateShort } from "@/lib/datetime";
 import { useLanguage } from "@/lib/language";
 
@@ -16,6 +18,9 @@ import { useLanguage } from "@/lib/language";
  * BreadcrumbList is the duplicate that had to be removed from the comparison
  * pages, and it is not repeated here.
  */
+/** A relative asset needs an absolute URL in a social card and in JSON-LD. */
+const absoluteAssetUrl = (src) => (src.startsWith("/") ? `https://demean.online${src}` : src);
+
 export const Route = createFileRoute("/blog/$slug")({
   loader: ({ params }) => {
     const article = publishedArticle(params.slug);
@@ -35,13 +40,24 @@ export const Route = createFileRoute("/blog/$slug")({
         { property: "og:type", content: "article" },
         { property: "og:url", content: url },
         { property: "article:published_time", content: article.publishedOn },
+        { property: "article:section", content: CATEGORY_LABELS[article.category] },
+        // The article's own picture, so a shared link shows this piece rather
+        // than the site's default card.
+        ...(article.image
+          ? [
+              { property: "og:image", content: absoluteAssetUrl(article.image.src) },
+              { property: "og:image:alt", content: article.image.alt },
+              { property: "og:image:width", content: String(article.image.width) },
+              { property: "og:image:height", content: String(article.image.height) },
+            ]
+          : []),
         ...(article.updatedOn ? [{ property: "article:modified_time", content: article.updatedOn }] : []),
       ],
       links: [{ rel: "canonical", href: url }],
       scripts: [
         {
           type: "application/ld+json",
-          children: JSON.stringify({
+          children: safeJsonLd({
             "@context": "https://schema.org",
             "@type": "Article",
             headline: article.title,
@@ -53,6 +69,7 @@ export const Route = createFileRoute("/blog/$slug")({
             inLanguage: "en",
             isAccessibleForFree: true,
             mainEntityOfPage: { "@type": "WebPage", "@id": url },
+            ...(article.image ? { image: [absoluteAssetUrl(article.image.src)] } : {}),
           }),
         },
       ],
@@ -86,18 +103,27 @@ function ArticlePage() {
         ) : null}
       </div>
 
-      {article.image ? (
+      {/* Validated again at render. The record was checked on the way in, but
+          the renderer is the last place a bad `src` can do anything, and a
+          picture is not worth trusting a chain of earlier checks for. A hero
+          image is the one thing above the fold, so it loads eagerly and carries
+          its dimensions to stop the text reflowing under the reader. */}
+      {article.image && isRenderableImageSrc(article.image.src, article.slug) ? (
         <img
           src={article.image.src}
+          srcSet={article.image.srcSet}
+          sizes={article.image.srcSet ? "(min-width: 48rem) 48rem, 100vw" : undefined}
           alt={article.image.alt}
-          loading="lazy"
+          width={article.image.width}
+          height={article.image.height}
+          fetchPriority="high"
           decoding="async"
-          className="mt-8 w-full rounded-[1.5rem]"
+          className="mt-8 h-auto w-full rounded-[1.5rem]"
         />
       ) : null}
 
       <div className="mt-2">
-        <ArticleBody markdown={article.body} />
+        <ArticleBody markdown={article.body} slug={article.slug} />
       </div>
 
       <section className="mt-12 border-t border-border/70 pt-6">

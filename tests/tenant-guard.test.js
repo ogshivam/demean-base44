@@ -36,8 +36,17 @@ test("there are server functions to check", () => {
   assert.ok(functions.length > 100, `expected the app's server functions, found ${functions.length}`);
 });
 
+// The one endpoint an anonymous visitor is meant to reach. It takes no
+// arguments, so there is nothing a caller could send to widen it, and it
+// returns `published_snapshot` for records whose status is published and whose
+// snapshot still validates. Anything unpublished is unreachable through it.
+const WITHOUT_AUTHENTICATION = new Map([
+  ["listPublishedLibraryArticles", "the public Care Library reader: no arguments, published snapshots only"],
+]);
+
 test("every server function authenticates", () => {
   const offenders = functions
+    .filter(({ name }) => !WITHOUT_AUTHENTICATION.has(name))
     .filter(({ body }) => !/requireUser/.test(body))
     .map(({ file, name }) => `${file}:${name}`);
   assert.deepEqual(offenders, [], "these run without establishing who is calling");

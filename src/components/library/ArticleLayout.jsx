@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import Markdown from "react-markdown";
 import Brand from "@/components/Brand";
 import { SUPPORT_RESOURCES } from "@/lib/library/articles";
+import { isRenderableImageSrc } from "@/lib/library/schema";
 import { useLanguage } from "@/lib/language";
 
 /**
@@ -18,7 +19,18 @@ import { useLanguage } from "@/lib/language";
  * dependency's default and defaults change.
  */
 
-const PROSE = {
+/**
+ * Every link and every picture a body can produce, checked here rather than
+ * trusted from the record.
+ *
+ * `schema.js` rejects a body whose links or images are wrong, so nothing should
+ * reach this point. It is checked again because the renderer is the last place
+ * a bad URL can do anything, and because a validator is a thing that runs
+ * earlier, not a thing that runs instead.
+ */
+const SAFE_LINK = /^(?:https:\/\/|mailto:|#|\/)/i;
+
+const prose = (slug) => ({
   h2: ({ children }) => <h2 className="mt-10 font-display text-2xl leading-tight text-foreground">{children}</h2>,
   h3: ({ children }) => <h3 className="mt-7 font-display text-xl leading-tight text-foreground">{children}</h3>,
   p: ({ children }) => <p className="mt-4 text-[1.0625rem] leading-[1.75] text-foreground/85">{children}</p>,
@@ -31,17 +43,26 @@ const PROSE = {
   ),
   // An article's links are its sources. They open where they say they open and
   // they are never followed for ranking.
-  a: ({ href, children }) => (
-    <a href={href} rel="nofollow noopener" className="text-primary underline underline-offset-2 hover:no-underline">
-      {children}
-    </a>
-  ),
-  // No raw HTML reaches here, and an image can only be a vetted local asset.
-  img: ({ src, alt }) => <img src={src} alt={alt || ""} loading="lazy" decoding="async" className="mt-6 w-full rounded-2xl" />,
-};
+  a: ({ href, children }) =>
+    SAFE_LINK.test(String(href || "")) ? (
+      <a href={href} rel="nofollow noopener" className="text-primary underline underline-offset-2 hover:no-underline">
+        {children}
+      </a>
+    ) : (
+      // Not a link any more, but the reader still gets the words.
+      <span>{children}</span>
+    ),
+  // An inline picture must be an asset of this article. Anything else is
+  // dropped: a missing illustration is a smaller problem than a remote host
+  // learning who is reading about their mother's diagnosis.
+  img: ({ src, alt }) =>
+    isRenderableImageSrc(String(src || ""), slug) ? (
+      <img src={src} alt={alt || ""} loading="lazy" decoding="async" className="mt-6 h-auto w-full rounded-2xl" />
+    ) : null,
+});
 
-export function ArticleBody({ markdown }) {
-  return <Markdown components={PROSE}>{markdown}</Markdown>;
+export function ArticleBody({ markdown, slug }) {
+  return <Markdown components={prose(slug)}>{markdown}</Markdown>;
 }
 
 /** Organisations that are not us, for a reader who needs more than reading. */
